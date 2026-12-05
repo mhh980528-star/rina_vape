@@ -10250,6 +10250,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   const coupons = document.getElementById("userContainer");
   const hint = document.getElementById("rvBackHint");
   const hintDuration = 2400;
+  const mobileHistoryId = crypto.randomUUID();
   let active;
   let hintTimer;
   let backDeadline = 0;
@@ -10271,7 +10272,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
 
   function pushRoute(route, index) {
     active = { ...route, index };
-    history.pushState({ ...history.state, rinaMobile: active }, "");
+    history.pushState({ ...history.state, rinaMobile: active, rinaMobileDocument: mobileHistoryId }, "");
   }
 
   function closeHint() {
@@ -10293,7 +10294,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     if (sameRoute(route, active)) return;
     if (route.screen === active.screen) {
       active = { ...route, index: active.index };
-      history.replaceState({ ...history.state, rinaMobile: active }, "");
+      history.replaceState({ ...history.state, rinaMobile: active, rinaMobileDocument: mobileHistoryId }, "");
       return;
     }
     closeHint();
@@ -10351,23 +10352,25 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       if (index === 0) pushRoute(readRoute(), 1);
       else {
         active = { ...readRoute(), index };
-        history.replaceState({ ...history.state, rinaMobile: active }, "");
+        history.replaceState({ ...history.state, rinaMobile: active, rinaMobileDocument: mobileHistoryId }, "");
       }
     }, 300);
   }
 
-  document.addEventListener("click", () => {
-    if (active || !mobile.matches || document.body.classList.contains("cloud-locked")) return;
-    const route = readRoute();
-    const saved = history.state?.rinaMobile;
-    if (saved) {
-      active = { ...route, index: Math.max(1, saved.index) };
-      history.replaceState({ ...history.state, rinaMobile: active }, "");
-    } else {
-      history.replaceState({ ...history.state, rinaMobile: { screen: "main", index: 0 } }, "");
-      pushRoute(route, 1);
-    }
-  }, { capture: true });
+  function initializeMobileHistory() {
+    if (active || !mobile.matches) return;
+    const main = { screen: "main" };
+    // A reload creates a new document. Give it its own same-document back entry.
+    history.replaceState({
+      ...history.state,
+      rinaMobile: { ...main, index: 0 },
+      rinaMobileDocument: mobileHistoryId,
+    }, "");
+    pushRoute(readRoute(), 1);
+  }
+
+  initializeMobileHistory();
+  mobile.addEventListener("change", initializeMobileHistory);
 
   const observer = new MutationObserver(trackRoute);
   observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
@@ -10376,7 +10379,8 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
 
   window.addEventListener("popstate", event => {
     const next = event.state?.rinaMobile;
-    if (!next || !active || !mobile.matches || exiting) return;
+    if (!next || event.state.rinaMobileDocument !== mobileHistoryId ||
+        !active || !mobile.matches || exiting) return;
     if (next.index >= active.index) {
       backDeadline = 0;
       active = next;
@@ -10392,7 +10396,9 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     }
     backDeadline = now + hintDuration;
     if (next.index === 0) {
-      pushRoute(readRoute(), 1);
+      const main = { screen: "main" };
+      pushRoute(main, 1);
+      restoreRoute(main);
       hint.textContent = "한 번 더 뒤로 가면 종료를 시도합니다.";
       hint.classList.add("is-visible");
       hintTimer = setTimeout(closeHint, hintDuration);
