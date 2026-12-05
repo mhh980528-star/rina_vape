@@ -15,6 +15,48 @@ const syncPill = document.getElementById("cloudSyncPill");
 const sideMenu = document.getElementById("cloudSideMenu");
 const menuToggle = document.getElementById("cloudMenuToggle");
 
+const mobileSyncPull = matchMedia("(max-width: 600px) and (any-pointer: coarse)");
+let syncPull;
+let dismissPullTimer;
+
+document.addEventListener("touchstart", (event) => {
+  if (syncPull) endSyncPull();
+  if (!mobileSyncPull.matches || !gate.hidden || event.touches.length !== 1 ||
+      event.target.closest("dialog, .custom-dialog-overlay, input, textarea, select")) return;
+  const scroller = event.target.closest("#userListScreen") || document.scrollingElement;
+  if (scroller.scrollTop > 1) return;
+  const touch = event.touches[0];
+  syncPull = { x: touch.clientX, y: touch.clientY, id: touch.identifier, revealed: false };
+}, { passive: true });
+
+document.addEventListener("touchmove", (event) => {
+  if (!syncPull || event.touches.length !== 1) return;
+  const touch = event.touches[0];
+  if (touch.identifier !== syncPull.id) return;
+  const distance = touch.clientY - syncPull.y;
+  const sideways = Math.abs(touch.clientX - syncPull.x);
+  if (!syncPull.revealed && (distance < -8 || (sideways > 12 && sideways > distance))) {
+    syncPull = null;
+    return;
+  }
+  if (distance < 46 && !syncPull.revealed) return;
+  if (event.cancelable) event.preventDefault();
+  clearTimeout(dismissPullTimer);
+  syncPull.revealed = true;
+  syncIsland.setAttribute("data-pull", "");
+  syncIsland.style.setProperty("--sync-pull-offset", `${Math.min(16, Math.max(0, distance - 46) / 5)}px`);
+}, { passive: false });
+
+function endSyncPull() {
+  if (syncPull?.revealed) {
+    syncIsland.style.removeProperty("--sync-pull-offset");
+    dismissPullTimer = setTimeout(() => syncIsland.removeAttribute("data-pull"), 1800);
+  }
+  syncPull = null;
+}
+document.addEventListener("touchend", endSyncPull, { passive: true });
+document.addEventListener("touchcancel", endSyncPull, { passive: true });
+
 menuToggle.addEventListener("click", (event) => {
   event.stopPropagation();
   sideMenu.showModal();
@@ -826,6 +868,9 @@ async function start() {
   client.auth.onAuthStateChange((event) => {
     if (event === "SIGNED_OUT" && owner) {
       owner = null;
+      endSyncPull();
+      clearTimeout(dismissPullTimer);
+      syncIsland.removeAttribute("data-pull");
       signedInEmail.textContent = "";
       adminBadge.hidden = true;
       document.body.classList.add("cloud-locked");

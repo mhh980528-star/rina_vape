@@ -117,8 +117,14 @@
     opacity:0; transform:translateY(-8px) scale(.52,.68); transform-origin:center top;
     transition:transform .34s cubic-bezier(.25,.9,.35,1.13), opacity .19s ease;
   }
-  #cloudSyncIsland:is([data-sync="saving"], :focus-within) #cloudSyncPill {
+  #cloudSyncIsland:is([data-sync="saving"], [data-pull], :focus-within) #cloudSyncPill {
     opacity:1; transform:none;
+  }
+  #cloudSyncIsland[data-pull] #cloudSyncPill {
+    transform: translateY(var(--sync-pull-offset, 0px));
+  }
+  @media (max-width:600px) and (any-pointer:coarse) {
+    html:has(body:not(.cloud-locked)), #userListScreen { overscroll-behavior-y: contain; }
   }
   @media (hover:hover) and (pointer:fine) {
     #cloudSyncProbe { pointer-events:auto; }
@@ -132,6 +138,7 @@
   @keyframes cloud-sync-spin { to { transform:rotate(1turn); } }
   @media (prefers-reduced-motion:reduce) {
     #cloudSyncPill { transition:none; }
+    #cloudSyncIsland[data-pull] #cloudSyncPill { transform:none; }
     #cloudSyncIsland[data-sync="saving"] #cloudSyncPill::before { animation:none; }
   }
   #cloudControls button, .cloud-card-load { border:1px solid #fff; border-radius:999px;
@@ -4943,9 +4950,6 @@ function renderUserCard(container,name,user){
   if(latestSet && isAllChecked(latestSet)){
     let btn=document.createElement("button");
     btn.className="search-btn new-set-btn appear coupon-add-btn";
-    btn.style.setProperty("background", "linear-gradient(135deg,#f7c7a3,#f8e1b8,#f7b3b8,#a7d8c9)", "important");
-    btn.style.setProperty("box-shadow", "0 8px 18px rgba(126,104,95,0.30), inset 0 1px 1px rgba(255,255,255,0.30)", "important");
-    btn.style.setProperty("color", "#5d3f3a", "important");
     btn.textContent="쿠폰 추가";
 
     btn.onclick=()=>{
@@ -7142,9 +7146,6 @@ function ensureCouponAddButtonForUserCard(userCard, user){
 
   const btn = document.createElement("button");
   btn.className = "search-btn new-set-btn appear coupon-add-btn";
-  btn.style.setProperty("background", "linear-gradient(135deg,#f7c7a3,#f8e1b8,#f7b3b8,#a7d8c9)", "important");
-  btn.style.setProperty("box-shadow", "0 8px 18px rgba(126,104,95,0.30), inset 0 1px 1px rgba(255,255,255,0.30)", "important");
-  btn.style.setProperty("color", "#5d3f3a", "important");
   btn.type = "button";
   btn.textContent = "쿠폰 추가";
 
@@ -8294,21 +8295,22 @@ document.addEventListener("DOMContentLoaded", ()=>{
   font-size:15px !important;
   font-weight:800 !important;
 }
-/* 쿠폰 추가 버튼만 메인 팔레트와 어울리게 차별화 */
-.coupon-add-btn{
-  background:linear-gradient(135deg,#f7c7a3,#f8e1b8,#f7b3b8,#a7d8c9) !important;
-  box-shadow:0 8px 18px rgba(126,104,95,0.30), inset 0 1px 1px rgba(255,255,255,0.30) !important;
-  color:#5d3f3a !important;
+body .user-header-right .coupon-add-btn {
+  background: linear-gradient(#ffffff65, #ffffff30), var(--rv-banner-gradient) !important;
+  border: 1px solid #ffffffc9 !important;
+  color: #473c41 !important;
+  box-shadow: inset 0 1px 2px #fffe, inset 0 -1px 2px #fff8, 0 4px 10px #67505e20 !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  backdrop-filter: blur(10px) saturate(1.15);
+  transition: transform .24s var(--rv-settle), filter .2s ease !important;
 }
-.coupon-add-btn:hover{
-  filter:brightness(1.05) saturate(1.04) !important;
-  transform:translateY(-2px) !important;
-  box-shadow:0 11px 22px rgba(126,104,95,0.34), inset 0 1px 1px rgba(255,255,255,0.30) !important;
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  body .user-header-right .coupon-add-btn:hover:not(:active) {
+    filter: brightness(1.04) !important;
+    transform: scale(1.025) !important;
+  }
 }
-.coupon-add-btn:active{
-  transform:scale(.95) translateY(0) !important;
-  box-shadow:0 5px 11px rgba(126,104,95,0.24), inset 0 1px 1px rgba(255,255,255,0.24) !important;
-}
+body .user-header-right .coupon-add-btn:active { transform: scale(.97) !important; }
 .coupon-clear-label{
   background:linear-gradient(135deg,#f6c4a4 0%,#f8e2b3 34%,#efacb6 68%,#9bd4c6 100%) !important;
   color:#4f3732 !important;
@@ -8848,7 +8850,7 @@ body .user-list-search-box input::placeholder {
   color: var(--rv-muted) !important;
 }
 body .user-header-right .search-btn:not(.coupon-add-btn),
-body .new-set-btn {
+body .new-set-btn:not(.coupon-add-btn) {
   color: #fff !important;
   background: var(--rv-rose) !important;
   border: 1px solid #ffffff70 !important;
@@ -9772,8 +9774,29 @@ body #userListScreen.keep-list-scrollbar {
   padding-bottom: 92px;
 }
 @media (max-width: 600px) {
-  #userPaginationDock { bottom: calc(78px + env(safe-area-inset-bottom)); }
-  body #userListScreen.keep-list-scrollbar { padding-bottom: 150px; }
+  :root {
+    --mobile-dock-bottom: calc(16px + env(safe-area-inset-bottom));
+    --mobile-menu-right: max(16px, env(safe-area-inset-right));
+    --mobile-menu-size: 56px;
+  }
+  body .rv-context-hamburger {
+    right: var(--mobile-menu-right);
+    bottom: var(--mobile-dock-bottom);
+  }
+  body .rv-hamburger-btn {
+    width: var(--mobile-menu-size);
+    height: var(--mobile-menu-size);
+  }
+  #userPaginationDock {
+    inset: auto calc(var(--mobile-menu-right) + var(--mobile-menu-size) + 10px)
+      var(--mobile-dock-bottom) max(12px, env(safe-area-inset-left));
+    height: var(--mobile-menu-size);
+    display: grid;
+    place-items: center;
+  }
+  body #userListScreen.keep-list-scrollbar {
+    padding-bottom: calc(var(--mobile-dock-bottom) + var(--mobile-menu-size) + 18px);
+  }
 }
 @media (hover: hover) and (pointer: fine) {
   body .cloud-pagination button:enabled:hover { background-color: #ffffff70; }
@@ -10197,6 +10220,6 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     <button class="cloud-account-chip is-danger" value="stop">확인</button>
   </form>
 </dialog>
-<script type="module" src="./cloud.js?v=reset-confirm-color"></script>
+<script type="module" src="./cloud.js?v=mobile-dock-pull"></script>
 </body>
 </html>
