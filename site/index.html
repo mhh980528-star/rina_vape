@@ -82,6 +82,41 @@
     border:1px solid #fff; border-radius:999px; cursor:pointer; }
   #cloudControls { display:flex; gap:6px 10px; flex-wrap:wrap; align-items:center; justify-content:center;
     margin:16px auto; color:var(--rv-muted); font-size:12px; }
+  #cloudControls:has(#cloudStatus:empty):has(#cloudRetry[hidden]) { display:none; }
+  #cloudSyncIsland {
+    position:fixed; z-index:10000; inset-block-start:max(5px, env(safe-area-inset-top));
+    inset-inline-start:50%; translate:-50% 0;
+    inline-size:min(224px, calc(100vw - 24px)); block-size:42px;
+    display:grid; place-items:start center; pointer-events:none;
+  }
+  .cloud-locked #cloudSyncIsland { display:none; }
+  #cloudSyncProbe { position:absolute; inset:0; pointer-events:none; }
+  #cloudSyncPill {
+    display:inline-flex; align-items:center; gap:8px; min-block-size:34px;
+    padding:6px 15px; border:1px solid #ffffff38; border-radius:999px;
+    background:linear-gradient(150deg,#314342f5,#1d282cf7);
+    box-shadow:inset 0 1px 0 #ffffff1f, 0 5px 18px #1b343133;
+    color:#f3fbf8; font-size:12px; font-weight:650; white-space:nowrap;
+    opacity:0; transform:translateY(-8px) scale(.52,.68); transform-origin:center top;
+    transition:transform .34s cubic-bezier(.25,.9,.35,1.13), opacity .19s ease;
+  }
+  #cloudSyncIsland:is([data-sync="saving"], :focus-within) #cloudSyncPill {
+    opacity:1; transform:none;
+  }
+  @media (hover:hover) and (pointer:fine) {
+    #cloudSyncProbe { pointer-events:auto; }
+    #cloudSyncIsland:hover #cloudSyncPill { opacity:1; transform:none; }
+  }
+  #cloudSyncIsland[data-sync="saving"] #cloudSyncPill::before {
+    content:""; inline-size:10px; block-size:10px; box-sizing:border-box;
+    border:1.5px solid #a0cfc867; border-top-color:#c9fff2; border-radius:50%;
+    animation:cloud-sync-spin .8s linear infinite;
+  }
+  @keyframes cloud-sync-spin { to { transform:rotate(1turn); } }
+  @media (prefers-reduced-motion:reduce) {
+    #cloudSyncPill { transition:none; }
+    #cloudSyncIsland[data-sync="saving"] #cloudSyncPill::before { animation:none; }
+  }
   #cloudControls button, .cloud-card-load { border:1px solid #fff; border-radius:999px;
     background:#eff9f5; color:#214d48; padding:8px 12px; cursor:pointer; }
   .cloud-locked :is(#wrap, #userListScreen) { visibility:hidden; }
@@ -4447,6 +4482,10 @@ body.coupon-view-active #mainHeaderBanner:hover{
 </head>
 
 <body class="lock-scroll cloud-locked">
+<div id="cloudSyncIsland" data-sync="idle">
+  <div id="cloudSyncProbe" tabindex="0" aria-label="동기화 상태" aria-describedby="cloudSyncPill"></div>
+  <span id="cloudSyncPill" role="status">동기화 대기 중</span>
+</div>
 <section id="cloudGate" aria-label="Rina Vape 로그인">
   <div class="cloud-auth-layout">
     <div class="cloud-panel">
@@ -9779,6 +9818,6 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   <progress id="cloudProgressBar" aria-label="작업 진행률"></progress>
   <div id="cloudProgressCount" aria-hidden="true"></div>
 </dialog>
-<script type="module" src="./cloud.js?v=account-backdrop"></script>
+<script type="module" src="./cloud.js?v=sync-island"></script>
 </body>
 </html>

@@ -8,6 +8,8 @@ const loginButton = document.getElementById("cloudShowLogin");
 const gateMessage = document.getElementById("cloudGateMessage");
 const status = document.getElementById("cloudStatus");
 const retry = document.getElementById("cloudRetry");
+const syncIsland = document.getElementById("cloudSyncIsland");
+const syncPill = document.getElementById("cloudSyncPill");
 const sideMenu = document.getElementById("cloudSideMenu");
 const menuToggle = document.getElementById("cloudMenuToggle");
 
@@ -117,6 +119,12 @@ let owner;
 let queued = false;
 let flushing;
 let timer;
+
+function setSyncState(state, message) {
+  if (syncIsland.dataset.sync === state) return;
+  syncIsland.dataset.sync = state;
+  syncPill.textContent = message;
+}
 
 function showStatus(message, canRetry = false) {
   status.textContent = message;
@@ -245,17 +253,20 @@ function flushPending() {
   clearTimeout(timer);
   if (flushing) return flushing;
   if (!queued) return Promise.resolve(true);
+  setSyncState("saving", "데이터 동기화 중…");
   flushing = (async () => {
     try {
       while (queued) {
         queued = false;
         await writeChanges();
       }
-      showStatus("저장 완료");
+      setSyncState("saved", "저장 완료");
+      showStatus("");
       return true;
     } catch (error) {
       queued = true;
       console.error("Rina save:", error);
+      setSyncState("failed", "동기화 실패");
       showStatus(error.message || "저장하지 못했습니다.", true);
       return false;
     } finally {
@@ -277,7 +288,8 @@ async function flush(observer) {
 function scheduleSave() {
   if (!owner) return;
   queued = true;
-  showStatus("저장 중…");
+  setSyncState("saving", "데이터 동기화 중…");
+  showStatus("");
   clearTimeout(timer);
   timer = setTimeout(() => { void flush(); }, 180);
 }
@@ -511,7 +523,7 @@ async function start() {
     db = await roster();
     document.body.classList.remove("cloud-locked");
     gate.hidden = true;
-    showStatus("Supabase 연결됨");
+    setSyncState("connected", "동기화 연결됨");
     void refreshAccountAccess();
   }
 
