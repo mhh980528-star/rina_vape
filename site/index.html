@@ -16,26 +16,27 @@
     color:var(--rv-ink); background:var(--rv-glass); border:1px solid var(--rv-edge);
     box-shadow:var(--rv-glass-shadow); }
   #cloudGate h1 { margin:0 0 12px; text-align:center; }
-  #cloudGate #cloudLogin .cloud-auth-actions { justify-content:flex-end; }
-  #cloudGate #cloudShowSignup { display:none; justify-self:center; }
-  #cloudGate .cloud-auth-layout:has(#cloudLogin:not([hidden])) #cloudShowSignup { display:block; }
+  #cloudGate .cloud-auth-actions { justify-content:flex-end; }
+  #cloudGate .cloud-auth-layout > .cloud-auth-switch { display:none; justify-self:center; }
+  #cloudGate .cloud-auth-layout:has(#cloudLogin:not([hidden])) #cloudShowSignup,
+  #cloudGate .cloud-auth-layout:has(#cloudSignup:not([hidden])) #cloudShowLogin { display:block; }
   #cloudGateMessage:empty { display:none; }
-  #cloudGate #cloudLogin .cloud-auth-primary {
+  #cloudGate :is(.cloud-auth-primary,.cloud-auth-switch) {
     transition:transform .22s var(--rv-settle), box-shadow .22s ease, filter .18s ease !important;
   }
   @media (hover:hover) and (pointer:fine) {
-    #cloudGate #cloudLogin .cloud-auth-primary:enabled:hover {
+    #cloudGate :is(.cloud-auth-primary,.cloud-auth-switch):enabled:hover {
       transform:translateY(-1px) scale(1.035) !important;
       box-shadow:0 6px 14px #803f4733 !important;
     }
   }
-  #cloudGate #cloudLogin .cloud-auth-primary:enabled:active {
+  #cloudGate :is(.cloud-auth-primary,.cloud-auth-switch):enabled:active {
     transform:scale(.96) !important;
     box-shadow:0 2px 6px #803f4726 !important;
   }
   @media (prefers-reduced-motion:reduce) {
-    #cloudGate #cloudLogin .cloud-auth-primary { transition:none !important; }
-    #cloudGate #cloudLogin .cloud-auth-primary:enabled:is(:hover,:active) { transform:none !important; }
+    #cloudGate :is(.cloud-auth-primary,.cloud-auth-switch) { transition:none !important; }
+    #cloudGate :is(.cloud-auth-primary,.cloud-auth-switch):enabled:is(:hover,:active) { transform:none !important; }
   }
   #cloudGate form, #cloudGate label { display:grid; gap:8px; }
   #cloudGate form { gap:14px; }
@@ -4407,11 +4408,11 @@ body.coupon-view-active #mainHeaderBanner:hover{
         <label>비밀번호 확인 <input required name="confirmPassword" type="password" autocomplete="new-password"></label>
         <div class="cloud-auth-actions">
           <button class="search-btn cloud-auth-primary" type="submit">계정 등록</button>
-          <button class="cloud-auth-switch" id="cloudShowLogin" type="button">로그인으로 돌아가기</button>
         </div>
       </form>
     </div>
     <button class="cloud-auth-switch" id="cloudShowSignup" type="button">회원가입</button>
+    <button class="cloud-auth-switch" id="cloudShowLogin" type="button">로그인으로 돌아가기</button>
   </div>
 </section>
 
@@ -9524,6 +9525,6 @@ body #userListScreen.has-user-pagination { padding-bottom: 92px; }
     <button id="cloudLogout" class="cloud-side-action" type="button">로그아웃</button>
   </div>
 </dialog>
-<script type="module" src="./cloud.js?v=login-ui-2"></script>
+<script type="module" src="./cloud.js?v=login-ui-3"></script>
 </body>
 </html>

@@ -4,6 +4,7 @@ const gate = document.getElementById("cloudGate");
 const form = document.getElementById("cloudLogin");
 const signupForm = document.getElementById("cloudSignup");
 const signupButton = document.getElementById("cloudShowSignup");
+const loginButton = document.getElementById("cloudShowLogin");
 const gateMessage = document.getElementById("cloudGateMessage");
 const status = document.getElementById("cloudStatus");
 const retry = document.getElementById("cloudRetry");
@@ -250,7 +251,12 @@ async function start() {
     }
   });
 
+  const authPanel = gate.querySelector(".cloud-panel");
+  let authPanelMotion;
+
   function showAuthForm(nextForm, message, email = "") {
+    const previousHeight = authPanel.getBoundingClientRect().height;
+    authPanelMotion?.cancel();
     form.reset();
     signupForm.reset();
     form.hidden = nextForm !== form;
@@ -258,12 +264,23 @@ async function start() {
     nextForm.elements.email.value = email;
     gateMessage.textContent = message;
     nextForm.elements.email.focus({ preventScroll: true });
+
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !authPanel.animate) return;
+    const nextHeight = authPanel.getBoundingClientRect().height;
+    const easing = "cubic-bezier(.22,.85,.3,1)";
+    authPanelMotion = authPanel.animate(
+      [{ height: `${previousHeight}px`, overflow: "clip" }, { height: `${nextHeight}px`, overflow: "clip" }],
+      { duration: 280, easing },
+    );
+    const enter = [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }];
+    nextForm.animate(enter, { duration: 230, easing });
+    (nextForm === form ? signupButton : loginButton).animate(enter, { duration: 230, easing });
   }
 
   signupButton.addEventListener("click", () => {
     showAuthForm(signupForm, "이메일과 비밀번호를 입력하여 계정을 등록하세요.", form.elements.email.value);
   });
-  document.getElementById("cloudShowLogin").addEventListener("click", () => {
+  loginButton.addEventListener("click", () => {
     showAuthForm(form, "", signupForm.elements.email.value);
   });
 
@@ -278,7 +295,6 @@ async function start() {
   signupForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const submit = signupForm.querySelector('[type="submit"]');
-    const back = document.getElementById("cloudShowLogin");
     if (submit.disabled) return;
     const email = signupForm.elements.email.value.trim();
     const password = signupForm.elements.password.value;
@@ -289,7 +305,7 @@ async function start() {
       return;
     }
 
-    submit.disabled = back.disabled = true;
+    submit.disabled = loginButton.disabled = true;
     gateMessage.textContent = "계정을 등록하고 있습니다.";
     try {
       const { session } = requireData(await client.auth.signUp({
@@ -313,7 +329,7 @@ async function start() {
       };
       gateMessage.textContent = messages[error.code] || "계정을 등록하지 못했습니다. 다시 시도해 주세요.";
     } finally {
-      submit.disabled = back.disabled = false;
+      submit.disabled = loginButton.disabled = false;
     }
   });
 
