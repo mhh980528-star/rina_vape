@@ -298,6 +298,132 @@ window.addEventListener("beforeunload", (event) => {
   if (queued || flushing) event.preventDefault();
 });
 
+async function signupAvailability() {
+  const setting = requireData(await client.from("rina_signup_settings").select("enabled").single());
+  return setting.enabled === true;
+}
+
+async function refreshSignupButton() {
+  const enabled = await signupAvailability().catch(() => false);
+  signupButton.hidden = !enabled;
+  return enabled;
+}
+
+function setupAccountManagement() {
+  const openButton = document.getElementById("cloudAccountManage");
+  const dialog = document.getElementById("cloudAccounts");
+  const list = document.getElementById("cloudAccountsList");
+  const notice = document.getElementById("cloudAccountsStatus");
+  const toggle = document.getElementById("cloudSignupToggle");
+  const confirmation = document.getElementById("cloudAccountConfirm");
+  const confirmText = document.getElementById("cloudAccountConfirmText");
+  const confirmButton = document.getElementById("cloudAccountConfirmButton");
+  const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
+  let busy = false;
+  let signupEnabled;
+  let accounts = [];
+
+  async function manage(action, fields = {}) {
+    return requireData(await client.rpc("rina_manage_accounts", { action, ...fields }));
+  }
+
+  function confirmAction(message, danger = false) {
+    confirmText.textContent = message;
+    confirmButton.classList.toggle("is-danger", danger);
+    confirmation.returnValue = "";
+    return new Promise((resolve) => {
+      confirmation.addEventListener("close", () => resolve(confirmation.returnValue === "confirm"), { once: true });
+      confirmation.showModal();
+    });
+  }
+
+  function render() {
+    toggle.disabled = busy || signupEnabled === undefined;
+    toggle.setAttribute("aria-checked", String(signupEnabled === true));
+    list.replaceChildren(...accounts.map((account) => {
+      const row = document.createElement("li");
+      row.className = "cloud-account-row";
+      const details = document.createElement("div");
+      details.className = "cloud-account-details";
+      const label = account.email || account.id;
+      const name = document.createElement("strong");
+      name.textContent = label;
+      const meta = document.createElement("small");
+      const lastLogin = account.last_sign_in_at ? dateFormat.format(new Date(account.last_sign_in_at)) : "기록 없음";
+      meta.textContent = account.is_admin ? `관리자 · 최근 로그인 ${lastLogin}` : `최근 로그인 ${lastLogin}`;
+      details.append(name, meta);
+      row.append(details);
+      if (!account.is_admin) {
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "cloud-account-chip is-danger";
+        remove.textContent = "삭제";
+        remove.disabled = busy;
+        remove.setAttribute("aria-label", `${label} 계정 삭제`);
+        remove.addEventListener("click", async () => {
+          if (!await confirmAction(`${label} 계정을 삭제하시겠습니까? 이 계정의 유저와 쿠폰 데이터도 함께 삭제되며 복구할 수 없습니다.`, true)) return;
+          await run("계정을 삭제하지 못했습니다.", async () => {
+            await manage("delete", { target_id: account.id });
+            accounts = accounts.filter(({ id }) => id !== account.id);
+            notice.textContent = "계정이 삭제되었습니다.";
+          });
+        });
+        row.append(remove);
+      }
+      return row;
+    }));
+  }
+
+  async function run(errorMessage, operation) {
+    if (busy) return;
+    busy = true;
+    toggle.disabled = true;
+    list.querySelectorAll("button").forEach((button) => { button.disabled = true; });
+    dialog.querySelector('form button').disabled = true;
+    try {
+      await operation();
+    } catch (error) {
+      console.error(error);
+      notice.textContent = errorMessage;
+    } finally {
+      busy = false;
+      dialog.querySelector('form button').disabled = false;
+      render();
+    }
+  }
+
+  dialog.addEventListener("cancel", (event) => {
+    if (busy) event.preventDefault();
+  });
+  dialog.addEventListener("close", () => menuToggle.focus({ preventScroll: true }));
+  openButton.addEventListener("click", async () => {
+    sideMenu.close();
+    signupEnabled = undefined;
+    accounts = [];
+    notice.textContent = "등록 계정을 불러오는 중…";
+    render();
+    dialog.showModal();
+    await run("계정 정보를 불러오지 못했습니다. 닫은 뒤 다시 시도해 주세요.", async () => {
+      [accounts, signupEnabled] = await Promise.all([manage("list"), signupAvailability()]);
+      notice.textContent = `등록 계정 ${accounts.length}개`;
+    });
+  });
+  toggle.addEventListener("click", async () => {
+    const next = !signupEnabled;
+    if (!next && !await confirmAction("회원가입을 끄면 로그인 화면의 회원가입 버튼이 비활성화됩니다. 계속하시겠습니까?")) return;
+    await run("회원가입 설정을 변경하지 못했습니다.", async () => {
+      signupEnabled = await manage("set_signup", { signup_enabled: next });
+      notice.textContent = signupEnabled ? "회원가입이 활성화되었습니다." : "회원가입이 비활성화되었습니다.";
+      signupButton.hidden = !signupEnabled;
+    });
+    toggle.focus({ preventScroll: true });
+  });
+
+  return async () => {
+    openButton.hidden = (await manage("access").catch(() => false)) !== true;
+  };
+}
+
 async function start() {
   if (!supabaseUrl || !supabasePublishableKey) {
     gateMessage.textContent = "Supabase 연결 설정이 필요합니다.";
@@ -306,6 +432,7 @@ async function start() {
 
   const { createClient } = await import("./vendor/supabase.js");
   client = createClient(supabaseUrl, supabasePublishableKey);
+  const refreshAccountAccess = setupAccountManagement();
 
   async function openWorkspace() {
     const { user } = requireData(await client.auth.getUser());
@@ -314,6 +441,7 @@ async function start() {
     document.body.classList.remove("cloud-locked");
     gate.hidden = true;
     showStatus("Supabase 연결됨");
+    void refreshAccountAccess();
   }
 
   const authPanel = gate.querySelector(".cloud-panel");
@@ -428,8 +556,8 @@ async function start() {
     void motion.finished.then(focusEmail, () => {});
   }
 
-  signupButton.addEventListener("click", () => {
-    showAuthForm(signupForm, "", form.elements.email.value);
+  signupButton.addEventListener("click", async () => {
+    if (await refreshSignupButton()) showAuthForm(signupForm, "", form.elements.email.value);
   });
   loginButton.addEventListener("click", () => {
     showAuthForm(form, "", signupForm.elements.email.value);
@@ -460,6 +588,10 @@ async function start() {
     submit.disabled = loginButton.disabled = true;
     gateMessage.textContent = "계정을 등록하고 있습니다.";
     try {
+      if (!await refreshSignupButton()) {
+        showAuthForm(form, "현재 새 계정 등록이 중지되어 있습니다.", email);
+        return;
+      }
       const { session } = requireData(await client.auth.signUp({
         email,
         password,
@@ -479,7 +611,11 @@ async function start() {
         signup_disabled: "현재 새 계정 등록이 중지되어 있습니다.",
         weak_password: "더 강한 비밀번호를 입력해 주세요.",
       };
-      gateMessage.textContent = messages[error.code] || "계정을 등록하지 못했습니다. 다시 시도해 주세요.";
+      if (!await refreshSignupButton()) {
+        showAuthForm(form, messages.signup_disabled, email);
+      } else {
+        gateMessage.textContent = messages[error.code] || "계정을 등록하지 못했습니다. 다시 시도해 주세요.";
+      }
     } finally {
       submit.disabled = loginButton.disabled = false;
     }
@@ -512,8 +648,13 @@ async function start() {
   const { session } = requireData(await client.auth.getSession());
   if (session) await openWorkspace();
   else {
+    await refreshSignupButton();
     gateMessage.textContent = "";
     form.hidden = false;
+    window.addEventListener("pageshow", () => { if (!gate.hidden) void refreshSignupButton(); });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && !gate.hidden) void refreshSignupButton();
+    });
   }
 }
 
