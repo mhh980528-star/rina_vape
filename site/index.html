@@ -6153,7 +6153,9 @@ function renderExactUser(name, animate=true, options={}){
 
 function refreshInitialFilterButtons(){
   document.querySelectorAll(".initial-filter-btn").forEach(btn=>{
-    btn.classList.toggle("active", btn.dataset.initial === userListInitialFilter);
+    const selected = btn.dataset.initial === userListInitialFilter;
+    btn.classList.toggle("active", selected);
+    btn.setAttribute("aria-pressed", String(selected));
   });
 }
 
@@ -6637,7 +6639,7 @@ document.getElementById("mainUserListBtn").onclick=()=>{ openUserListScreen(); }
     </div>
     <div class="initial-filter-fade-wrap">
     <div class="initial-filter-wrap" id="initialFilterWrap">
-      <button class="initial-filter-btn active" data-initial="all">전체</button>
+      <button class="initial-filter-btn active" aria-pressed="true" data-initial="all">전체</button>
       <button class="initial-filter-btn" data-initial="ㄱ">ㄱ</button>
       <button class="initial-filter-btn" data-initial="ㄴ">ㄴ</button>
       <button class="initial-filter-btn" data-initial="ㄷ">ㄷ</button>
@@ -8775,7 +8777,6 @@ body #mainAddUserArea input::placeholder,
 body .user-list-search-box input::placeholder {
   color: var(--rv-muted) !important;
 }
-body #userListSearchBtn,
 body .user-header-right .search-btn:not(.coupon-add-btn),
 body .new-set-btn,
 body .custom-dialog-box .custom-dialog-btn.ok {
@@ -8785,7 +8786,8 @@ body .custom-dialog-box .custom-dialog-btn.ok {
   box-shadow: inset 0 1px 1px #fff7, inset 0 -1px 2px #3c101f40, 0 5px 13px #71354433 !important;
 }
 body .search-box > #searchBtn,
-body #mainAddUserArea > .main-add-user-btn {
+body #mainAddUserArea > .main-add-user-btn,
+body #userListSearchBtn {
   background: linear-gradient(150deg, #fffffff2, #d5ece5e8) !important;
   color: #234d46 !important;
   border: 1px solid #ffffffe8 !important;
@@ -8793,7 +8795,8 @@ body #mainAddUserArea > .main-add-user-btn {
   font-weight: 750 !important;
 }
 body .search-box > #searchBtn:focus-visible,
-body #mainAddUserArea > .main-add-user-btn:focus-visible {
+body #mainAddUserArea > .main-add-user-btn:focus-visible,
+body #userListSearchBtn:focus-visible {
   background: linear-gradient(150deg, #fff, #c4e6db) !important;
 }
 
@@ -9687,6 +9690,45 @@ body.coupon-view-active #userContainer > .user-card:hover { transform: none; }
   }
 }
 
+#userListScreen #initialFilterWrap .initial-filter-btn {
+  border-radius: 13px !important;
+  background: linear-gradient(145deg, #ffffffe0, #edf6f2b5) !important;
+  border: 1px solid #ffffffd9 !important;
+  color: #3c5b54 !important;
+  box-shadow: inset 0 1px 1px #fff9, 0 2px 7px #405d5010 !important;
+}
+#userListScreen #initialFilterWrap .initial-filter-btn.active {
+  background: linear-gradient(145deg, #d9f0e8, #b7dfd4) !important;
+  color: #193f36 !important;
+  box-shadow: inset 0 1px 1px #fffd, 0 3px 8px #2d64512b !important;
+}
+#userListScreen #initialFilterWrap .initial-filter-btn:focus-visible {
+  outline: 2px solid #538477;
+  outline-offset: -3px;
+}
+body .user-list-group-card {
+  background: linear-gradient(150deg, #ffffffe6, #ecf4f2c2) !important;
+}
+body .user-list-group-card.is-open {
+  background: linear-gradient(150deg, #ffffffe6, #e2f3eccf) !important;
+}
+body .user-list-group-card .user-list-surname-badge {
+  border-radius: 16px !important;
+  background: linear-gradient(145deg, #f7fffa, #c4e6dc) !important;
+  color: #234d46 !important;
+  box-shadow: inset 0 1px 1px #fff, 0 3px 9px #345e521a !important;
+}
+body .user-list-names .user-list-name-row {
+  background: #ffffff8c !important;
+  border: 1px solid #ffffffc4;
+  box-shadow: inset 0 1px 1px #fff9 !important;
+}
+body .user-list-names .user-list-name-row:is(:hover, :focus-within) {
+  background: #e3f3ec !important;
+}
+body .user-list-name-row .user-list-name-btn {
+  color: #294941 !important;
+}
 body .user-list-group-count {
   margin-inline-start: auto;
   color: #425a57;
