@@ -85,10 +85,6 @@ async function dismissSideMenu() {
   }
 }
 document.getElementById("cloudMenuClose").addEventListener("click", dismissSideMenu);
-document.getElementById("cloudMenuBack").addEventListener("click", async () => {
-  await dismissSideMenu();
-  history.back();
-});
 sideMenu.addEventListener("cancel", (event) => {
   event.preventDefault();
   void dismissSideMenu();
