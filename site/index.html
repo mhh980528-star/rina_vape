@@ -5469,21 +5469,11 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
     groups.get(surname).push(name);
   }
 
-  // Pack whole surname groups around the existing 50-user target.
-  const pages = [[]];
-  let pageCount = 0;
-  for(const surname of [...groups.keys()].sort((a,b)=>a.localeCompare(b, "ko-KR"))){
-    const count = groups.get(surname).length;
-    if(pageCount > 0 && pageCount + count > 50){
-      pages.push([]);
-      pageCount = 0;
-    }
-    pages.at(-1).push(surname);
-    pageCount += count;
-  }
-
-  const slices = pages.length;
+  const groupsPerPage = 5;
+  const surnames = [...groups.keys()].sort((a,b)=>a.localeCompare(b, "ko-KR"));
+  const slices = Math.ceil(surnames.length / groupsPerPage);
   page = Math.max(0, Math.min(page, slices - 1));
+  const visibleSurnames = surnames.slice(page * groupsPerPage, (page + 1) * groupsPerPage);
   groupsWrap.dataset.page = page;
   if(slices > 1){
     function createPagination(label){
@@ -5540,7 +5530,7 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
     userPaginationObserver.observe(topNav);
   }
 
-  pages[page].forEach(surname=>{
+  visibleSurnames.forEach(surname=>{
     const users = groups.get(surname);
 
     const groupEl = document.createElement("div");
@@ -9536,6 +9526,7 @@ body .user-list-group-card .user-list-toggle-arrow::before {
 }
 body .user-list-group-card.is-open .user-list-toggle-arrow {
   background: linear-gradient(145deg, #f3fffa, #c5e7dc) !important;
+  transform: none !important;
 }
 body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   transform: rotate(90deg);
