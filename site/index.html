@@ -5613,49 +5613,9 @@ document.getElementById("searchInput").addEventListener("keydown",e=>{
    유저 목록 화면
 ====================== */
 
-function getKoreanInitialChar(ch){
-  if(!ch) return "";
-  const code = ch.charCodeAt(0);
-  const initials = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
-  if(code >= 0xAC00 && code <= 0xD7A3){
-    return initials[Math.floor((code - 0xAC00) / 588)];
-  }
-  return ch;
-}
-
-function normalizeInitialForSearch(initial){
-  const map = {
-    "ㄲ":"ㄱ",
-    "ㄸ":"ㄷ",
-    "ㅃ":"ㅂ",
-    "ㅆ":"ㅅ",
-    "ㅉ":"ㅈ"
-  };
-  return map[initial] || initial;
-}
-
-function userNameMatchesListSearch(name, query){
-  const q = (query || "").trim();
-  if(!q) return true;
-
-  const firstNameChar = name.charAt(0);
-  const firstQueryChar = q.charAt(0);
-
-  const nameInitial = normalizeInitialForSearch(getKoreanInitialChar(firstNameChar));
-  const queryInitial = normalizeInitialForSearch(getKoreanInitialChar(firstQueryChar));
-
-  // ㄱ 입력 → ㄱ 계열 초성으로 시작하는 이름
-  if(q.length === 1 && /^[ㄱ-ㅎ]$/.test(q)){
-    return nameInitial === normalizeInitialForSearch(q);
-  }
-
-  // 가 입력 → '가'로 시작하는 이름
-  // 가나 입력 → '가나'로 시작하는 이름
-  return name.startsWith(q);
-}
-
 let userPaginationObserver;
 const USER_LIST_GROUPS_PER_PAGE = 5;
+const userListNameOrder = new Intl.Collator("ko-KR");
 
 function updateUserListScrollIndicator(){
   const screen = document.getElementById("userListScreen");
@@ -5717,20 +5677,16 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
   groupsWrap.dataset.page = "0";
 
   const q = (keyword || "").trim();
-  let names = Object.keys(db).sort((a,b)=>a.localeCompare(b, 'ko-KR'));
-
-  if(q){
-    names = names.filter(name=>userNameMatchesListSearch(name, q));
-  }
-
-  if(userListInitialFilter && userListInitialFilter !== "all"){
-    names = names.filter(name=>getInitialConsonant(name) === userListInitialFilter);
-  }
-
-  if(Object.keys(db).length === 0){
+  const allNames = Object.keys(db);
+  if(allNames.length === 0){
     groupsWrap.innerHTML = '<div class="user-list-empty">등록된 유저가 없습니다.</div>';
     return;
   }
+  const match = createUserListSearchMatcher(q);
+  const filterInitial = userListInitialFilter && userListInitialFilter !== "all";
+  const names = allNames.filter(name=>
+    (!filterInitial || getInitialConsonant(name) === userListInitialFilter) && match(name)
+  ).sort(userListNameOrder.compare);
 
   if(names.length === 0){
     groupsWrap.innerHTML = '<div class="user-list-empty">검색 결과가 없습니다.</div>';
@@ -5744,7 +5700,7 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
     groups.get(surname).push(name);
   }
 
-  const paginate = userListInitialFilter && userListInitialFilter !== "all";
+  const paginate = filterInitial;
   const groupsPerPage = USER_LIST_GROUPS_PER_PAGE;
   const surnames = [...groups.keys()].sort((a,b)=>a.localeCompare(b, "ko-KR"));
   const slices = paginate ? Math.ceil(surnames.length / groupsPerPage) : 1;
@@ -5813,7 +5769,9 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
     }, {root:screen, threshold:[0, .99, 1]});
   }
 
-  visibleSurnames.forEach(surname=>{
+  const rows = document.createDocumentFragment();
+  const initiallyOpen = userListEditMode || (forceOpenBySearch && !!q);
+  visibleSurnames.forEach((surname, index)=>{
     const users = groups.get(surname);
 
     const groupEl = document.createElement("div");
@@ -5853,7 +5811,7 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
       const nameBtn = document.createElement("button");
       nameBtn.type = "button";
       nameBtn.className = "user-list-name-btn";
-      nameBtn.textContent = "- " + u;
+      nameBtn.textContent = u;
       nameBtn.onclick = (e)=>{
         e.stopPropagation();
         if(userListEditMode) return;
@@ -5912,32 +5870,13 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
     card.appendChild(header);
     card.appendChild(body);
     groupEl.appendChild(card);
-    groupEl.style.animationDelay = (groupsWrap.children.length * 0.035) + "s";
-    groupsWrap.appendChild(groupEl);
+    groupEl.style.animationDelay = q ? "0s" : `${Math.min(index, 4) * .035}s`;
+    rows.appendChild(groupEl);
 
-    const setGroupOpen = (isOpen)=>{
-      card.dataset.open = isOpen ? "true" : "false";
-      card.classList.toggle("is-open", isOpen);
-      card.classList.toggle("is-closed", !isOpen);
-      arrow.textContent = "▶";
-      arrow.classList.toggle("arrow-open", isOpen);
-      body.classList.toggle("body-open", isOpen);
-      body.classList.toggle("body-closed", !isOpen);
-      if(isOpen){
-        body.style.maxHeight = body.scrollHeight + "px";
-      }else{
-        body.style.maxHeight = body.scrollHeight + "px";
-        void body.offsetHeight;
-        body.style.maxHeight = "0px";
-      }
-    };
-
-    setGroupOpen(false);
-    if(userListEditMode){
-      requestAnimationFrame(()=>{
-        requestAnimationFrame(()=> setGroupOpen(true));
-      });
-    }
+    card.dataset.open = String(initiallyOpen);
+    card.classList.add(initiallyOpen ? "is-open" : "is-closed");
+    body.classList.add(initiallyOpen ? "body-open" : "body-closed");
+    body.style.maxHeight = initiallyOpen ? "none" : "0px";
 
     body.addEventListener("transitionend", ()=>{
       if(card.dataset.open === "true"){
@@ -5948,13 +5887,12 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
     card.onclick = (e)=>{
       if(e.target.closest(".user-list-name-row")) return;
       const isOpen = card.dataset.open === "true";
-      setGroupOpen(!isOpen);
+      setUserListGroupOpen(card, !isOpen);
     };
   });
-  if(inlineNav){
-    groupsWrap.appendChild(inlineNav);
-    userPaginationObserver.observe(inlineNav);
-  }
+  if(inlineNav) rows.appendChild(inlineNav);
+  groupsWrap.appendChild(rows);
+  if(inlineNav) userPaginationObserver.observe(inlineNav);
   updateUserListScrollbar();
 }
 
@@ -5970,7 +5908,7 @@ function refreshUserListEditButton(){
 
 function getUserNameFromRow(row){
   const nameBtn = row ? row.querySelector(".user-list-name-btn") : null;
-  return nameBtn ? nameBtn.textContent.replace(/^\s*-\s*/, "").trim() : "";
+  return nameBtn ? nameBtn.textContent : "";
 }
 
 function setUserListGroupOpen(card, isOpen){
@@ -6348,16 +6286,21 @@ document.addEventListener("DOMContentLoaded", ()=>{
 
   const userListSearchInput = document.getElementById("userListSearchInput");
   const userListSearchBtn = document.getElementById("userListSearchBtn");
+  let searchFrame;
   const runUserListSearch = ()=>{
+    cancelAnimationFrame(searchFrame);
     renderUserListGroups(userListSearchInput ? userListSearchInput.value : "", true);
   };
   if(userListSearchBtn){
     userListSearchBtn.addEventListener("click", runUserListSearch);
   }
   if(userListSearchInput){
-    userListSearchInput.addEventListener("input", runUserListSearch);
+    userListSearchInput.addEventListener("input", ()=>{
+      cancelAnimationFrame(searchFrame);
+      searchFrame = requestAnimationFrame(runUserListSearch);
+    });
     userListSearchInput.addEventListener("keydown", e=>{
-      if(e.key === "Enter") runUserListSearch();
+      if(e.key === "Enter" && !e.isComposing) runUserListSearch();
     });
   }
 
@@ -7034,192 +6977,6 @@ document.getElementById("mainUserListBtn").onclick=()=>{ openUserListScreen(); }
 </style>
 
 <script>
-/* ===== Initial filter motion runtime patch ===== */
-(function(){
-  function applyUserListMotionPatch(){
-    const groupsWrap = document.getElementById("userListGroups");
-    if(!groupsWrap) return;
-
-    // MutationObserver로 초성 필터/검색 후 새로 만들어진 리스트에도 애니메이션/상태 동기화 적용
-    const sync = ()=>{
-      groupsWrap.querySelectorAll(".user-list-group-card").forEach(card=>{
-        if(card.dataset.motionPatched === "true") return;
-        card.dataset.motionPatched = "true";
-
-        const body = card.querySelector(".user-list-group-body");
-        const arrow = card.querySelector(".user-list-toggle-arrow");
-        if(!body || !arrow) return;
-
-        const isOpen = card.dataset.open === "true" || arrow.textContent.trim() === "▼";
-        body.classList.toggle("body-open", isOpen);
-        body.classList.toggle("body-closed", !isOpen);
-        arrow.classList.toggle("arrow-open", isOpen);
-
-        card.addEventListener("click", ()=>{
-          requestAnimationFrame(()=>{
-            const openNow = card.dataset.open === "true" || arrow.textContent.trim() === "▼";
-            body.classList.toggle("body-open", openNow);
-            body.classList.toggle("body-closed", !openNow);
-            arrow.classList.toggle("arrow-open", openNow);
-          });
-        }, true);
-      });
-    };
-
-    sync();
-
-    const observer = new MutationObserver(()=>{
-      requestAnimationFrame(sync);
-    });
-    observer.observe(groupsWrap, {childList:true, subtree:true});
-  }
-
-  if(document.readyState === "loading"){
-    document.addEventListener("DOMContentLoaded", applyUserListMotionPatch);
-  }else{
-    applyUserListMotionPatch();
-  }
-})();
-</script>
-
-
-<script>
-/* ===== Final patch: 유저 리스트 검색 결과는 열린 상태로 표시 ===== */
-(function(){
-  function forceOpenSearchResults(){
-    const input = document.getElementById("userListSearchInput");
-    const groups = document.getElementById("userListGroups");
-    if(!input || !groups) return;
-
-    const q = input.value.trim();
-    if(!q) return;
-
-    groups.querySelectorAll(".user-list-group-card").forEach(card=>{
-      const body = card.querySelector(".user-list-group-body");
-      const arrow = card.querySelector(".user-list-toggle-arrow");
-      if(!body || !arrow) return;
-
-      card.dataset.open = "true";
-      card.classList.add("is-open");
-      card.classList.remove("is-closed");
-
-      arrow.textContent = "▼";
-      arrow.classList.add("arrow-open");
-
-      body.classList.add("body-open");
-      body.classList.remove("body-closed");
-      body.style.maxHeight = body.scrollHeight + "px";
-    });
-  }
-
-  document.addEventListener("DOMContentLoaded", ()=>{
-    const input = document.getElementById("userListSearchInput");
-    const btn = document.getElementById("userListSearchBtn");
-    if(input){
-      input.addEventListener("input", ()=>requestAnimationFrame(forceOpenSearchResults));
-      input.addEventListener("keydown", e=>{
-        if(e.key === "Enter") requestAnimationFrame(forceOpenSearchResults);
-      });
-    }
-    if(btn){
-      btn.addEventListener("click", ()=>requestAnimationFrame(forceOpenSearchResults));
-    }
-
-    const groups = document.getElementById("userListGroups");
-    if(groups){
-      const observer = new MutationObserver(()=>requestAnimationFrame(forceOpenSearchResults));
-      observer.observe(groups, {childList:true, subtree:true});
-    }
-  });
-})();
-</script>
-
-
-<script>
-/* ===== Korean detailed prefix search override =====
-   예: ㄱ / 가 / 가ㄴ / 가나 / 가나ㄷ / 가나다
-   받침이 있는 글자도 초성/중성/종성 단위로 비교
-*/
-(function(){
-  const CHO = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
-  const JUNG = ["ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅘ","ㅙ","ㅚ","ㅛ","ㅜ","ㅝ","ㅞ","ㅟ","ㅠ","ㅡ","ㅢ","ㅣ"];
-  const JONG = ["","ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
-
-  function decomposeKoreanChar(ch){
-    const code = ch.charCodeAt(0);
-    if(code >= 0xAC00 && code <= 0xD7A3){
-      const offset = code - 0xAC00;
-      const cho = Math.floor(offset / 588);
-      const jung = Math.floor((offset % 588) / 28);
-      const jong = offset % 28;
-      return [CHO[cho], JUNG[jung], JONG[jong]].filter(Boolean);
-    }
-    return [ch];
-  }
-
-  function normalizeDoubleInitial(jamo){
-    const map = {"ㄲ":"ㄱ","ㄸ":"ㄷ","ㅃ":"ㅂ","ㅆ":"ㅅ","ㅉ":"ㅈ"};
-    return map[jamo] || jamo;
-  }
-
-  function nameToSearchUnits(str){
-    const units = [];
-    for(const ch of String(str || "").trim()){
-      const parts = decomposeKoreanChar(ch);
-      if(parts.length === 3 || parts.length === 2){
-        units.push(normalizeDoubleInitial(parts[0]));
-        units.push(parts[1]);
-        if(parts[2]) units.push(parts[2]);
-      }else{
-        units.push(parts[0]);
-      }
-    }
-    return units;
-  }
-
-  function queryToSearchUnits(str){
-    const units = [];
-    for(const ch of String(str || "").trim()){
-      const parts = decomposeKoreanChar(ch);
-
-      // 완성형 한글은 초성+중성+종성까지 세분화
-      if(parts.length === 3 || parts.length === 2){
-        units.push(normalizeDoubleInitial(parts[0]));
-        units.push(parts[1]);
-        if(parts[2]) units.push(parts[2]);
-        continue;
-      }
-
-      // 단독 초성은 초성 비교용으로 사용
-      if(/^[ㄱ-ㅎ]$/.test(ch)){
-        units.push(normalizeDoubleInitial(ch));
-        continue;
-      }
-
-      units.push(ch);
-    }
-    return units;
-  }
-
-  window.userNameMatchesListSearch = function(name, query){
-    const q = String(query || "").trim();
-    if(!q) return true;
-
-    const nameUnits = nameToSearchUnits(name);
-    const queryUnits = queryToSearchUnits(q);
-
-    if(queryUnits.length > nameUnits.length) return false;
-
-    for(let i=0; i<queryUnits.length; i++){
-      if(nameUnits[i] !== queryUnits[i]) return false;
-    }
-    return true;
-  };
-})();
-</script>
-
-
-<script>
 /* ===== Coupon complete: add coupon button without rerender ===== */
 function ensureCouponAddButtonForUserCard(userCard, user){
   if(!userCard || !user) return;
@@ -7286,26 +7043,23 @@ function ensureCouponAddButtonForUserCard(userCard, user){
     return units;
   }
 
-  window.userNameMatchesListSearch = function(name, query){
-    const q = String(query || "").trim();
-    if(!q) return true;
-
-    const nameUnits = toSearchUnits(name);
-    const queryUnits = toSearchUnits(q);
-
-    if(queryUnits.length > nameUnits.length) return false;
-    for(let i = 0; i < queryUnits.length; i++){
-      if(nameUnits[i] !== queryUnits[i]) return false;
-    }
-    return true;
+  window.createUserListSearchMatcher = function(query){
+    const queryUnits = toSearchUnits(query);
+    if(!queryUnits.length) return () => true;
+    return name => {
+      const nameUnits = toSearchUnits(name);
+      return queryUnits.every((unit, index) => nameUnits[index] === unit);
+    };
   };
+
+  window.userNameMatchesListSearch = (name, query) => createUserListSearchMatcher(query)(name);
 
   window.getMatchedUserNames = function(q){
     const query = String(q || "").trim();
     if(!query) return [];
     return Object.keys(db)
       .sort((a,b)=>a.localeCompare(b, "ko-KR"))
-      .filter(name=>window.userNameMatchesListSearch(name, query));
+      .filter(createUserListSearchMatcher(query));
   };
 })();
 </script>
@@ -9301,6 +9055,14 @@ body .user-list-edit-actions .user-list-mini-btn.rename {
 }
 body .user-list-edit-actions .user-list-mini-btn:focus-visible { transform: scale(var(--rv-list-hover-scale)); }
 body .user-list-edit-actions .user-list-mini-btn:active { transform: scale(.98); }
+body .user-list-edit-actions .user-list-mini-btn.delete {
+  background: var(--rv-danger-gradient) !important;
+  color: #fff !important;
+}
+body .user-list-edit-actions .user-list-mini-btn.delete:is(:hover, :focus-visible, :active) {
+  filter: none;
+  box-shadow: 0 3px 8px #863d4738;
+}
 
 body .coupon-search-result {
   display: grid;
