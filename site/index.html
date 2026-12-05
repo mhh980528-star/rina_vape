@@ -9572,6 +9572,19 @@ body #userListScreen.has-user-pagination { padding-bottom: 92px; }
   body .cloud-pagination button { transition: none; }
 }
 
+#userContainer > .user-card.cloud-summary {
+  display: grid;
+  align-content: center;
+  min-block-size: 94px;
+  padding-block: 16px !important;
+}
+#userContainer > .cloud-summary > .user-main-header {
+  margin-block: 0 !important;
+  flex-wrap: nowrap;
+}
+.cloud-summary .user-header-left { min-inline-size: 0; overflow-wrap: anywhere; }
+.cloud-summary .user-header-right { flex-shrink: 0; }
+
 /* Share hover motion without replacing the cards' entrance transforms. */
 body .user-list-group-card,
 body.coupon-view-active #userContainer > .user-card {
