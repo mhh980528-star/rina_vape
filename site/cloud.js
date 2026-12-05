@@ -318,13 +318,34 @@ function setupAccountManagement() {
   const confirmation = document.getElementById("cloudAccountConfirm");
   const confirmText = document.getElementById("cloudAccountConfirmText");
   const confirmButton = document.getElementById("cloudAccountConfirmButton");
+  const closeButton = document.getElementById("cloudAccountsClose");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium" });
   let busy = false;
   let signupEnabled;
   let accounts = [];
+  let accessCheck = 0;
 
   async function manage(action, fields = {}) {
     return requireData(await client.rpc("rina_manage_accounts", { action, ...fields }));
+  }
+
+  async function dismissPopup(popup, value = "") {
+    if (!popup.open || popup.classList.contains("is-closing")) return;
+    if (!reducedMotion.matches && popup.animate) {
+      const { opacity, transform } = getComputedStyle(popup);
+      popup.classList.add("is-closing");
+      const exit = popup.animate(
+        [{ opacity, transform }, { opacity: 0, transform: "translateY(7px) scale(.98)" }],
+        { duration: 180, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" },
+      );
+      await exit.finished.catch(() => {});
+      popup.close(value);
+      exit.cancel();
+      popup.classList.remove("is-closing");
+    } else {
+      popup.close(value);
+    }
   }
 
   function confirmAction(message, danger = false) {
@@ -368,7 +389,31 @@ function setupAccountManagement() {
             notice.textContent = "계정이 삭제되었습니다.";
           });
         });
-        row.append(remove);
+        const actions = document.createElement("div");
+        actions.className = "cloud-account-row-actions";
+        if (account.can_receive_admin) {
+          const transfer = document.createElement("button");
+          transfer.type = "button";
+          transfer.className = "cloud-account-chip";
+          transfer.textContent = "권한 양도";
+          transfer.disabled = busy;
+          transfer.setAttribute("aria-label", `${label} 계정에 관리자 권한 양도`);
+          transfer.addEventListener("click", async () => {
+            if (!await confirmAction(`${label} 계정에 관리자 권한을 양도하시겠습니까? 확인하면 이 계정의 관리자 권한이 즉시 해제됩니다. 유저와 쿠폰 데이터는 각 계정에 그대로 보관됩니다.`)) return;
+            await run("관리자 권한을 양도하지 못했습니다. 대상 계정과 권한을 다시 확인해 주세요.", async () => {
+              await manage("transfer", { target_id: account.id });
+              accessCheck++;
+              openButton.hidden = true;
+              accounts = [];
+              signupEnabled = undefined;
+              await dismissPopup(dialog);
+              showStatus("관리자 권한을 양도했습니다.");
+            });
+          });
+          actions.append(transfer);
+        }
+        actions.append(remove);
+        row.append(actions);
       }
       return row;
     }));
@@ -379,7 +424,7 @@ function setupAccountManagement() {
     busy = true;
     toggle.disabled = true;
     list.querySelectorAll("button").forEach((button) => { button.disabled = true; });
-    dialog.querySelector('form button').disabled = true;
+    closeButton.disabled = true;
     try {
       await operation();
     } catch (error) {
@@ -387,13 +432,23 @@ function setupAccountManagement() {
       notice.textContent = errorMessage;
     } finally {
       busy = false;
-      dialog.querySelector('form button').disabled = false;
+      closeButton.disabled = false;
       render();
     }
   }
 
+  closeButton.addEventListener("click", () => { if (!busy) void dismissPopup(dialog); });
   dialog.addEventListener("cancel", (event) => {
-    if (busy) event.preventDefault();
+    event.preventDefault();
+    if (!busy) void dismissPopup(dialog);
+  });
+  confirmation.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    void dismissPopup(confirmation);
+  });
+  confirmation.querySelector("form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    void dismissPopup(confirmation, event.submitter?.value);
   });
   dialog.addEventListener("close", () => menuToggle.focus({ preventScroll: true }));
   openButton.addEventListener("click", async () => {
@@ -419,9 +474,14 @@ function setupAccountManagement() {
     toggle.focus({ preventScroll: true });
   });
 
-  return async () => {
-    openButton.hidden = (await manage("access").catch(() => false)) !== true;
-  };
+  async function refreshAccess() {
+    const check = ++accessCheck;
+    const canManage = await manage("access").catch(() => false);
+    if (check === accessCheck) openButton.hidden = canManage !== true;
+  }
+
+  menuToggle.addEventListener("click", () => { if (owner) void refreshAccess(); });
+  return refreshAccess;
 }
 
 async function start() {

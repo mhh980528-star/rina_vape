@@ -9611,7 +9611,16 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   background: #3a2c3740;
   backdrop-filter: blur(5px);
 }
-.cloud-account-dialog[open] { animation: cloud-progress-enter .24s var(--rv-settle) both; }
+.cloud-account-dialog[open] { animation: cloud-progress-enter .26s var(--rv-settle) both; }
+.cloud-account-dialog[open]::backdrop { animation: cloud-progress-backdrop-in .24s ease both; }
+.cloud-account-dialog[open].is-closing { animation: none; pointer-events: none; }
+.cloud-account-dialog[open].is-closing::backdrop {
+  animation: cloud-progress-backdrop-in .18s ease reverse both;
+}
+.cloud-account-row-actions { display: flex; flex: none; gap: 6px; }
+@media (max-width: 390px) {
+  .cloud-account-row-actions { flex-direction: column; }
+}
 .cloud-account-dialog header, .cloud-account-setting, .cloud-account-row, .cloud-account-confirm-actions {
   display: flex; align-items: center; gap: 12px; justify-content: space-between;
 }
@@ -9646,7 +9655,7 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
 #cloudAccountConfirmText { overflow-wrap: anywhere; }
 .cloud-account-confirm-actions { justify-content: flex-end; }
 @media (prefers-reduced-motion: reduce) {
-  .cloud-account-dialog[open] { animation: none; }
+  .cloud-account-dialog[open], .cloud-account-dialog[open]::backdrop { animation: none; }
   #cloudSignupToggle, #cloudSignupToggle::before { transition: none; }
 }
 
@@ -9735,7 +9744,7 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
 <dialog id="cloudAccounts" class="cloud-account-dialog" aria-labelledby="cloudAccountsTitle">
   <header>
     <h2 id="cloudAccountsTitle">계정 관리</h2>
-    <form method="dialog"><button class="cloud-account-chip" autofocus>닫기</button></form>
+    <button id="cloudAccountsClose" class="cloud-account-chip" type="button" autofocus>닫기</button>
   </header>
   <div class="cloud-account-setting">
     <span id="cloudSignupLabel">회원가입 활성화</span>
@@ -9758,6 +9767,6 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   <progress id="cloudProgressBar" aria-label="작업 진행률"></progress>
   <div id="cloudProgressCount" aria-hidden="true"></div>
 </dialog>
-<script type="module" src="./cloud.js?v=account-management"></script>
+<script type="module" src="./cloud.js?v=admin-transfer"></script>
 </body>
 </html>
