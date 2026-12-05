@@ -230,11 +230,42 @@ async function start() {
     showStatus("Supabase 연결됨");
   }
 
+  function clearAuthWarning() {
+    if (!gateMessage.hasAttribute("data-warning")) return;
+    gateMessage.removeAttribute("data-warning");
+    gateMessage.textContent = "";
+    gate.querySelector('[aria-invalid="true"]')?.removeAttribute("aria-invalid");
+  }
+
+  for (const authForm of [form, signupForm]) {
+    authForm.addEventListener("invalid", (event) => {
+      event.preventDefault();
+      const field = event.target;
+      if (field !== authForm.querySelector(":invalid")) return;
+
+      clearAuthWarning();
+      const { validity, name } = field;
+      const requiredMessages = {
+        email: "이메일을 입력해 주세요.",
+        password: "비밀번호를 입력해 주세요.",
+        confirmPassword: "비밀번호 확인을 입력해 주세요.",
+      };
+      gateMessage.textContent = validity.valueMissing ? requiredMessages[name] :
+        validity.typeMismatch ? "이메일 주소를 다시 확인해 주세요." :
+        validity.tooShort ? "비밀번호를 8자 이상 입력해 주세요." : field.validationMessage;
+      gateMessage.setAttribute("data-warning", "");
+      field.setAttribute("aria-invalid", "true");
+      field.focus({ preventScroll: true });
+    }, true);
+    authForm.addEventListener("input", clearAuthWarning);
+  }
+
   form.hidden = false;
   gateMessage.textContent = "";
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const submit = form.querySelector("button");
+    clearAuthWarning();
     submit.disabled = true;
     try {
       const fields = new FormData(form);
@@ -257,28 +288,39 @@ async function start() {
   function showAuthForm(nextForm, message, email = "") {
     const previousHeight = authPanel.getBoundingClientRect().height;
     authPanelMotion?.cancel();
+    clearAuthWarning();
     form.reset();
     signupForm.reset();
     form.hidden = nextForm !== form;
     signupForm.hidden = nextForm !== signupForm;
     nextForm.elements.email.value = email;
     gateMessage.textContent = message;
-    nextForm.elements.email.focus({ preventScroll: true });
 
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !authPanel.animate) return;
+    const focusEmail = () => {
+      if (!gate.hidden && !nextForm.hidden && document.activeElement === document.body &&
+          matchMedia("(pointer: fine)").matches) {
+        nextForm.elements.email.focus({ preventScroll: true });
+      }
+    };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !authPanel.animate) {
+      focusEmail();
+      return;
+    }
+
     const nextHeight = authPanel.getBoundingClientRect().height;
-    const easing = "cubic-bezier(.22,.85,.3,1)";
+    const easing = "cubic-bezier(.22,.78,.25,1)";
     authPanelMotion = authPanel.animate(
       [{ height: `${previousHeight}px`, overflow: "clip" }, { height: `${nextHeight}px`, overflow: "clip" }],
-      { duration: 280, easing },
+      { duration: 320, easing },
     );
-    const enter = [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }];
-    nextForm.animate(enter, { duration: 230, easing });
-    (nextForm === form ? signupButton : loginButton).animate(enter, { duration: 230, easing });
+    const fade = [{ opacity: .55 }, { opacity: 1 }];
+    nextForm.animate(fade, { duration: 260, easing });
+    (nextForm === form ? signupButton : loginButton).animate(fade, { duration: 260, easing });
+    void authPanelMotion.finished.then(focusEmail, () => {});
   }
 
   signupButton.addEventListener("click", () => {
-    showAuthForm(signupForm, "이메일과 비밀번호를 입력하여 계정을 등록하세요.", form.elements.email.value);
+    showAuthForm(signupForm, "", form.elements.email.value);
   });
   loginButton.addEventListener("click", () => {
     showAuthForm(form, "", signupForm.elements.email.value);
@@ -305,6 +347,7 @@ async function start() {
       return;
     }
 
+    clearAuthWarning();
     submit.disabled = loginButton.disabled = true;
     gateMessage.textContent = "계정을 등록하고 있습니다.";
     try {

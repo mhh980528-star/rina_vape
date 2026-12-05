@@ -21,6 +21,17 @@
   #cloudGate .cloud-auth-layout:has(#cloudLogin:not([hidden])) #cloudShowSignup,
   #cloudGate .cloud-auth-layout:has(#cloudSignup:not([hidden])) #cloudShowLogin { display:block; }
   #cloudGateMessage:empty { display:none; }
+  #cloudGateMessage[data-warning] {
+    margin: 0 0 14px;
+    padding: 10px 13px;
+    border: 1px solid #fff;
+    border-radius: 15px;
+    color: #6d3344;
+    background: linear-gradient(145deg, #fffaf5e8, #f4dce5d9);
+    box-shadow: inset 0 1px 2px #fff, 0 5px 14px #71445316;
+    font-size: 13px;
+    line-height: 1.5;
+  }
   #cloudGate :is(.cloud-auth-primary,.cloud-auth-switch) {
     transition:transform .22s var(--rv-settle), box-shadow .22s ease, filter .18s ease !important;
   }
@@ -9525,6 +9536,6 @@ body #userListScreen.has-user-pagination { padding-bottom: 92px; }
     <button id="cloudLogout" class="cloud-side-action" type="button">로그아웃</button>
   </div>
 </dialog>
-<script type="module" src="./cloud.js?v=login-ui-3"></script>
+<script type="module" src="./cloud.js?v=login-ui-4"></script>
 </body>
 </html>
