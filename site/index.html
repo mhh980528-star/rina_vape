@@ -5439,6 +5439,7 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
   dock.replaceChildren();
   screen.classList.remove("has-user-pagination");
   groupsWrap.innerHTML = "";
+  groupsWrap.dataset.page = "0";
 
   const q = (keyword || "").trim();
   let names = Object.keys(db).sort((a,b)=>a.localeCompare(b, 'ko-KR'));
@@ -5461,9 +5462,29 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
     return;
   }
 
-  const slices = Math.ceil(names.length / 50);
+  const groups = new Map();
+  for(const name of names){
+    const [surname] = name;
+    if(!groups.has(surname)) groups.set(surname, []);
+    groups.get(surname).push(name);
+  }
+
+  // Pack whole surname groups around the existing 50-user target.
+  const pages = [[]];
+  let pageCount = 0;
+  for(const surname of [...groups.keys()].sort((a,b)=>a.localeCompare(b, "ko-KR"))){
+    const count = groups.get(surname).length;
+    if(pageCount > 0 && pageCount + count > 50){
+      pages.push([]);
+      pageCount = 0;
+    }
+    pages.at(-1).push(surname);
+    pageCount += count;
+  }
+
+  const slices = pages.length;
   page = Math.max(0, Math.min(page, slices - 1));
-  names = names.slice(page * 50, (page + 1) * 50);
+  groupsWrap.dataset.page = page;
   if(slices > 1){
     function createPagination(label){
       const nav = document.createElement("nav");
@@ -5519,18 +5540,8 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
     userPaginationObserver.observe(topNav);
   }
 
-  const groups = {};
-  names.forEach(name=>{
-    if(!name) return;
-    const surname = name.charAt(0);
-    if(!groups[surname]) groups[surname] = [];
-    groups[surname].push(name);
-  });
-
-  const sortedSurnames = Object.keys(groups).sort((a,b)=>a.localeCompare(b, 'ko-KR'));
-
-  sortedSurnames.forEach(surname=>{
-    const users = groups[surname].sort((a,b)=>a.localeCompare(b, 'ko-KR'));
+  pages[page].forEach(surname=>{
+    const users = groups.get(surname);
 
     const groupEl = document.createElement("div");
     groupEl.className = "user-list-group";
@@ -5549,8 +5560,12 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
     arrow.className = "user-list-toggle-arrow";
     arrow.textContent = "▶";
 
-    header.appendChild(badge);
-    header.appendChild(arrow);
+    const count = document.createElement("span");
+    count.className = "user-list-group-count";
+    count.textContent = `${users.length}명`;
+    arrow.setAttribute("aria-hidden", "true");
+
+    header.append(badge, count, arrow);
 
     const body = document.createElement("div");
     body.className = "user-list-group-body";
@@ -5763,6 +5778,12 @@ function disableUserListEditModeNoRender(){
   });
 }
 
+function refreshUserListAfterChange(){
+  const keyword = document.getElementById("userListSearchInput").value;
+  const page = Number(document.getElementById("userListGroups").dataset.page || 0);
+  renderUserListGroups(keyword, !!keyword.trim(), page);
+}
+
 async function renameUserFromList(oldName){
   const activeRow = document.activeElement ? document.activeElement.closest(".user-list-name-row") : null;
   const currentName = oldName || getUserNameFromRow(activeRow);
@@ -5784,11 +5805,7 @@ async function renameUserFromList(oldName){
   delete db[currentName];
   save();
 
-  const row = activeRow || Array.from(document.querySelectorAll(".user-list-name-row")).find(r=>getUserNameFromRow(r) === currentName);
-  if(row){
-    const nameBtn = row.querySelector(".user-list-name-btn");
-    if(nameBtn) nameBtn.textContent = "- " + newName;
-  }
+  refreshUserListAfterChange();
 }
 
 async function deleteUserFromList(name){
@@ -5800,13 +5817,12 @@ async function deleteUserFromList(name){
   save();
 
   const row = activeRow || Array.from(document.querySelectorAll(".user-list-name-row")).find(r=>getUserNameFromRow(r) === targetName);
-  if(!row) return;
+  if(!row){
+    refreshUserListAfterChange();
+    return;
+  }
 
-  const card = row.closest(".user-list-group-card");
-  const group = row.closest(".user-list-group");
   const body = row.closest(".user-list-group-body");
-  const ul = row.closest(".user-list-names");
-
   if(body) body.style.maxHeight = body.scrollHeight + "px";
   row.style.overflow = "hidden";
   row.style.willChange = "opacity, transform, max-height, padding, margin";
@@ -5826,31 +5842,7 @@ async function deleteUserFromList(name){
   });
 
   setTimeout(()=>{
-    row.remove();
-    if(ul && ul.querySelectorAll(".user-list-name-row").length === 0){
-      if(card){
-        card.style.willChange = "opacity, transform, max-height, margin, padding";
-        card.style.transition = "opacity .30s cubic-bezier(.22,.61,.36,1), transform .34s cubic-bezier(.22,.61,.36,1), max-height .38s cubic-bezier(.22,.9,.25,1), margin .38s ease, padding .38s ease";
-        card.style.maxHeight = card.scrollHeight + "px";
-        void card.offsetHeight;
-        card.style.opacity = "0";
-        card.style.transform = "translateY(-10px) scale(.985)";
-        card.style.maxHeight = "0px";
-        card.style.marginTop = "0px";
-        card.style.marginBottom = "0px";
-        card.style.paddingTop = "0px";
-        card.style.paddingBottom = "0px";
-      }
-      setTimeout(()=>{
-        if(group) group.remove();
-        if(Object.keys(db).length === 0){
-          const groupsWrap = document.getElementById("userListGroups");
-          if(groupsWrap) groupsWrap.innerHTML = '<div class="user-list-empty">등록된 유저가 없습니다.</div>';
-        }
-      }, 390);
-    }else if(body && card && card.dataset.open === "true"){
-      requestAnimationFrame(()=> body.style.maxHeight = body.scrollHeight + "px");
-    }
+    if(row.isConnected) refreshUserListAfterChange();
   }, 360);
 }
 
@@ -9512,6 +9504,45 @@ body.coupon-view-active #userContainer > .user-card:hover { transform: none; }
     translate: none;
     transition: none !important;
   }
+}
+
+body .user-list-group-count {
+  margin-inline-start: auto;
+  color: #425a57;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+body .user-list-group-card .user-list-toggle-arrow {
+  flex: 0 0 34px;
+  margin-inline-start: 8px !important;
+  border: 1px solid #ffffffe0;
+  background: linear-gradient(145deg, #ffffffda, #dcefe9) !important;
+  box-shadow: inset 0 1px 1px #fff, 0 3px 8px #37554f1c;
+  color: #28544e !important;
+  font-size: 0 !important;
+  transform: none !important;
+  transition: background-color .22s ease, box-shadow .22s ease !important;
+}
+body .user-list-group-card .user-list-toggle-arrow::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+  transition: transform .25s var(--rv-settle);
+}
+body .user-list-group-card.is-open .user-list-toggle-arrow {
+  background: linear-gradient(145deg, #f3fffa, #c5e7dc) !important;
+}
+body .user-list-group-card.is-open .user-list-toggle-arrow::before {
+  transform: rotate(135deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  body .user-list-group-card .user-list-toggle-arrow,
+  body .user-list-group-card .user-list-toggle-arrow::before { transition: none !important; }
 }
 </style>
 
