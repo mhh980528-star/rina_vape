@@ -9,12 +9,15 @@
 <meta name="theme-color" content="#f8f2ee">
 <style>
   #cloudGate { position:fixed; inset:0; z-index:20000; overflow:auto; display:grid; place-items:center;
-    padding:20px; background:var(--rv-canvas); }
-  #cloudGate[hidden], #cloudGate form[hidden], #cloudRetry[hidden] { display:none; }
-  #cloudGate .cloud-panel { width:min(100%,400px); border-radius:28px; padding:24px;
+    padding:20px; align-items:safe center; background:var(--rv-canvas); }
+  #cloudGate[hidden], #cloudGate [hidden], #cloudRetry[hidden] { display:none; }
+  #cloudGate .cloud-auth-layout { width:min(100%,400px); display:grid; gap:12px; }
+  #cloudGate .cloud-panel { border-radius:28px; padding:24px;
     color:var(--rv-ink); background:var(--rv-glass); border:1px solid var(--rv-edge);
     box-shadow:var(--rv-glass-shadow); }
-  #cloudGate h1 { margin:0 0 12px; }
+  #cloudGate h1 { margin:0 0 12px; text-align:center; }
+  #cloudGate #cloudLogin .cloud-auth-actions { justify-content:flex-end; }
+  #cloudGate #cloudShowSignup { justify-self:center; }
   #cloudGate form, #cloudGate label { display:grid; gap:8px; }
   #cloudGate form { gap:14px; }
   #cloudGate input { min-width:0; width:100%; padding:10px; font-size:16px;
@@ -4368,26 +4371,28 @@ body.coupon-view-active #mainHeaderBanner:hover{
 
 <body class="lock-scroll cloud-locked">
 <section id="cloudGate" aria-label="Rina Vape 로그인">
-  <div class="cloud-panel">
-    <h1 class="app-title">Rina Vape</h1>
-    <p id="cloudGateMessage" role="status">연결을 확인하고 있습니다.</p>
-    <form id="cloudLogin" hidden>
-      <label>이메일 <input required name="email" type="email" autocomplete="username"></label>
-      <label>비밀번호 <input required name="password" type="password" autocomplete="current-password"></label>
-      <div class="cloud-auth-actions">
-        <button class="search-btn cloud-auth-primary" type="submit">로그인</button>
-        <button class="cloud-auth-switch" id="cloudShowSignup" type="button">회원가입</button>
-      </div>
-    </form>
-    <form id="cloudSignup" hidden>
-      <label>이메일 <input required name="email" type="email" autocomplete="email"></label>
-      <label>비밀번호 (최소 8자) <input required name="password" type="password" minlength="8" autocomplete="new-password"></label>
-      <label>비밀번호 확인 <input required name="confirmPassword" type="password" autocomplete="new-password"></label>
-      <div class="cloud-auth-actions">
-        <button class="search-btn cloud-auth-primary" type="submit">계정 등록</button>
-        <button class="cloud-auth-switch" id="cloudShowLogin" type="button">로그인으로 돌아가기</button>
-      </div>
-    </form>
+  <div class="cloud-auth-layout">
+    <div class="cloud-panel">
+      <h1 class="app-title">Rina Vape</h1>
+      <p id="cloudGateMessage" role="status">연결을 확인하고 있습니다.</p>
+      <form id="cloudLogin" hidden>
+        <label>이메일 <input required name="email" type="email" autocomplete="username"></label>
+        <label>비밀번호 <input required name="password" type="password" autocomplete="current-password"></label>
+        <div class="cloud-auth-actions">
+          <button class="search-btn cloud-auth-primary" type="submit">로그인</button>
+        </div>
+      </form>
+      <form id="cloudSignup" hidden>
+        <label>이메일 <input required name="email" type="email" autocomplete="email"></label>
+        <label>비밀번호 (최소 8자) <input required name="password" type="password" minlength="8" autocomplete="new-password"></label>
+        <label>비밀번호 확인 <input required name="confirmPassword" type="password" autocomplete="new-password"></label>
+        <div class="cloud-auth-actions">
+          <button class="search-btn cloud-auth-primary" type="submit">계정 등록</button>
+          <button class="cloud-auth-switch" id="cloudShowLogin" type="button">로그인으로 돌아가기</button>
+        </div>
+      </form>
+    </div>
+    <button class="cloud-auth-switch" id="cloudShowSignup" type="button" hidden>회원가입</button>
   </div>
 </section>
 

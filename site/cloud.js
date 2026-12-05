@@ -3,6 +3,7 @@ import { supabaseUrl, supabasePublishableKey } from "./config.js";
 const gate = document.getElementById("cloudGate");
 const form = document.getElementById("cloudLogin");
 const signupForm = document.getElementById("cloudSignup");
+const signupButton = document.getElementById("cloudShowSignup");
 const gateMessage = document.getElementById("cloudGateMessage");
 const status = document.getElementById("cloudStatus");
 const retry = document.getElementById("cloudRetry");
@@ -228,7 +229,7 @@ async function start() {
     showStatus("Supabase 연결됨");
   }
 
-  form.hidden = false;
+  form.hidden = signupButton.hidden = false;
   gateMessage.textContent = "계정에 로그인하여 유저와 쿠폰을 불러오세요.";
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -252,14 +253,14 @@ async function start() {
   function showAuthForm(nextForm, message, email = "") {
     form.reset();
     signupForm.reset();
-    form.hidden = nextForm !== form;
+    form.hidden = signupButton.hidden = nextForm !== form;
     signupForm.hidden = nextForm !== signupForm;
     nextForm.elements.email.value = email;
     gateMessage.textContent = message;
     nextForm.elements.email.focus({ preventScroll: true });
   }
 
-  document.getElementById("cloudShowSignup").addEventListener("click", () => {
+  signupButton.addEventListener("click", () => {
     showAuthForm(signupForm, "이메일과 비밀번호를 입력하여 계정을 등록하세요.", form.elements.email.value);
   });
   document.getElementById("cloudShowLogin").addEventListener("click", () => {
