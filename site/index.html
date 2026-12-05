@@ -3570,18 +3570,6 @@ body{
   }
 }
 
-/* 쿠폰 카드처럼 마우스 호버 시 살짝 떠오르는 느낌 */
-.user-list-group-card{
-  transition:
-    transform .24s ease,
-    box-shadow .24s ease,
-    background .2s ease !important;
-}
-.user-list-group-card:hover{
-  transform:translateY(-3px) !important;
-  box-shadow:0 14px 30px rgba(80,62,52,0.16) !important;
-}
-
 /* 화살표 회전 애니메이션 복원 */
 .user-list-toggle-arrow{
   transform:rotate(0deg) !important;
@@ -5488,13 +5476,13 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
       indicator.textContent = `${page + 1} / ${slices}`;
       indicator.setAttribute("aria-label", `전체 ${slices}페이지 중 ${page + 1}페이지`);
 
-      function createPageButton(direction, name, arrow){
+      function createPageButton(direction, name){
         const button = document.createElement("button");
         button.type = "button";
         button.dataset.direction = direction;
         button.disabled = direction < 0 ? page === 0 : page === slices - 1;
         const icon = document.createElement("span");
-        icon.textContent = arrow;
+        icon.className = "cloud-pagination-arrow";
         icon.setAttribute("aria-hidden", "true");
         button.setAttribute("aria-label", name);
         button.appendChild(icon);
@@ -5508,7 +5496,7 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
         };
         return button;
       }
-      nav.append(createPageButton(-1, "이전", "‹"), indicator, createPageButton(1, "다음", "›"));
+      nav.append(createPageButton(-1, "이전"), indicator, createPageButton(1, "다음"));
       return nav;
     }
 
@@ -9454,7 +9442,17 @@ body .cloud-pagination button {
 }
 body .cloud-pagination button:disabled { opacity: .30; cursor: default; }
 body .cloud-pagination button:enabled:active { transform: scale(.92); }
-body .cloud-pagination button span { font-size: 24px; line-height: 1; }
+body .cloud-pagination-arrow {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+body .cloud-pagination button[data-direction="-1"] .cloud-pagination-arrow {
+  transform: rotate(-135deg);
+}
 body .cloud-pagination-count {
   min-width: 48px;
   padding-inline: 2px;
@@ -9493,6 +9491,27 @@ body #userListScreen.has-user-pagination { padding-bottom: 92px; }
   #userPaginationDock,
   #userListGroups .cloud-pagination,
   body .cloud-pagination button { transition: none; }
+}
+
+/* Share hover motion without replacing the cards' entrance transforms. */
+body .user-list-group-card,
+body.coupon-view-active #userContainer > .user-card {
+  transition: translate .24s ease, box-shadow .24s ease, background .2s ease !important;
+}
+body.coupon-view-active #userContainer > .user-card:hover { transform: none; }
+@media (hover: hover) and (pointer: fine) {
+  body .user-list-group-card:hover,
+  body.coupon-view-active #userContainer > .user-card:hover {
+    translate: 0 -3px;
+    box-shadow: 0 14px 30px #503e3429 !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body .user-list-group-card:hover,
+  body.coupon-view-active #userContainer > .user-card:hover {
+    translate: none;
+    transition: none !important;
+  }
 }
 </style>
 
@@ -9536,6 +9555,6 @@ body #userListScreen.has-user-pagination { padding-bottom: 92px; }
     <button id="cloudLogout" class="cloud-side-action" type="button">로그아웃</button>
   </div>
 </dialog>
-<script type="module" src="./cloud.js?v=login-ui-5"></script>
+<script type="module" src="./cloud.js?v=json-import-confirm"></script>
 </body>
 </html>

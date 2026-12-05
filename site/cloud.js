@@ -434,9 +434,14 @@ if ("serviceWorker" in navigator) {
 }
 
 const backupPicker = document.getElementById("cloudImportFile");
-document.getElementById("cloudImport").addEventListener("click", () => {
+document.getElementById("cloudImport").addEventListener("click", async () => {
   sideMenu.close();
-  backupPicker.click();
+  const shouldImport = await showCustomConfirm(
+    "JSON 백업 데이터를 불러오시겠습니까?\n[.json 백업 파일을 불러올 수 있습니다.]",
+    { dismissible: true },
+  );
+  if (shouldImport) backupPicker.click();
+  else menuToggle.focus({ preventScroll: true });
 });
 backupPicker.addEventListener("change", async () => {
   const file = backupPicker.files[0];
