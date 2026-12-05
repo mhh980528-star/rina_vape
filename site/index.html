@@ -21,6 +21,29 @@
   #cloudGate .cloud-auth-layout:has(#cloudLogin:not([hidden])) #cloudShowSignup,
   #cloudGate .cloud-auth-layout:has(#cloudSignup:not([hidden])) #cloudShowLogin { display:block; }
   #cloudGateMessage:empty { display:none; }
+  #cloudGateMessage:has(.cloud-connection-dots) {
+    text-align:center;
+    margin:0;
+    color:var(--rv-muted);
+  }
+  .cloud-connection-dots { display:inline-block; white-space:nowrap; }
+  .cloud-connection-dots span:nth-child(2) {
+    animation: cloud-connection-dot-two 1.5s steps(1, end) infinite;
+  }
+  .cloud-connection-dots span:nth-child(3) {
+    animation: cloud-connection-dot-three 1.5s steps(1, end) infinite;
+  }
+  @keyframes cloud-connection-dot-two {
+    0% { opacity:0; }
+    33.333% { opacity:1; }
+  }
+  @keyframes cloud-connection-dot-three {
+    0% { opacity:0; }
+    66.667% { opacity:1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cloud-connection-dots span:nth-child(n) { animation:none; }
+  }
   #cloudGateMessage[data-warning] {
     margin: 0 0 14px;
     padding: 10px 13px;
@@ -4428,7 +4451,7 @@ body.coupon-view-active #mainHeaderBanner:hover{
   <div class="cloud-auth-layout">
     <div class="cloud-panel">
       <h1 class="app-title">Rina Vape</h1>
-      <p id="cloudGateMessage" role="status">연결을 확인하고 있습니다.</p>
+      <p id="cloudGateMessage" role="status">연결을 확인하고 있습니다<span class="cloud-connection-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></p>
       <form id="cloudLogin" hidden>
         <label>이메일 <input required name="email" type="email" autocomplete="username"></label>
         <label>비밀번호 <input required name="password" type="password" autocomplete="current-password"></label>
@@ -9658,6 +9681,6 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   <progress id="cloudProgressBar" aria-label="작업 진행률"></progress>
   <div id="cloudProgressCount" aria-hidden="true"></div>
 </dialog>
-<script type="module" src="./cloud.js?v=task-progress-1"></script>
+<script type="module" src="./cloud.js?v=connection-indicator"></script>
 </body>
 </html>

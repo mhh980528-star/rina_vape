@@ -376,8 +376,6 @@ async function start() {
     });
   }
 
-  form.hidden = false;
-  gateMessage.textContent = "";
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const submit = form.querySelector("button");
@@ -513,6 +511,10 @@ async function start() {
 
   const { session } = requireData(await client.auth.getSession());
   if (session) await openWorkspace();
+  else {
+    gateMessage.textContent = "";
+    form.hidden = false;
+  }
 }
 
 void start().catch((error) => {
