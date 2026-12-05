@@ -1749,6 +1749,8 @@ body.custom-dialog-open{
     return sheetJSImportLoader;
   }
 
+  window.rinaSheetLibrary = ensureSheetJSLibrary;
+
   async function chooseTargetSheets(sheetNames){
     if(!Array.isArray(sheetNames) || sheetNames.length === 0) return [];
     if(sheetNames.length === 1) return [sheetNames[0]];
@@ -2043,6 +2045,23 @@ body.custom-dialog-open{
     const sheetTables = await readFileAsWorkbook(file, progress);
     if(sheetTables === null) return null;
 
+    if (sheetTables.some(({ aoa }) => aoa[0]?.[1] === "Rina Vape Backup v1")) {
+      const backup = Object.create(null);
+      for (const { aoa } of sheetTables) {
+        if (aoa[0]?.[1] !== "Rina Vape Backup v1") throw new Error("백업 시트 형식이 일치하지 않습니다.");
+        for (const [, ...chunks] of aoa.slice(1)) {
+          while (chunks.at(-1) === "") chunks.pop();
+          if (!chunks.length || chunks.some(chunk => typeof chunk !== "string" || !chunk.startsWith("J:"))) {
+            throw new Error("백업 데이터가 손상되었습니다.");
+          }
+          const [name, user] = JSON.parse(chunks.map(chunk => chunk.slice(2)).join(""));
+          if (typeof name !== "string" || Object.hasOwn(backup, name)) throw new Error("백업 유저 이름을 확인해 주세요.");
+          backup[name] = user;
+        }
+      }
+      return window.rinaCloud.restoreBackup(backup, progress);
+    }
+
     let records = [];
     progress.update("시트 분석 중", 0, sheetTables.length);
     for(const [index, table] of sheetTables.entries()){
@@ -2091,7 +2110,7 @@ body.custom-dialog-open{
     button.type = "button";
     button.id = "sheetImportBtn";
     button.className = "cloud-side-action";
-    button.textContent = "\uAE30\uC874 \uB370\uC774\uD130 \uBD88\uB7EC\uC624\uAE30";
+    button.textContent = "파일 백업 데이터";
 
     const input = document.createElement("input");
     input.type = "file";
@@ -9443,7 +9462,14 @@ body #cloudSideMenu[open] {
   font-weight: 700;
   cursor: pointer;
 }
-.cloud-side-imports { display: grid; gap: 10px; }
+.cloud-side-category { display: grid; flex: none; gap: 8px; }
+.cloud-side-category + .cloud-side-category { padding-top: 12px; border-top: 1px solid #546a652b; }
+.cloud-side-category h3 { margin: 0 3px 2px; font-size: 13px; font-weight: 750; color: #415b57; }
+#cloudSideMenu #cloudDataReset { color: #883d46; background: linear-gradient(145deg, #fffaf8, #f7e9e9); }
+#cloudExportFormat select {
+  width: 100%; margin: 8px 0 16px; padding: 9px 12px; border-radius: 12px;
+  border: 1px solid #fff; background: #fff9; color: #214d48; font: inherit;
+}
 #cloudSideMenu #sheetImportArea {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -9795,15 +9821,41 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
       <span class="cloud-menu-line" aria-hidden="true"></span>
     </button>
   </div>
-  <div class="cloud-side-imports">
+  <section class="cloud-side-category" aria-labelledby="cloudImportTitle">
+    <h3 id="cloudImportTitle">데이터 불러오기</h3>
     <div id="cloudSheetImportSlot"></div>
-    <button id="cloudImport" class="cloud-side-action" type="button">JSON 백업 가져오기</button>
+    <button id="cloudImport" class="cloud-side-action" type="button">JSON 백업 데이터</button>
     <input id="cloudImportFile" type="file" accept=".json,application/json" hidden>
-  </div>
+  </section>
+  <section class="cloud-side-category" aria-labelledby="cloudExportTitle">
+    <h3 id="cloudExportTitle">데이터 내보내기</h3>
+    <button id="cloudExportFile" class="cloud-side-action" type="button">파일로 내보내기</button>
+    <button id="cloudExportJson" class="cloud-side-action" type="button">JSON 파일로 내보내기</button>
+  </section>
+  <section class="cloud-side-category" aria-labelledby="cloudDataTitle">
+    <h3 id="cloudDataTitle">데이터 관리</h3>
+    <button id="cloudDataReset" class="cloud-side-action" type="button">데이터 초기화</button>
+  </section>
   <div class="cloud-side-footer">
     <button id="cloudAccountManage" class="cloud-side-action" type="button" hidden>계정 관리</button>
     <button id="cloudLogout" class="cloud-side-action" type="button">로그아웃</button>
   </div>
+</dialog>
+<dialog id="cloudExportFormat" class="cloud-account-dialog" aria-labelledby="cloudExportFormatTitle">
+  <h2 id="cloudExportFormatTitle">파일로 내보내기</h2>
+  <form method="dialog">
+    <label for="cloudExportExtension">파일 형식</label>
+    <select id="cloudExportExtension">
+      <option value="xlsx">Excel (.xlsx)</option>
+      <option value="csv">CSV (.csv)</option>
+      <option value="tsv">TSV (.tsv)</option>
+      <option value="txt">텍스트 (.txt)</option>
+    </select>
+    <div class="cloud-account-confirm-actions">
+      <button class="cloud-account-chip" value="cancel">취소</button>
+      <button class="cloud-account-chip" value="export">내보내기</button>
+    </div>
+  </form>
 </dialog>
 <dialog id="cloudAccounts" class="cloud-account-dialog" aria-labelledby="cloudAccountsTitle">
   <header>
@@ -9831,6 +9883,6 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   <progress id="cloudProgressBar" aria-label="작업 진행률"></progress>
   <div id="cloudProgressCount" aria-hidden="true"></div>
 </dialog>
-<script type="module" src="./cloud.js?v=sync-island"></script>
+<script type="module" src="./cloud.js?v=data-tools"></script>
 </body>
 </html>

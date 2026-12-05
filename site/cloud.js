@@ -118,6 +118,7 @@ let client;
 let owner;
 let queued = false;
 let flushing;
+let resetting = false;
 let timer;
 
 function setSyncState(state, message) {
@@ -144,6 +145,7 @@ function serialized(user) {
 }
 
 function firstCouponDate(user) {
+  if (user.firstCouponOn) return user.firstCouponOn;
   const first = user.history.reduce((earliest, set) => {
     const value = set.originalCreatedAt ?? set.createdAt;
     const timestamp = value ? Date.parse(value) : NaN;
@@ -252,6 +254,7 @@ async function writeChanges() {
 function flushPending() {
   clearTimeout(timer);
   if (flushing) return flushing;
+  if (resetting) return Promise.resolve(false);
   if (!queued) return Promise.resolve(true);
   setSyncState("saving", "데이터 동기화 중…");
   flushing = (async () => {
@@ -297,6 +300,7 @@ function scheduleSave() {
 window.rinaCloud = {
   beginProgress,
   readImportFile,
+  restoreBackup,
   needsDetails,
   hydrate,
   dateFor: (user) => needsDetails(user) ? byUser.get(user).firstDate : firstCouponDate(user),
@@ -768,39 +772,181 @@ backupPicker.addEventListener("change", async () => {
     const text = await readImportFile(file, progress);
     progress.update("JSON 데이터 분석 중");
     await progress.paint();
-    const backup = JSON.parse(text);
-    if (!backup || typeof backup !== "object" || Array.isArray(backup)) throw new Error("백업 파일 형식을 확인하세요.");
-    const entries = Object.entries(backup);
-    for (const [name, user] of entries) {
-      if (!name.trim() || name.length > 240 || !Array.isArray(user?.history) ||
-          (user.totalMemo != null && typeof user.totalMemo !== "string") ||
-          user.history.some((set) => !Array.isArray(set?.coupons) || set.coupons.some((coupon) => !coupon || typeof coupon !== "object"))) {
-        throw new Error("백업 파일에 유효하지 않은 유저 또는 쿠폰 데이터가 있습니다.");
-      }
-    }
-    const newEntries = entries.filter(([name]) => !Object.hasOwn(db, name));
-    const skipped = entries.length - newEntries.length;
-    if (!newEntries.length) {
-      showStatus("추가할 유저가 없습니다. 기존 유저는 건너뛰었습니다.");
-      return;
-    }
-    await progress.close();
-    if (!await showCustomConfirm(`새 유저 ${newEntries.length}명을 현재 Supabase 계정으로 가져올까요?\n기존 이름 ${skipped}개는 건너뜁니다.`)) return;
-    progress.show("저장 준비 중");
-    await progress.paint();
-    for (const [name, user] of newEntries) {
-      if (!Object.hasOwn(db, name)) db[name] = user;
-    }
-    scheduleSave();
-    if (!await flush(progress.update)) throw new Error("백업 데이터를 저장하지 못했습니다.");
-    const summary = `백업 가져오기 완료. 기존 이름 ${skipped}개를 건너뛰었습니다.`;
-    await progress.close();
-    showStatus(summary);
-    await showCustomAlert(`JSON 백업 가져오기 완료\n- 유저: ${newEntries.length}명\n- 건너뛴 이름: ${skipped}개`);
+    await restoreBackup(JSON.parse(text), progress);
   } catch (error) {
     await progress.close();
     showStatus(error.message || "백업 파일을 읽지 못했습니다.", queued);
   } finally {
+    await progress.close();
+  }
+});
+
+async function restoreBackup(backup, progress) {
+  if (!backup || typeof backup !== "object" || Array.isArray(backup)) throw new Error("백업 파일 형식을 확인하세요.");
+  const entries = Object.entries(backup);
+  for (const [name, user] of entries) {
+    if (!name.trim() || name.length > 240 || !Array.isArray(user?.history) ||
+        (user.totalMemo != null && typeof user.totalMemo !== "string") ||
+        (user.firstCouponOn != null && (typeof user.firstCouponOn !== "string" ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(user.firstCouponOn) ||
+          new Date(user.firstCouponOn).toJSON()?.slice(0, 10) !== user.firstCouponOn)) ||
+        user.history.some((set) => !Array.isArray(set?.coupons) || set.coupons.some((coupon) => !coupon || typeof coupon !== "object"))) {
+      throw new Error("백업 파일에 유효하지 않은 유저 또는 쿠폰 데이터가 있습니다.");
+    }
+  }
+  const newEntries = entries.filter(([name]) => !Object.hasOwn(db, name));
+  const skipped = entries.length - newEntries.length;
+  if (!newEntries.length) {
+    await progress.close();
+    await showCustomAlert("추가할 유저가 없습니다. 기존 유저는 건너뛰었습니다.");
+    return;
+  }
+  await progress.close();
+  if (!await showCustomConfirm(`새 유저 ${newEntries.length}명을 현재 Supabase 계정으로 가져올까요?\n기존 이름 ${skipped}개는 건너뜁니다.`)) return;
+  progress.show("저장 준비 중");
+  await progress.paint();
+  for (const [name, user] of newEntries) {
+    if (!Object.hasOwn(db, name)) db[name] = user;
+  }
+  scheduleSave();
+  if (!await flush(progress.update)) throw new Error("백업 데이터를 저장하지 못했습니다.");
+  const summary = `백업 가져오기 완료. 기존 이름 ${skipped}개를 건너뛰었습니다.`;
+  await progress.close();
+  showStatus(summary);
+  await showCustomAlert(`백업 가져오기 완료\n- 유저: ${newEntries.length}명\n- 건너뛴 이름: ${skipped}개`);
+}
+
+async function exportData(extension) {
+  if (!owner) return;
+  const exportOwner = owner;
+  const progress = beginProgress("데이터 내보내는 중…", "저장된 데이터 확인 중");
+  try {
+    await progress.paint();
+    if (!await flush()) throw new Error("저장 대기 중인 변경을 먼저 저장해 주세요.");
+    const backup = Object.create(null);
+    let cursor;
+    let count = 0;
+    for (;;) {
+      let query = client.from("rina_customers").select("id,name,history,total_memo,first_coupon_on")
+        .eq("owner_id", exportOwner).order("id").limit(pageSize);
+      if (cursor) query = query.gt("id", cursor);
+      const rows = requireData(await query);
+      for (const row of rows) {
+        backup[row.name] = {
+          history: row.history,
+          totalMemo: row.total_memo,
+          firstCouponOn: row.first_coupon_on,
+        };
+      }
+      count += rows.length;
+      progress.update(`유저 ${count.toLocaleString()}명 읽음`);
+      if (rows.length < pageSize) break;
+      cursor = rows.at(-1).id;
+    }
+    progress.update("백업 파일 만드는 중");
+    await progress.paint();
+    const file = await makeBackupFile(backup, extension);
+    if (owner !== exportOwner) throw new Error("로그인 상태가 변경되었습니다.");
+    const url = URL.createObjectURL(file);
+    const download = document.createElement("a");
+    download.href = url;
+    download.download = `Rina-Vape-Backup-${new Date().toISOString().replace(/[:.]/g, "-")}.${extension}`;
+    document.body.append(download);
+    download.click();
+    download.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  } catch (error) {
+    await progress.close();
+    await showCustomAlert(error.message || "백업을 내보내지 못했습니다.");
+  } finally {
+    await progress.close();
+  }
+}
+
+async function makeBackupFile(backup, extension) {
+  if (extension === "json") return new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+
+  const rows = [["유저 이름", "Rina Vape Backup v1"]];
+  for (const [name, user] of Object.entries(backup)) {
+    const readableName = /^\s*[=+@-]|^[\t\r\n]/.test(name) ? `'${name}` : name;
+    const data = JSON.stringify([name, user]);
+    const row = [readableName];
+    // Keep each cell below Excel's text limit and protect each chunk from formula parsing.
+    for (let offset = 0; offset < data.length;) {
+      let end = Math.min(offset + 30000, data.length);
+      if (end < data.length && /[\uD800-\uDBFF]/.test(data[end - 1])) end--;
+      row.push(`J:${data.slice(offset, end)}`);
+      offset = end;
+    }
+    rows.push(row);
+  }
+  if (extension === "xlsx") {
+    if (rows.length > 1048576 || rows.some(row => row.length > 16384)) {
+      throw new Error("엑셀의 행 또는 열 한도를 초과했습니다. JSON 파일로 내보내 주세요.");
+    }
+    const XLSX = await window.rinaSheetLibrary();
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), "Rina Vape");
+    return new Blob([XLSX.write(workbook, { bookType: "xlsx", type: "array" })], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+  }
+  const delimiter = extension === "csv" ? "," : "\t";
+  const lines = rows.map(row => row.map(cell => '"' + cell.replaceAll('"', '""') + '"').join(delimiter));
+  return new Blob(["\uFEFF", lines.join("\r\n")], {
+    type: extension === "csv" ? "text/csv;charset=utf-8" : "text/plain;charset=utf-8",
+  });
+}
+
+const exportFormat = document.getElementById("cloudExportFormat");
+document.getElementById("cloudExportFile").addEventListener("click", () => {
+  exportFormat.returnValue = "";
+  exportFormat.showModal();
+});
+exportFormat.addEventListener("close", () => {
+  if (exportFormat.returnValue !== "export") return;
+  const extension = document.getElementById("cloudExportExtension").value;
+  sideMenu.close();
+  void exportData(extension);
+});
+document.getElementById("cloudExportJson").addEventListener("click", () => {
+  sideMenu.close();
+  void exportData("json");
+});
+
+document.getElementById("cloudDataReset").addEventListener("click", async () => {
+  if (!owner) return;
+  const resetOwner = owner;
+  sideMenu.close();
+  const confirmed = await showCustomConfirm(
+    "현재 로그인 계정의 모든 유저와 쿠폰 데이터를 삭제하시겠습니까? 삭제 후에는 복구할 수 없습니다.",
+    { dismissible: true },
+  );
+  if (!confirmed || resetting || owner !== resetOwner) return;
+  resetting = true;
+  const progress = beginProgress("데이터 초기화 중…", "유저와 쿠폰 데이터 삭제 중");
+  clearTimeout(timer);
+  try {
+    await progress.paint();
+    if (flushing) await flushing;
+    if (owner !== resetOwner) throw new Error("로그인 상태가 변경되었습니다.");
+    requireData(await client.from("rina_customers").delete().eq("owner_id", resetOwner));
+    queued = false;
+    loadedUsers.clear();
+    db = Object.create(null);
+    setSyncState("saved", "저장 완료");
+    showStatus("");
+    await progress.close();
+    renderUsers("", false);
+    renderUserListGroups();
+    await showCustomAlert("데이터 초기화가 완료되었습니다.");
+  } catch (error) {
+    await progress.close();
+    if (queued) setSyncState("failed", "동기화 실패");
+    showStatus(error.message || "데이터를 초기화하지 못했습니다.", queued);
+    await showCustomAlert("데이터 초기화에 실패했습니다. 연결 상태를 확인한 뒤 다시 시도해 주세요.");
+  } finally {
+    resetting = false;
     await progress.close();
   }
 });
