@@ -4620,6 +4620,7 @@ body.coupon-view-active #mainHeaderBanner:hover{
     <div class="cloud-panel">
       <h1 class="app-title">Rina Vape</h1>
       <p id="cloudGateMessage" role="status">연결을 확인하고 있습니다<span class="cloud-connection-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></p>
+      <button id="cloudReconnect" class="search-btn cloud-auth-primary" type="button" hidden>다시 연결</button>
       <form id="cloudLogin" hidden>
         <label>이메일 <input required name="email" type="email" autocomplete="username"></label>
         <label>비밀번호 <input required name="password" type="password" autocomplete="current-password"></label>
@@ -10448,6 +10449,23 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   });
 })();
 </script>
-<script type="module" src="./cloud.js?v=mobile-back-menu"></script>
+<script>
+(() => {
+  const gate = document.getElementById("cloudGate");
+  const message = document.getElementById("cloudGateMessage");
+  const retry = document.getElementById("cloudReconnect");
+  function showConnectionError() {
+    if (gate.inert || !message.querySelector(".cloud-connection-dots")) return;
+    message.textContent = "연결을 완료하지 못했습니다. 잠시 후 다시 연결해 주세요.";
+    retry.hidden = false;
+  }
+  retry.addEventListener("click", () => location.reload());
+  setTimeout(showConnectionError, 12000);
+  import("./cloud.js?v=startup-recovery").catch(error => {
+    console.error(error);
+    showConnectionError();
+  });
+})();
+</script>
 </body>
 </html>

@@ -6,6 +6,7 @@ const signupForm = document.getElementById("cloudSignup");
 const signupButton = document.getElementById("cloudShowSignup");
 const loginButton = document.getElementById("cloudShowLogin");
 const gateMessage = document.getElementById("cloudGateMessage");
+const reconnect = document.getElementById("cloudReconnect");
 const status = document.getElementById("cloudStatus");
 const signedInEmail = document.getElementById("cloudSignedInEmail");
 const adminBadge = document.getElementById("cloudAdminBadge");
@@ -666,6 +667,7 @@ async function start() {
     signedInEmail.textContent = user.email || user.phone || user.id;
     document.body.classList.remove("cloud-locked");
     gate.inert = true;
+    reconnect.hidden = true;
     if (reducedAuthMotion.matches || !gate.animate) {
       gate.hidden = true;
     } else {
@@ -895,9 +897,10 @@ async function start() {
   const { session } = requireData(await client.auth.getSession());
   if (session) await openWorkspace();
   else {
-    await refreshSignupButton();
     gateMessage.textContent = "";
+    reconnect.hidden = true;
     form.hidden = false;
+    void refreshSignupButton();
     window.addEventListener("pageshow", () => { if (!gate.hidden) void refreshSignupButton(); });
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden && !gate.hidden) void refreshSignupButton();
@@ -906,7 +909,9 @@ async function start() {
 }
 
 void start().catch((error) => {
-  gateMessage.textContent = error.message || "연결을 확인한 뒤 페이지를 다시 열어 주세요.";
+  console.error(error);
+  gateMessage.textContent = "연결을 완료하지 못했습니다. 잠시 후 다시 연결해 주세요.";
+  reconnect.hidden = false;
 });
 
 if ("serviceWorker" in navigator) {
