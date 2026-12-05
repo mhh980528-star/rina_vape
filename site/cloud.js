@@ -229,8 +229,8 @@ async function start() {
     showStatus("Supabase 연결됨");
   }
 
-  form.hidden = signupButton.hidden = false;
-  gateMessage.textContent = "계정에 로그인하여 유저와 쿠폰을 불러오세요.";
+  form.hidden = false;
+  gateMessage.textContent = "";
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const submit = form.querySelector("button");
@@ -253,7 +253,7 @@ async function start() {
   function showAuthForm(nextForm, message, email = "") {
     form.reset();
     signupForm.reset();
-    form.hidden = signupButton.hidden = nextForm !== form;
+    form.hidden = nextForm !== form;
     signupForm.hidden = nextForm !== signupForm;
     nextForm.elements.email.value = email;
     gateMessage.textContent = message;
@@ -264,7 +264,7 @@ async function start() {
     showAuthForm(signupForm, "이메일과 비밀번호를 입력하여 계정을 등록하세요.", form.elements.email.value);
   });
   document.getElementById("cloudShowLogin").addEventListener("click", () => {
-    showAuthForm(form, "계정에 로그인하여 유저와 쿠폰을 불러오세요.", signupForm.elements.email.value);
+    showAuthForm(form, "", signupForm.elements.email.value);
   });
 
   signupForm.elements.confirmPassword.addEventListener("input", () => {
