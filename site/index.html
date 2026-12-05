@@ -935,7 +935,7 @@ body.rv-hamburger-visible .rv-context-hamburger{
       <div class="rv-hamburger-panel" id="rvHamburgerPanel" role="menu" aria-label="빠른 메뉴">
         <button class="rv-hamburger-item" id="rvMenuMain" type="button">메인 화면</button>
         <button class="rv-hamburger-item" id="rvMenuSecondary" type="button">유저 리스트</button>
-        <button class="rv-hamburger-item" id="rvMenuEdit" type="button" aria-pressed="false">유저 편집</button>
+        <button class="rv-hamburger-item" id="rvMenuEdit" type="button" aria-pressed="false" disabled>유저 편집</button>
       </div>
       <button class="rv-hamburger-btn" id="rvMenuToggle" type="button" aria-label="메뉴 열기/닫기" aria-expanded="false" aria-controls="rvHamburgerPanel">
         <span class="line"></span>
@@ -5678,6 +5678,7 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
 
   const q = (keyword || "").trim();
   const allNames = Object.keys(db);
+  refreshUserListEditButton();
   if(allNames.length === 0){
     groupsWrap.innerHTML = '<div class="user-list-empty">등록된 유저가 없습니다.</div>';
     return;
@@ -5897,9 +5898,12 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
 }
 
 function refreshUserListEditButton(){
+  const hasUsers = Object.keys(db).length > 0;
+  if(!hasUsers) userListEditMode = false;
   for(const id of ["userListEditBtn", "rvMenuEdit"]){
     const editBtn = document.getElementById(id);
     if(!editBtn) continue;
+    editBtn.disabled = !hasUsers;
     editBtn.textContent = userListEditMode ? "편집 종료" : "유저 편집";
     editBtn.classList.toggle("active", userListEditMode);
     editBtn.setAttribute("aria-pressed", String(userListEditMode));
@@ -5965,6 +5969,7 @@ function addEditActionsToUserRow(row){
 }
 
 function enableUserListEditModeNoRender(){
+  if(!Object.keys(db).length) return;
   userListEditMode = true;
   refreshUserListEditButton();
 
@@ -6032,6 +6037,7 @@ async function deleteUserFromList(name){
   if(!await showCustomConfirm("'" + targetName + "' 유저를 삭제할까요?\n쿠폰 데이터도 함께 삭제됩니다.", { danger: true })) return;
 
   delete db[targetName];
+  refreshUserListEditButton();
   save();
 
   const row = activeRow || Array.from(document.querySelectorAll(".user-list-name-row")).find(r=>getUserNameFromRow(r) === targetName);
@@ -6735,7 +6741,7 @@ document.getElementById("mainUserListBtn").onclick=()=>{ openUserListScreen(); }
     </div>
     <div class="user-list-header">
       <div class="user-list-title">유저 리스트</div>
-      <button id="userListEditBtn" class="user-list-back user-list-edit-btn">유저 편집</button>
+      <button id="userListEditBtn" class="user-list-back user-list-edit-btn" type="button" disabled>유저 편집</button>
     </div>
     <div class="initial-filter-fade-wrap">
     <div class="initial-filter-wrap" id="initialFilterWrap">
@@ -9746,6 +9752,11 @@ body .rv-scroll-jumps {
 }
 
 #rvMenuEdit { display: none; }
+body :is(#userListEditBtn, #rvMenuEdit):disabled {
+  opacity: .48;
+  cursor: default;
+  pointer-events: none;
+}
 #userListScreen::before,
 #userListScreen::after {
   position: fixed;
@@ -10243,7 +10254,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
 </style>
 <script>
 (() => {
-  const mobile = matchMedia("(max-width: 600px) and (any-pointer: coarse)");
+  const mobile = matchMedia("(pointer: coarse), (max-width: 600px) and (any-pointer: coarse)");
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const list = document.getElementById("userListScreen");
   const workspace = document.getElementById("wrap");
@@ -10369,8 +10380,24 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     pushRoute(readRoute(), 1);
   }
 
+  function armBrowserBack() {
+    if (!mobile.matches || !active || !navigator.userActivation?.hasBeenActive) return;
+    window.removeEventListener("pointerup", armBrowserBack, true);
+    window.removeEventListener("click", armBrowserBack, true);
+    if (active.index !== 1) return;
+    // Chromium can skip entries created before the page receives a gesture.
+    // Make the current entry the boundary and add a new entry after activation.
+    history.replaceState({
+      ...history.state,
+      rinaMobile: { screen: "main", index: 0 },
+    }, "");
+    pushRoute(active, 1);
+  }
+
   initializeMobileHistory();
   mobile.addEventListener("change", initializeMobileHistory);
+  window.addEventListener("pointerup", armBrowserBack, true);
+  window.addEventListener("click", armBrowserBack, true);
 
   const observer = new MutationObserver(trackRoute);
   observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
@@ -10398,10 +10425,10 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     if (next.index === 0) {
       const main = { screen: "main" };
       pushRoute(main, 1);
-      restoreRoute(main);
       hint.textContent = "한 번 더 뒤로 가면 종료를 시도합니다.";
       hint.classList.add("is-visible");
       hintTimer = setTimeout(closeHint, hintDuration);
+      restoreRoute(main);
       return;
     }
 
