@@ -450,9 +450,20 @@ function setupAccountManagement() {
     event.preventDefault();
     void dismissPopup(confirmation, event.submitter?.value);
   });
-  dialog.addEventListener("close", () => menuToggle.focus({ preventScroll: true }));
+  dialog.addEventListener("click", (event) => {
+    if (busy || event.target !== dialog) return;
+    const { left, right, top, bottom } = dialog.getBoundingClientRect();
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+      void dismissPopup(dialog);
+    }
+  });
+  dialog.addEventListener("close", () => {
+    const focusTarget = sideMenu.open
+      ? (openButton.hidden ? document.getElementById("cloudMenuClose") : openButton)
+      : menuToggle;
+    focusTarget.focus({ preventScroll: true });
+  });
   openButton.addEventListener("click", async () => {
-    sideMenu.close();
     signupEnabled = undefined;
     accounts = [];
     notice.textContent = "등록 계정을 불러오는 중…";
