@@ -4703,6 +4703,7 @@ function prepareUserForCouponEntry(name){
 function setCouponOpenState(set, wrap, label, arrow, isOpen){
   set.collapsed = !isOpen;
   label.textContent = isOpen ? "쿠폰 닫기" : "쿠폰 열기";
+  label.parentElement.setAttribute("aria-expanded", String(isOpen));
   arrow.classList.toggle("arrow-rotated", isOpen);
   if(isOpen){
     wrap.style.maxHeight = wrap.scrollHeight + "px";
@@ -5005,6 +5006,7 @@ function renderCouponSet(container,name,user,setIdx){
 
   let toggle=document.createElement("button");
   toggle.className="search-btn coupon-toggle-btn";
+  toggle.setAttribute("aria-expanded", String(!set.collapsed));
   toggle.style.display="flex";
   toggle.style.alignItems="center";
   toggle.style.gap="6px";
@@ -5132,7 +5134,10 @@ function renderCouponSet(container,name,user,setIdx){
                 const otherWrap = card.querySelector(".collapsible");
                 const otherLabel = card.querySelector(".coupon-toggle-btn span");
                 const otherArrow = card.querySelector(".toggle-arrow");
-                if(otherLabel) otherLabel.textContent = "쿠폰 열기";
+                if(otherLabel) {
+                  otherLabel.textContent = "쿠폰 열기";
+                  otherLabel.parentElement.setAttribute("aria-expanded", "false");
+                }
                 if(otherArrow) otherArrow.classList.remove("arrow-rotated");
                 if(otherWrap){
                   otherWrap.style.maxHeight = otherWrap.scrollHeight + "px";
@@ -5320,7 +5325,10 @@ function renderCouponSet(container,name,user,setIdx){
           const otherWrap = card.querySelector(".collapsible");
           const otherLabel = card.querySelector(".coupon-toggle-btn span");
           const otherArrow = card.querySelector(".toggle-arrow");
-          if(otherLabel) otherLabel.textContent = "쿠폰 열기";
+          if(otherLabel) {
+            otherLabel.textContent = "쿠폰 열기";
+            otherLabel.parentElement.setAttribute("aria-expanded", "false");
+          }
           if(otherArrow) otherArrow.classList.remove("arrow-rotated");
           if(otherWrap){
             otherWrap.style.maxHeight = otherWrap.scrollHeight + "px";
@@ -9280,6 +9288,15 @@ body .custom-dialog-close {
 body .custom-dialog-close:hover { background-color: #ffffffc4; }
 body .custom-dialog-close:active { transform: scale(.95); }
 
+
+/* Center the header within a collapsed coupon card. */
+.coupon-set-card:has(> .coupon-set-top .coupon-toggle-btn[aria-expanded="false"]) {
+  padding-block: 26px !important;
+}
+.coupon-set-top:has(.coupon-toggle-btn[aria-expanded="false"]) {
+  margin-block: 0 !important;
+  align-content: center;
+}
 
 /* Keep the coupon toggle on the right as the mobile header gets narrower. */
 @media (max-width: 600px) {
