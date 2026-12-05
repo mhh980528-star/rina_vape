@@ -58,6 +58,40 @@ const progressTitle = document.getElementById("cloudProgressTitle");
 const progressStage = document.getElementById("cloudProgressStage");
 const progressBar = document.getElementById("cloudProgressBar");
 const progressCount = document.getElementById("cloudProgressCount");
+const importStopButton = document.getElementById("cloudImportStop");
+const importStopDialog = document.getElementById("cloudImportStopDialog");
+const importStopped = Symbol("import stopped");
+let activeImport;
+
+importStopButton.addEventListener("click", () => {
+  const operation = activeImport;
+  if (!operation || operation.pause) return;
+  importStopDialog.returnValue = "";
+  operation.pause = new Promise((resolve) => {
+    importStopDialog.addEventListener("close", () => {
+      operation.stopped = importStopDialog.returnValue === "stop";
+      operation.pause = null;
+      resolve();
+    }, { once: true });
+  });
+  importStopDialog.showModal();
+});
+
+async function importCheckpoint() {
+  const operation = activeImport;
+  if (!operation) return;
+  await operation.pause;
+  if (operation.stopped) throw importStopped;
+}
+
+async function reloadStoppedImport(error) {
+  if (activeImport?.pause) await activeImport.pause;
+  if (error !== importStopped && !activeImport?.stopped) return false;
+  clearTimeout(timer);
+  queued = false;
+  location.reload();
+  return true;
+}
 
 progressDialog.addEventListener("cancel", (event) => event.preventDefault());
 
@@ -86,6 +120,8 @@ function beginProgress(title, initialStage, animateDots = false) {
   }
 
   function show(stage) {
+    importStopButton.hidden = !animateDots;
+    importStopButton.disabled = false;
     progressTitle.textContent = title;
     if (dots) progressTitle.append(dots);
     update(stage);
@@ -94,6 +130,7 @@ function beginProgress(title, initialStage, animateDots = false) {
 
   async function close() {
     if (!progressDialog.open) return;
+    importStopButton.disabled = true;
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       progressDialog.classList.add("is-closing");
       await new Promise((resolve) => setTimeout(resolve, 170));
@@ -103,11 +140,24 @@ function beginProgress(title, initialStage, animateDots = false) {
   }
 
   show(initialStage);
-  return { update, show, close, paint: () => new Promise((resolve) => setTimeout(resolve, 24)) };
+  async function paint() {
+    await new Promise((resolve) => setTimeout(resolve, 24));
+    if (animateDots) await importCheckpoint();
+  }
+  return { update, show, close, paint };
 }
 
 function beginImportProgress(initialStage) {
-  return beginProgress("데이터 불러오는 중", initialStage, true);
+  const operation = { pause: null, stopped: false };
+  activeImport = operation;
+  const progress = beginProgress("데이터 불러오는 중", initialStage, true);
+  return {
+    ...progress,
+    async finish() {
+      await progress.close();
+      if (activeImport === operation && !operation.stopped) activeImport = null;
+    },
+  };
 }
 
 async function confirmImportCompletion(message) {
@@ -245,6 +295,7 @@ async function writeChanges() {
   };
   report();
   for (const { entry, name, change, body } of changes) {
+    if (activeImport) await importCheckpoint();
     let row;
     if (entry.revision === null) {
       row = requireData(await client.from("rina_customers").insert({ id: entry.id, ...change }).select("revision").single());
@@ -261,6 +312,7 @@ async function writeChanges() {
   }
 
   for (const [id, entry] of removals) {
+    if (activeImport) await importCheckpoint();
     if (entry.revision !== null) {
       const result = requireData(await client.from("rina_customers").delete()
         .eq("id", id).eq("revision", entry.revision).select("id").maybeSingle());
@@ -283,11 +335,17 @@ function flushPending() {
       while (queued) {
         queued = false;
         await writeChanges();
+        if (activeImport) await importCheckpoint();
       }
       setSyncState("saved", "저장 완료");
       showStatus("");
       return true;
     } catch (error) {
+      if (activeImport?.pause) await activeImport.pause;
+      if (error === importStopped || activeImport?.stopped) {
+        queued = false;
+        throw importStopped;
+      }
       queued = true;
       console.error("Rina save:", error);
       setSyncState("failed", "동기화 실패");
@@ -322,6 +380,7 @@ window.rinaCloud = {
   beginProgress,
   beginImportProgress,
   confirmImportCompletion,
+  reloadStoppedImport,
   readImportFile,
   restoreBackup,
   needsDetails,
@@ -797,10 +856,11 @@ backupPicker.addEventListener("change", async () => {
     await progress.paint();
     await restoreBackup(JSON.parse(text), progress);
   } catch (error) {
+    if (await reloadStoppedImport(error)) return;
     await progress.close();
     showStatus(error.message || "백업 파일을 읽지 못했습니다.", queued);
   } finally {
-    await progress.close();
+    await progress.finish();
   }
 });
 

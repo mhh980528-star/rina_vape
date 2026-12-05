@@ -75,7 +75,10 @@
   #cloudGate form, #cloudGate label { display:grid; gap:8px; }
   #cloudGate form { gap:14px; }
   #cloudGate input { min-width:0; width:100%; padding:10px; font-size:16px;
-    border:1px solid #a9bdb7; border-radius:12px; background:#fffd; }
+    border:0; border-radius:12px; background:#ffffffb8;
+    transition:background-color .18s ease; }
+  #cloudGate input:focus { background:#fff; }
+  #cloudGate input[aria-invalid="true"] { background:#fff1ef; }
   .cloud-auth-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
   #cloudGate .cloud-auth-primary { padding:10px 20px; color:#fff; background:#23665b; }
   #cloudGate .cloud-auth-switch { padding:10px 15px; color:#214d48; background:#eff9f5;
@@ -1662,6 +1665,7 @@ body.custom-dialog-open{
       }
       return { applied };
     }catch(err){
+      if(await window.rinaCloud.reloadStoppedImport(err)) return { skipped:true, reason:"stopped" };
       if(!silent){
         await progress.close();
         setImportStatus("\uC790\uB3D9 \uB3D9\uAE30\uD654 \uC2E4\uD328: \uB9C1\uD06C/\uACF5\uAC1C \uC124\uC815 \uD655\uC778", true);
@@ -1671,7 +1675,7 @@ body.custom-dialog-open{
       }
       return { error:err };
     }finally{
-      if(progress) await progress.close();
+      if(progress) await progress.finish();
       ui.autoSyncBusy = false;
       setImportBusy(false);
     }
@@ -2168,12 +2172,13 @@ body.custom-dialog-open{
       try{
         await importSheetFile(file, progress);
       }catch(err){
+        if(await window.rinaCloud.reloadStoppedImport(err)) return;
         await progress.close();
         console.error(err);
         await showCustomAlert("\uC2DC\uD2B8 \uC5F0\uB3D9 \uC911 \uC624\uB958\uAC00 \uBC1C\uC0DD\uD588\uC2B5\uB2C8\uB2E4.\n" + (err && err.message ? err.message : err));
         setImportStatus("\uC5F0\uB3D9 \uC2E4\uD328: \uD30C\uC77C \uAD6C\uC870/\uB124\uD2B8\uC6CC\uD06C \uD655\uC778 \uD544\uC694", true);
       }finally{
-        await progress.close();
+        await progress.finish();
         input.value = "";
         setImportBusy(false);
       }
@@ -9091,7 +9096,8 @@ body .custom-dialog-overlay {
 
 body .rv-hamburger-panel .rv-hamburger-item {
   justify-content: space-between;
-  border: 1px solid #fff9;
+  border: 0;
+  box-shadow: none;
 }
 body .rv-hamburger-panel .rv-hamburger-item::after {
   content: "";
@@ -9113,9 +9119,9 @@ body .rv-hamburger-panel #rvMenuSecondary {
 body .rv-hamburger-panel .rv-hamburger-item + .rv-hamburger-item {
   margin-top: 6px;
 }
-body .rv-hamburger-panel .rv-hamburger-item:hover {
+body .rv-hamburger-panel .rv-hamburger-item:is(:hover, :focus-visible) {
   filter: brightness(1.05);
-  box-shadow: inset 0 0 0 1px #34504b38;
+  box-shadow: none;
 }
 
 body #userListEditBtn.active {
@@ -9772,6 +9778,8 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
 #cloudProgressTitle { margin: 0; font-size: 19px; letter-spacing: -.03em; }
 #cloudProgressStage { margin: 7px 0 13px; color: var(--rv-muted); font-size: 13px; }
 #cloudProgressBar { display: block; width: 100%; height: 8px; accent-color: #3e8577; }
+#cloudImportStop { display: block; margin: 12px auto 0; font: inherit; cursor: pointer; }
+#cloudImportStop[hidden] { display: none; }
 #cloudProgressCount {
   min-height: 16px;
   margin-top: 6px;
@@ -9884,7 +9892,16 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   <p id="cloudProgressStage" role="status"></p>
   <progress id="cloudProgressBar" aria-label="작업 진행률"></progress>
   <div id="cloudProgressCount" aria-hidden="true"></div>
+  <button id="cloudImportStop" class="cloud-account-chip" type="button" hidden>중단하기</button>
 </dialog>
-<script type="module" src="./cloud.js?v=import-completion"></script>
+<dialog id="cloudImportStopDialog" class="cloud-account-dialog" aria-labelledby="cloudImportStopTitle" aria-describedby="cloudImportStopMessage">
+  <h2 id="cloudImportStopTitle">불러오기를 중단할까요?</h2>
+  <p id="cloudImportStopMessage">확인하면 저장된 데이터까지만 남기고 페이지를 새로고침합니다. 취소하면 이어서 불러옵니다.</p>
+  <form method="dialog" class="cloud-account-confirm-actions">
+    <button class="cloud-account-chip" value="resume" autofocus>취소</button>
+    <button class="cloud-account-chip is-danger" value="stop">확인</button>
+  </form>
+</dialog>
+<script type="module" src="./cloud.js?v=pause-import"></script>
 </body>
 </html>
