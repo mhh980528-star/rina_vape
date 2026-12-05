@@ -9643,7 +9643,6 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
 #cloudSignupToggle {
   display: flex; align-items: center; flex: none; width: 46px; height: 28px;
   padding: 3px; border: 1px solid #fffe; border-radius: 99px; background: #78727e;
-  transition: background .2s ease;
 }
 #cloudSignupToggle[aria-checked="true"] { background: #397f6c; }
 #cloudSignupToggle::before {
@@ -9651,12 +9650,25 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   box-shadow: 0 1px 4px #0002; transition: transform .22s var(--rv-settle);
 }
 #cloudSignupToggle[aria-checked="true"]::before { transform: translateX(17px); }
+.cloud-account-dialog :is(.cloud-account-chip, #cloudSignupToggle) {
+  transition: transform .22s var(--rv-settle), box-shadow .22s ease, background .2s ease;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .cloud-account-dialog :is(.cloud-account-chip, #cloudSignupToggle):enabled:hover {
+    transform: scale(1.035);
+    box-shadow: 0 3px 8px #344e4620;
+  }
+  .cloud-account-dialog :is(.cloud-account-chip, #cloudSignupToggle):enabled:active {
+    transform: scale(.98);
+  }
+}
 #cloudAccountsStatus { margin: 10px 0; font-size: 13px; }
 #cloudAccountConfirmText { overflow-wrap: anywhere; }
 .cloud-account-confirm-actions { justify-content: flex-end; }
 @media (prefers-reduced-motion: reduce) {
   .cloud-account-dialog[open], .cloud-account-dialog[open]::backdrop { animation: none; }
-  #cloudSignupToggle, #cloudSignupToggle::before { transition: none; }
+  .cloud-account-dialog :is(.cloud-account-chip, #cloudSignupToggle),
+  #cloudSignupToggle::before { transition: none; }
 }
 
 #cloudProgress {
