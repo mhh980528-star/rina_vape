@@ -880,6 +880,24 @@ body.rv-hamburger-visible .rv-context-hamburger{
   }
 
   let scrollFrame;
+  let scrollIdleTimer;
+
+  function showScrollJumps(event){
+    const current = mode();
+    const scrollTarget = current === "userlist" ? document.getElementById("userListScreen") : document;
+    if(current === "main" || event.target !== scrollTarget) return;
+    updateScrollEdges();
+    const jumps = root.querySelector(".rv-scroll-jumps");
+    jumps.inert = false;
+    jumps.classList.add("is-scrolling");
+    clearTimeout(scrollIdleTimer);
+    scrollIdleTimer = setTimeout(()=>{
+      if(jumps.contains(document.activeElement)) toggleBtn.focus({preventScroll:true});
+      jumps.inert = true;
+      jumps.classList.remove("is-scrolling");
+    }, 1100);
+  }
+
   function updateScrollEdges(){
     if(!root || scrollFrame) return;
     scrollFrame = requestAnimationFrame(()=>{
@@ -910,7 +928,7 @@ body.rv-hamburger-visible .rv-context-hamburger{
     root.id = ROOT_ID;
     root.className = "rv-context-hamburger";
     root.innerHTML = `
-      <div class="rv-scroll-jumps">
+      <div class="rv-scroll-jumps" inert>
         <button id="rvScrollTop" type="button" aria-label="맨 위로 이동" disabled><span aria-hidden="true"></span></button>
         <button id="rvScrollBottom" type="button" aria-label="맨 아래로 이동" disabled><span aria-hidden="true"></span></button>
       </div>
@@ -943,7 +961,7 @@ body.rv-hamburger-visible .rv-context-hamburger{
           behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
       });
     }
-    window.addEventListener("scroll", updateScrollEdges, {capture:true, passive:true});
+    window.addEventListener("scroll", showScrollJumps, {capture:true, passive:true});
     window.addEventListener("resize", updateScrollEdges, {passive:true});
     const sizeObserver = new ResizeObserver(updateScrollEdges);
     sizeObserver.observe(document.getElementById("userListScreen"));
@@ -9892,6 +9910,13 @@ body .rv-scroll-jumps {
   inset: auto 0 calc(100% + 8px);
   height: 0;
   pointer-events: none;
+  opacity: 0;
+  translate: 0 5px;
+  transition: opacity .26s ease, translate .3s var(--rv-settle);
+}
+.rv-scroll-jumps.is-scrolling {
+  opacity: 1;
+  translate: 0 0;
 }
 .rv-context-hamburger.open .rv-scroll-jumps { display: none; }
 .rv-scroll-jumps button {
@@ -9952,7 +9977,7 @@ body .rv-scroll-jumps {
 }
 #rvScrollBottom span { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) {
-  .rv-scroll-jumps button { transition: none; }
+  .rv-scroll-jumps, .rv-scroll-jumps button { transition: none; }
 }
 
 #rvMenuEdit { display: none; }
@@ -9961,11 +9986,11 @@ body .rv-scroll-jumps {
   position: fixed;
   z-index: 4;
   inset-inline: 0;
-  height: 28px;
+  height: clamp(42px, 7vh, 62px);
   pointer-events: none;
   content: "";
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
   opacity: 0;
   transition: opacity .23s ease;
 }
