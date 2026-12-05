@@ -929,8 +929,8 @@ body.rv-hamburger-visible .rv-context-hamburger{
     root.className = "rv-context-hamburger";
     root.innerHTML = `
       <div class="rv-scroll-jumps" inert>
-        <button id="rvScrollTop" type="button" aria-label="맨 위로 이동" disabled><span aria-hidden="true"></span></button>
-        <button id="rvScrollBottom" type="button" aria-label="맨 아래로 이동" disabled><span aria-hidden="true"></span></button>
+        <button id="rvScrollTop" type="button" aria-label="맨 위로 이동" disabled><span aria-hidden="true"><i></i></span></button>
+        <button id="rvScrollBottom" type="button" aria-label="맨 아래로 이동" disabled><span aria-hidden="true"><i></i></span></button>
       </div>
       <div class="rv-hamburger-panel" id="rvHamburgerPanel" role="menu" aria-label="빠른 메뉴">
         <button class="rv-hamburger-item" id="rvMenuMain" type="button">메인 화면</button>
@@ -9948,7 +9948,8 @@ body .rv-scroll-jumps {
   height: 14px;
 }
 .rv-scroll-jumps button span::before,
-.rv-scroll-jumps button span::after {
+.rv-scroll-jumps button i::before,
+.rv-scroll-jumps button i::after {
   position: absolute;
   content: "";
 }
@@ -9959,11 +9960,18 @@ body .rv-scroll-jumps {
   background: currentColor;
   opacity: .55;
 }
-.rv-scroll-jumps button span::after {
-  inset: 4px 0 1px;
+.rv-scroll-jumps button i::before,
+.rv-scroll-jumps button i::after {
+  top: 4.5px;
+  left: calc(50% - 1.25px);
+  width: 10px;
+  height: 2.5px;
+  border-radius: 999px;
   background: currentColor;
-  clip-path: polygon(0 79%, 50% 0, 100% 79%, 88% 100%, 50% 38%, 12% 100%);
+  transform-origin: 1.25px 50%;
 }
+.rv-scroll-jumps button i::before { transform: rotate(42deg); }
+.rv-scroll-jumps button i::after { transform: rotate(138deg); }
 #rvScrollBottom span { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) {
   .rv-scroll-jumps, .rv-scroll-jumps button { transition: none; }
@@ -10590,22 +10598,21 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   window.addEventListener("popstate", event => {
     const next = event.state?.rinaMobile;
     if (!next || !active || !mobile.matches || exiting) return;
-    if (next.index < active.index) {
+    if (next.index < active.index && active.screen === "main") {
       if (hintTimer !== undefined) {
         void leavePage(next.index);
         return;
       }
-      active = next;
-      if (next.index === 0) pushRoute(next, 1);
-      restoreRoute(next);
+      pushRoute({ screen: "main" }, next.index + 1);
       hint.textContent = "한 번 더 뒤로 가면 탭 닫기를 시도합니다.";
       hint.classList.add("is-visible");
       hintTimer = setTimeout(closeHint, hintDuration);
-    } else {
-      active = next;
-      closeHint();
-      restoreRoute(next);
+      return;
     }
+    active = next;
+    if (next.index === 0) pushRoute(next, 1);
+    closeHint();
+    restoreRoute(next);
   });
 })();
 </script>
