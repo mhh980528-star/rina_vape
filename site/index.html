@@ -5027,11 +5027,13 @@ function renderCouponSet(container,name,user,setIdx){
   toggle.style.gap="6px";
 
   let label=document.createElement("span");
+  label.className = "coupon-toggle-label";
   label.textContent = set.collapsed ? "쿠폰 열기" : "쿠폰 닫기";
   toggle.appendChild(label);
 
   let arrow=document.createElement("div");
   arrow.className="toggle-arrow";
+  arrow.setAttribute("aria-hidden", "true");
   if(!set.collapsed) arrow.classList.add("arrow-rotated");
   toggle.appendChild(arrow);
 
@@ -9388,11 +9390,24 @@ body .custom-dialog-close:active { transform: scale(.95); }
     gap: 8px !important;
   }
   body .coupon-card .coupon-set-top .coupon-toggle-btn {
+    position: relative;
     flex: none;
-    min-width: 0 !important;
-    padding-inline: 12px !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    justify-content: center;
+  }
+  .coupon-toggle-btn .coupon-toggle-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
     white-space: nowrap;
   }
+  .coupon-toggle-btn .toggle-arrow { margin: 0; }
 }
 @media (max-width: 400px) {
   body .coupon-card .coupon-set-top {
