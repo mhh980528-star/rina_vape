@@ -9527,18 +9527,18 @@ body .user-list-group-card .user-list-toggle-arrow {
 }
 body .user-list-group-card .user-list-toggle-arrow::before {
   content: "";
-  width: 9px;
-  height: 9px;
-  border: solid currentColor;
-  border-width: 2px 2px 0 0;
-  transform: rotate(45deg);
+  width: 13px;
+  height: 13px;
+  background: currentColor;
+  clip-path: polygon(24% 4%, 100% 50%, 24% 96%);
+  transform: rotate(0deg);
   transition: transform .25s var(--rv-settle);
 }
 body .user-list-group-card.is-open .user-list-toggle-arrow {
   background: linear-gradient(145deg, #f3fffa, #c5e7dc) !important;
 }
 body .user-list-group-card.is-open .user-list-toggle-arrow::before {
-  transform: rotate(135deg);
+  transform: rotate(90deg);
 }
 @media (prefers-reduced-motion: reduce) {
   body .user-list-group-card .user-list-toggle-arrow,
