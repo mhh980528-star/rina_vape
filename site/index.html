@@ -9293,6 +9293,8 @@ body #cloudMenuToggle {
   position: absolute;
   z-index: 1;
   inset: 13px 13px auto auto;
+  width: 38px;
+  height: 38px;
 }
 :root { --rv-menu-size: 50px; }
 body :is(.cloud-menu-icon, .rv-hamburger-btn) {
@@ -9769,8 +9771,16 @@ body .rv-scroll-jumps {
 }
 #userListScreen.fade-scroll-top::before,
 #userListScreen.fade-scroll-bottom::after { opacity: 1; }
+@media (max-width: 600px), (any-pointer: coarse) {
+  html, body, body *, body *::before, body *::after {
+    -webkit-tap-highlight-color: transparent !important;
+  }
+  html body :is(#mainHeaderBanner, #userListHeaderBanner):is(:active, .header-tap) {
+    transform: none !important;
+    filter: none !important;
+  }
+}
 @media (hover: none) and (pointer: coarse) {
-  html { -webkit-tap-highlight-color: transparent; }
   body :is(button, a, .user-list-group-card, .coupon-set-card, .coupon-slot, .app-header) {
     touch-action: manipulation;
   }
@@ -10242,6 +10252,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   const hintDuration = 2400;
   let active;
   let hintTimer;
+  let backDeadline = 0;
   let restoringTo;
   let restoreTimer;
   let exiting = false;
@@ -10286,6 +10297,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       return;
     }
     closeHint();
+    backDeadline = 0;
     pushRoute(route, active.index + 1);
   }
 
@@ -10314,6 +10326,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
 
   async function leavePage(index) {
     exiting = true;
+    backDeadline = 0;
     closeHint();
     if (window.rinaCloud && !await window.rinaCloud.flush().catch(() => false)) {
       exiting = false;
@@ -10340,11 +10353,6 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
         active = { ...readRoute(), index };
         history.replaceState({ ...history.state, rinaMobile: active }, "");
       }
-      hint.textContent = "브라우저에서 이 탭을 닫아 주세요.";
-      hint.classList.add("is-visible");
-      setTimeout(() => {
-        if (hintTimer === undefined) closeHint();
-      }, hintDuration);
     }, 300);
   }
 
@@ -10369,19 +10377,29 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   window.addEventListener("popstate", event => {
     const next = event.state?.rinaMobile;
     if (!next || !active || !mobile.matches || exiting) return;
-    if (next.index < active.index && active.screen === "main") {
-      if (hintTimer !== undefined) {
-        void leavePage(next.index);
-        return;
-      }
-      pushRoute({ screen: "main" }, next.index + 1);
-      hint.textContent = "한 번 더 뒤로 가면 탭 닫기를 시도합니다.";
+    if (next.index >= active.index) {
+      backDeadline = 0;
+      active = next;
+      closeHint();
+      restoreRoute(next);
+      return;
+    }
+
+    const now = performance.now();
+    if (now < backDeadline) {
+      void leavePage(next.index);
+      return;
+    }
+    backDeadline = now + hintDuration;
+    if (next.index === 0) {
+      pushRoute(readRoute(), 1);
+      hint.textContent = "한 번 더 뒤로 가면 종료를 시도합니다.";
       hint.classList.add("is-visible");
       hintTimer = setTimeout(closeHint, hintDuration);
       return;
     }
+
     active = next;
-    if (next.index === 0) pushRoute(next, 1);
     closeHint();
     restoreRoute(next);
   });
