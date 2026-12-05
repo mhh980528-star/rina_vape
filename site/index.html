@@ -8970,8 +8970,7 @@ body .main-userlist-wrapper {
 body #mainUserListBtn,
 body #mainCouponListBtn,
 body #userListCouponBtn,
-body #userListEditBtn,
-body .rv-hamburger-btn {
+body #userListEditBtn {
   background: var(--rv-glass) !important;
   border: 1px solid var(--rv-edge) !important;
   color: var(--rv-ink) !important;
@@ -9053,42 +9052,13 @@ body.rv-hamburger-visible .rv-context-hamburger {
   visibility: visible;
   transition-delay: 0s;
 }
-body .rv-hamburger-btn {
-  width: 56px;
-  height: 56px;
-  border-radius: 50% !important;
-  background: linear-gradient(145deg, #ffffffea, #e1f6efd4 68%, #d0e1f2bc) !important;
-  box-shadow: inset 0 2px 3px #fff, inset 0 -2px 5px #fff9,
-    0 10px 24px #354e5833 !important;
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  backdrop-filter: blur(20px) saturate(1.4);
-  transition: transform var(--rv-press), filter .2s ease;
-}
 body .rv-hamburger-btn .line {
-  --rv-icon-ink: #344f53;
-  top: calc(50% - 1.25px);
-  left: calc(50% - 8px);
-  width: 16px;
-  height: 2.5px;
-  border-radius: 2px;
-  background-color: var(--rv-icon-ink);
   transition: transform var(--rv-press), opacity .16s ease;
 }
-/* Paint the resting symbol together so every bar shares its pixel alignment. */
-body .rv-hamburger-btn .line:nth-child(2) {
-  transform: none;
-  top: calc(50% - 5.25px);
-  height: 10.5px;
-  background: repeating-linear-gradient(to bottom, var(--rv-icon-ink) 0 2.5px, transparent 2.5px 4px);
-}
-body .rv-context-hamburger:not(.open) .line:nth-child(1) {
-  opacity: 0;
-  transform: translateY(-4px);
-}
-body .rv-context-hamburger:not(.open) .line:nth-child(3) {
-  opacity: 0;
-  transform: translateY(4px);
-}
+body .rv-hamburger-btn .line:first-child { transform: translateY(-5px); }
+body .rv-hamburger-btn .line:last-child { transform: translateY(5px); }
+body .rv-context-hamburger.open .rv-hamburger-btn .line:first-child { transform: rotate(45deg); }
+body .rv-context-hamburger.open .rv-hamburger-btn .line:last-child { transform: rotate(-45deg); }
 body .rv-hamburger-panel {
   left: auto;
   right: 0;
@@ -9539,7 +9509,7 @@ body #cloudMenuToggle {
   z-index: 1;
   inset: 13px 13px auto auto;
 }
-body .cloud-menu-icon {
+body :is(.cloud-menu-icon, .rv-hamburger-btn) {
   position: relative;
   width: 42px;
   height: 42px;
@@ -9556,7 +9526,9 @@ body .cloud-menu-icon {
   transition: transform .23s var(--rv-settle), box-shadow .2s ease;
 }
 #cloudMenuToggle[aria-expanded="true"] { opacity: 0; }
-.cloud-menu-icon .cloud-menu-line {
+body :is(.cloud-menu-icon .cloud-menu-line, .rv-hamburger-btn .line) {
+  top: calc(50% - 1.25px);
+  left: calc(50% - 8.5px);
   position: absolute;
   width: 17px;
   height: 2.5px;
@@ -9688,13 +9660,13 @@ body #cloudSideMenu[open] {
   transition: transform .23s var(--rv-settle), box-shadow .2s ease;
 }
 @media (hover: hover) and (pointer: fine) {
-  body .cloud-menu-icon:hover { transform: scale(1.08); }
+  body :is(.cloud-menu-icon, .rv-hamburger-btn):hover { transform: scale(1.08); filter: none; }
   #cloudSideMenu .cloud-side-action:enabled:hover {
     transform: scale(1.03);
     box-shadow: inset 0 1px 1px #fff8, 0 7px 14px #355b5126;
   }
 }
-body .cloud-menu-icon:active,
+body :is(.cloud-menu-icon, .rv-hamburger-btn):active,
 #cloudSideMenu .cloud-side-action:enabled:active { transform: scale(.98); }
 #cloudSideMenu .cloud-side-action:disabled { opacity: .6; cursor: wait; }
 #cloudSideMenu .cloud-side-footer {
@@ -9855,15 +9827,11 @@ body #userListScreen.keep-list-scrollbar {
   :root {
     --mobile-dock-bottom: calc(16px + env(safe-area-inset-bottom));
     --mobile-menu-right: max(16px, env(safe-area-inset-right));
-    --mobile-menu-size: 56px;
+    --mobile-menu-size: 42px;
   }
   body .rv-context-hamburger {
     right: var(--mobile-menu-right);
     bottom: var(--mobile-dock-bottom);
-  }
-  body .rv-hamburger-btn {
-    width: var(--mobile-menu-size);
-    height: var(--mobile-menu-size);
   }
   #userPaginationDock {
     inset: auto 0 var(--mobile-dock-bottom) 0;
