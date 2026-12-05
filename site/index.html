@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Rina Vape</title>
 <link rel="manifest" href="./manifest.webmanifest">
+<link rel="preload" href="./vendor/playfair-brand.woff2" as="font" type="font/woff2" crossorigin media="(max-width: 600px)">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <meta name="theme-color" content="#f8f2ee">
 <style>
@@ -830,6 +831,8 @@ body.rv-hamburger-visible .rv-context-hamburger{
     if(!root || !btnSecondary) return;
 
     const current = mode();
+    root.dataset.mode = current;
+    updateScrollEdges();
     const visible = current !== "main";
     document.body.classList.toggle("rv-hamburger-visible", visible);
 
@@ -876,6 +879,25 @@ body.rv-hamburger-visible .rv-context-hamburger{
     }
   }
 
+  let scrollFrame;
+  function updateScrollEdges(){
+    if(!root || scrollFrame) return;
+    scrollFrame = requestAnimationFrame(()=>{
+      scrollFrame = 0;
+      const list = document.getElementById("userListScreen");
+      const current = mode();
+      const scroller = current === "userlist" ? list : document.scrollingElement;
+      const canGoUp = scroller.scrollTop > 3;
+      const canGoDown = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop > 3;
+      root.querySelector("#rvScrollTop").hidden = current === "main" || !canGoUp;
+      root.querySelector("#rvScrollBottom").hidden = current === "main" || !canGoDown;
+      if(list){
+        list.classList.toggle("fade-scroll-top", current === "userlist" && canGoUp);
+        list.classList.toggle("fade-scroll-bottom", current === "userlist" && canGoDown);
+      }
+    });
+  }
+
   function build(){
     if(document.getElementById(ROOT_ID)) return;
 
@@ -883,9 +905,14 @@ body.rv-hamburger-visible .rv-context-hamburger{
     root.id = ROOT_ID;
     root.className = "rv-context-hamburger";
     root.innerHTML = `
+      <div class="rv-scroll-jumps">
+        <button id="rvScrollTop" type="button" aria-label="맨 위로 이동" hidden>↑</button>
+        <button id="rvScrollBottom" type="button" aria-label="맨 아래로 이동" hidden>↓</button>
+      </div>
       <div class="rv-hamburger-panel" id="rvHamburgerPanel" role="menu" aria-label="빠른 메뉴">
         <button class="rv-hamburger-item" id="rvMenuMain" type="button">메인 화면</button>
         <button class="rv-hamburger-item" id="rvMenuSecondary" type="button">유저 리스트</button>
+        <button class="rv-hamburger-item" id="rvMenuEdit" type="button" aria-pressed="false">유저 편집</button>
       </div>
       <button class="rv-hamburger-btn" id="rvMenuToggle" type="button" aria-label="메뉴 열기/닫기" aria-expanded="false" aria-controls="rvHamburgerPanel">
         <span class="line"></span>
@@ -899,6 +926,24 @@ body.rv-hamburger-visible .rv-context-hamburger{
     panel = root.querySelector("#rvHamburgerPanel");
     btnMain = root.querySelector("#rvMenuMain");
     btnSecondary = root.querySelector("#rvMenuSecondary");
+    root.querySelector("#rvMenuEdit").addEventListener("click", ()=>{
+      setOpen(false);
+      document.getElementById("userListEditBtn").click();
+      toggleBtn.focus({preventScroll:true});
+    });
+    for(const [id, bottom] of [["rvScrollTop", false], ["rvScrollBottom", true]]){
+      root.querySelector("#"+id).addEventListener("click", ()=>{
+        const scroller = mode() === "userlist" ? document.getElementById("userListScreen") : document.scrollingElement;
+        scroller.scrollTo({top:bottom ? scroller.scrollHeight : 0,
+          behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
+      });
+    }
+    window.addEventListener("scroll", updateScrollEdges, {capture:true, passive:true});
+    window.addEventListener("resize", updateScrollEdges, {passive:true});
+    const sizeObserver = new ResizeObserver(updateScrollEdges);
+    sizeObserver.observe(document.getElementById("userListScreen"));
+    sizeObserver.observe(document.querySelector(".user-list-inner"));
+    sizeObserver.observe(document.getElementById("wrap"));
 
     toggleBtn.addEventListener("click", (e)=>{
       e.preventDefault();
@@ -5635,6 +5680,7 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
   const groupsWrap = document.getElementById("userListGroups");
   const dock = document.getElementById("userPaginationDock");
   userPaginationObserver?.disconnect();
+  const wasFloating = dock.classList.contains("is-visible");
   dock.classList.remove("is-visible");
   dock.inert = true;
   dock.replaceChildren();
@@ -5670,12 +5716,14 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
     groups.get(surname).push(name);
   }
 
+  const paginate = userListInitialFilter && userListInitialFilter !== "all";
   const groupsPerPage = USER_LIST_GROUPS_PER_PAGE;
   const surnames = [...groups.keys()].sort((a,b)=>a.localeCompare(b, "ko-KR"));
-  const slices = Math.ceil(surnames.length / groupsPerPage);
+  const slices = paginate ? Math.ceil(surnames.length / groupsPerPage) : 1;
   page = Math.max(0, Math.min(page, slices - 1));
-  const visibleSurnames = surnames.slice(page * groupsPerPage, (page + 1) * groupsPerPage);
+  const visibleSurnames = paginate ? surnames.slice(page * groupsPerPage, (page + 1) * groupsPerPage) : surnames;
   groupsWrap.dataset.page = page;
+  let inlineNav;
   if(slices > 1){
     function createPagination(label){
       const nav = document.createElement("nav");
@@ -5701,11 +5749,8 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
         button.onclick = () => {
           const fromDock = dock.contains(button);
           renderUserListGroups(keyword, forceOpenBySearch, page + direction);
-          const nextNav = groupsWrap.querySelector(".cloud-pagination");
-          if(!nextNav) return;
-          if(fromDock && screen.scrollTop > 0){
-            screen.scrollTop += nextNav.getBoundingClientRect().top - screen.getBoundingClientRect().top - 14;
-          }
+          screen.scrollTop = 0;
+          const nextNav = fromDock ? dock.querySelector("nav") : groupsWrap.querySelector("nav");
           const nextButton = nextNav.querySelector(`[data-direction="${direction}"]:enabled`);
           (nextButton || nextNav).focus({ preventScroll:true });
         };
@@ -5715,23 +5760,29 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
       return nav;
     }
 
-    const topNav = createPagination("유저 리스트 페이지 이동");
-    groupsWrap.appendChild(topNav);
-    dock.appendChild(createPagination("하단 유저 리스트 페이지 이동"));
+    inlineNav = createPagination("유저 리스트 페이지 이동");
+    dock.appendChild(createPagination("플로팅 유저 리스트 페이지 이동"));
     screen.classList.add("has-user-pagination");
+    dock.classList.toggle("is-visible", wasFloating);
+    dock.inert = !wasFloating;
     userPaginationObserver = new IntersectionObserver(([entry])=>{
-      if(!topNav.isConnected) return;
-      const topVisible = entry.intersectionRatio >= .99;
-      if(topVisible && dock.contains(document.activeElement)){
-        const direction = document.activeElement.dataset.direction;
-        const matchingButton = topNav.querySelector(`[data-direction="${direction}"]:enabled`);
-        (matchingButton || topNav).focus({preventScroll:true});
+      if(!inlineNav.isConnected) return;
+      const visible = entry.intersectionRatio >= .99;
+      const focused = document.activeElement;
+      if(visible && dock.contains(focused)){
+        const direction = focused.dataset.direction;
+        const matchingButton = inlineNav.querySelector(`[data-direction="${direction}"]:enabled`);
+        (matchingButton || inlineNav).focus({preventScroll:true});
       }
-      topNav.classList.toggle("is-offscreen", !topVisible);
-      dock.classList.toggle("is-visible", !topVisible);
-      dock.inert = topVisible;
+      dock.classList.toggle("is-visible", !visible);
+      dock.inert = visible;
+      if(!visible && inlineNav.contains(focused)){
+        const floatingNav = dock.querySelector("nav");
+        const direction = focused.dataset.direction;
+        const matchingButton = floatingNav.querySelector(`[data-direction="${direction}"]:enabled`);
+        (matchingButton || floatingNav).focus({preventScroll:true});
+      }
     }, {root:screen, threshold:[0, .99, 1]});
-    userPaginationObserver.observe(topNav);
   }
 
   visibleSurnames.forEach(surname=>{
@@ -5872,14 +5923,20 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
       setGroupOpen(!isOpen);
     };
   });
+  if(inlineNav){
+    groupsWrap.appendChild(inlineNav);
+    userPaginationObserver.observe(inlineNav);
+  }
   updateUserListScrollbar();
 }
 
 function refreshUserListEditButton(){
-  const editBtn = document.getElementById("userListEditBtn");
-  if(editBtn){
+  for(const id of ["userListEditBtn", "rvMenuEdit"]){
+    const editBtn = document.getElementById(id);
+    if(!editBtn) continue;
     editBtn.textContent = userListEditMode ? "편집 종료" : "유저 편집";
     editBtn.classList.toggle("active", userListEditMode);
+    editBtn.setAttribute("aria-pressed", String(userListEditMode));
   }
 }
 
@@ -9699,8 +9756,6 @@ body .cloud-pagination {
   box-shadow: inset 0 1px 1px #ffffffe0, inset 0 -1px 2px #fff6,
     0 5px 16px #3d4f5921;
 }
-#userListGroups .cloud-pagination { transition: opacity .22s ease; }
-#userListGroups .cloud-pagination.is-offscreen { opacity: .35; }
 body .cloud-pagination button {
   min-height: 44px;
   display: grid;
@@ -9788,8 +9843,7 @@ body #userListScreen.keep-list-scrollbar {
     height: var(--mobile-menu-size);
   }
   #userPaginationDock {
-    inset: auto calc(var(--mobile-menu-right) + var(--mobile-menu-size) + 10px)
-      var(--mobile-dock-bottom) max(12px, env(safe-area-inset-left));
+    inset: auto 0 var(--mobile-dock-bottom) 0;
     height: var(--mobile-menu-size);
     display: grid;
     place-items: center;
@@ -9819,6 +9873,84 @@ body #userListScreen.keep-list-scrollbar {
 }
 .cloud-summary .user-header-left { min-inline-size: 0; overflow-wrap: anywhere; }
 .cloud-summary .user-header-right { flex-shrink: 0; }
+
+/* Scroll edges and quick navigation stay outside the scrolling content. */
+@font-face {
+  font-family: "Rina Playfair";
+  src: url("./vendor/playfair-brand.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+}
+body .rv-scroll-jumps {
+  position: absolute;
+  inset: auto 0 calc(100% + 10px);
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.rv-context-hamburger.open .rv-scroll-jumps { visibility: hidden; pointer-events: none; }
+.rv-scroll-jumps button {
+  width: 42px;
+  height: 42px;
+  border: 1px solid #fffd;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #fffffff4, #dcefe8ee);
+  box-shadow: 0 3px 10px #40595128;
+  color: #294c45;
+  font: 700 18px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+#rvMenuEdit { display: none; }
+#userListScreen::before,
+#userListScreen::after {
+  position: fixed;
+  z-index: 4;
+  inset-inline: 0;
+  height: 28px;
+  pointer-events: none;
+  content: "";
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  opacity: 0;
+  transition: opacity .23s ease;
+}
+#userListScreen::before {
+  top: 0;
+  mask-image: linear-gradient(#000, transparent);
+  -webkit-mask-image: linear-gradient(#000, transparent);
+}
+#userListScreen::after {
+  bottom: 0;
+  mask-image: linear-gradient(transparent, #000);
+  -webkit-mask-image: linear-gradient(transparent, #000);
+}
+#userListScreen.fade-scroll-top::before,
+#userListScreen.fade-scroll-bottom::after { opacity: 1; }
+@media (max-width: 600px) {
+  body :is(button, a, .user-list-group-card) {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  body .user-list-group-card:hover { translate: none; }
+  body :is(.app-header, #splash .splash-inner) .app-title {
+    font-family: "Rina Playfair", "Playfair Display", Georgia, serif !important;
+    font-size: 42px !important;
+    font-weight: 700 !important;
+    text-size-adjust: none;
+    -webkit-text-size-adjust: none;
+  }
+  #userListEditBtn { display: none !important; }
+  .rv-context-hamburger[data-mode="userlist"] #rvMenuEdit { display: flex; margin-top: 6px; }
+  #rvMenuEdit.active { background: #d6ede7; color: #204e48; }
+}
+@media (max-width: 300px) {
+  #userPaginationDock .cloud-pagination { grid-template-columns: 34px auto 34px; }
+  #userPaginationDock .cloud-pagination-count { min-width: 38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #userListScreen::before, #userListScreen::after { transition: none; }
+}
 
 /* Share hover motion without replacing the cards' entrance transforms. */
 body .user-list-group-card,
