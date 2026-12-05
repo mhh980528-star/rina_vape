@@ -1553,6 +1553,7 @@ body.custom-dialog-open{
     ui.autoSyncBusy = true;
     setImportBusy(true);
     const silent = !!options.silent;
+    const progress = silent ? null : window.rinaCloud.beginProgress("데이터 불러오는 중…", "시트 연결 중");
 
     try{
       const source = resolveAutoSyncSource(config.url);
@@ -1560,9 +1561,12 @@ body.custom-dialog-open{
 
       const sheetTables = await fetchRemoteSheetTables(source);
       let records = [];
-      sheetTables.forEach(table=>{
+      progress?.update("시트 분석 중", 0, sheetTables.length);
+      for(const [index, table] of sheetTables.entries()){
+        if(progress) await progress.paint();
         records = records.concat(extractRecordsFromSheet(table.aoa, table.name));
-      });
+        progress?.update("시트 분석 중", index + 1, sheetTables.length);
+      }
 
       if(records.length === 0){
         throw new Error("\uC778\uC2DD\uB41C \uC720\uC800/\uCFE0\uD3F0 \uBE14\uB85D\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.");
@@ -1575,20 +1579,31 @@ body.custom-dialog-open{
       }
 
       if(window.rinaCloud){
-        for(const user of Object.values(db)) await window.rinaCloud.hydrate(user);
+        const users = Object.values(db);
+        progress?.update("기존 유저 확인 중", 0, users.length);
+        for(const [index, user] of users.entries()){
+          await window.rinaCloud.hydrate(user);
+          progress?.update("기존 유저 확인 중", index + 1, users.length);
+        }
       }
+      progress?.update("저장 준비 중");
+      if(progress) await progress.paint();
       cleanupAutoSyncedSets();
       const applied = applyImportRecords(tagRecordsForAutoSync(records));
-      if(window.rinaCloud && !await window.rinaCloud.flush()) throw new Error("데이터를 저장하지 못했습니다.");
+      if(window.rinaCloud && !await window.rinaCloud.flush(progress?.update)) throw new Error("데이터를 저장하지 못했습니다.");
       ui.autoSyncLastSignature = signature;
+      if(progress) await progress.paint();
       renderAfterImport(applied.users);
 
       if(!silent){
+        await progress.close();
+        await showCustomAlert(`시트 동기화 완료\n- 총 쿠폰 셋: ${applied.setCount}개\n- 유저: ${applied.users.length}명`);
         setImportStatus(`\uC790\uB3D9 \uB3D9\uAE30\uD654 \uC644\uB8CC: ${applied.users.length}\uBA85 / ${applied.setCount}\uC138\uD2B8`, false);
       }
       return { applied };
     }catch(err){
       if(!silent){
+        await progress.close();
         setImportStatus("\uC790\uB3D9 \uB3D9\uAE30\uD654 \uC2E4\uD328: \uB9C1\uD06C/\uACF5\uAC1C \uC124\uC815 \uD655\uC778", true);
         await showCustomAlert("\uC790\uB3D9 \uB3D9\uAE30\uD654 \uC911 \uC624\uB958\uAC00 \uBC1C\uC0DD\uD588\uC2B5\uB2C8\uB2E4.\n" + (err && err.message ? err.message : err));
       }else{
@@ -1596,6 +1611,7 @@ body.custom-dialog-open{
       }
       return { error:err };
     }finally{
+      if(progress) await progress.close();
       ui.autoSyncBusy = false;
       setImportBusy(false);
     }
@@ -1845,20 +1861,27 @@ body.custom-dialog-open{
     return records;
   }
 
-  async function readFileAsWorkbook(file){
+  async function readFileAsWorkbook(file, progress){
     const ext = ((file.name.split(".").pop() || "").toLowerCase());
     if(ext === "csv" || ext === "tsv" || ext === "txt"){
-      const text = await file.text();
+      const text = await window.rinaCloud.readImportFile(file, progress);
+      progress.update("시트 데이터 읽는 중");
+      await progress.paint();
       const delimiter = ext === "tsv" ? "\t" : detectDelimiter(text);
       const aoa = parseDelimitedText(text, delimiter);
       return [{ name:file.name, aoa }];
     }
 
     const XLSX = await ensureSheetJSLibrary();
-    const buffer = await file.arrayBuffer();
+    const buffer = await window.rinaCloud.readImportFile(file, progress, true);
+    progress.update("엑셀 파일 분석 중");
+    await progress.paint();
     const workbook = XLSX.read(buffer, { type:"array", raw:true });
+    if(workbook.SheetNames.length > 1) await progress.close();
     const picked = await chooseTargetSheets(workbook.SheetNames || []);
     if(picked === null) return null;
+    progress.show("시트 데이터 읽는 중");
+    await progress.paint();
 
     return picked.map(sheetName=>{
       const ws = workbook.Sheets[sheetName];
@@ -1958,29 +1981,38 @@ body.custom-dialog-open{
     }
   }
 
-  async function importSheetFile(file){
-    const sheetTables = await readFileAsWorkbook(file);
+  async function importSheetFile(file, progress){
+    const sheetTables = await readFileAsWorkbook(file, progress);
     if(sheetTables === null) return null;
 
     let records = [];
-    sheetTables.forEach(table=>{
+    progress.update("시트 분석 중", 0, sheetTables.length);
+    for(const [index, table] of sheetTables.entries()){
+      await progress.paint();
       records = records.concat(extractRecordsFromSheet(table.aoa, table.name));
-    });
+      progress.update("시트 분석 중", index + 1, sheetTables.length);
+    }
 
     if(records.length === 0){
+      await progress.close();
       await showCustomAlert("\uC778\uC2DD\uB41C \uC720\uC800/\uCFE0\uD3F0 \uBE14\uB85D\uC774 \uC5C6\uC2B5\uB2C8\uB2E4.\nA\uC5F4 \uC720\uC800\uBA85 + B~F \uCCB4\uD06C 2\uD589 \uAD6C\uC870\uB97C \uD655\uC778\uD574\uC8FC\uC138\uC694.");
         setImportStatus("\uC5F0\uB3D9 \uC2E4\uD328: \uD30C\uC77C \uAD6C\uC870/\uB124\uD2B8\uC6CC\uD06C \uD655\uC778 \uD544\uC694", true);
       return null;
     }
 
-    if(window.rinaCloud){
-      for(const name of new Set(records.map(record => record.name))){
-        if(db[name]) await window.rinaCloud.hydrate(db[name]);
-      }
+    const existingUsers = [...new Set(records.map(record => record.name))].filter(name => db[name]);
+    progress.update("기존 유저 확인 중", 0, existingUsers.length);
+    for(const [index, name] of existingUsers.entries()){
+      await window.rinaCloud.hydrate(db[name]);
+      progress.update("기존 유저 확인 중", index + 1, existingUsers.length);
     }
+    progress.update("저장 준비 중");
+    await progress.paint();
     const applied = applyImportRecords(records);
-    if(window.rinaCloud && !await window.rinaCloud.flush()) throw new Error("데이터를 저장하지 못했습니다.");
+    if(!await window.rinaCloud.flush(progress.update)) throw new Error("데이터를 저장하지 못했습니다.");
+    await progress.paint();
     renderAfterImport(applied.users);
+    await progress.close();
 
     const summary = `\uC2DC\uD2B8 \uC5F0\uB3D9 \uC644\uB8CC\n- \uCD1D \uCFE0\uD3F0 \uC14B: ${applied.setCount}\uAC1C\n- \uC720\uC800: ${applied.users.length}\uBA85`;
     await showCustomAlert(summary);
@@ -2053,13 +2085,16 @@ body.custom-dialog-open{
       if(!file) return;
       setImportBusy(true);
       setImportStatus(`\uBD88\uB7EC\uC624\uB294 \uC911: ${file.name}`, false, true);
+      const progress = window.rinaCloud.beginProgress("데이터 불러오는 중…", "파일 읽는 중");
       try{
-        await importSheetFile(file);
+        await importSheetFile(file, progress);
       }catch(err){
+        await progress.close();
         console.error(err);
         await showCustomAlert("\uC2DC\uD2B8 \uC5F0\uB3D9 \uC911 \uC624\uB958\uAC00 \uBC1C\uC0DD\uD588\uC2B5\uB2C8\uB2E4.\n" + (err && err.message ? err.message : err));
         setImportStatus("\uC5F0\uB3D9 \uC2E4\uD328: \uD30C\uC77C \uAD6C\uC870/\uB124\uD2B8\uC6CC\uD06C \uD655\uC778 \uD544\uC694", true);
       }finally{
+        await progress.close();
         input.value = "";
         setImportBusy(false);
       }
@@ -9535,6 +9570,46 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   body .user-list-group-card .user-list-toggle-arrow,
   body .user-list-group-card .user-list-toggle-arrow::before { transition: none !important; }
 }
+
+#cloudProgress {
+  width: min(330px, calc(100% - 36px));
+  padding: 23px 24px 18px;
+  border: 1px solid #ffffffe0;
+  border-radius: 24px;
+  color: var(--rv-ink);
+  background: linear-gradient(145deg, #fffaf5f5, #e2f1e9f5);
+  box-shadow: inset 0 1px 2px #fff, 0 15px 42px #3b434b35;
+}
+#cloudProgress[open] { animation: cloud-progress-enter .24s var(--rv-settle) both; }
+#cloudProgress::backdrop {
+  background: #3a2c3740;
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+#cloudProgress[open]::backdrop { animation: cloud-progress-backdrop-in .2s ease both; }
+#cloudProgress[open].is-closing { animation: cloud-progress-exit .17s ease both; }
+#cloudProgress[open].is-closing::backdrop { animation: cloud-progress-backdrop-in .17s ease reverse both; }
+#cloudProgressTitle { margin: 0; font-size: 19px; letter-spacing: -.03em; }
+#cloudProgressStage { margin: 7px 0 13px; color: var(--rv-muted); font-size: 13px; }
+#cloudProgressBar { display: block; width: 100%; height: 8px; accent-color: #3e8577; }
+#cloudProgressCount {
+  min-height: 16px;
+  margin-top: 6px;
+  text-align: right;
+  color: #2d615a;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes cloud-progress-enter {
+  from { opacity: 0; transform: translateY(8px) scale(.975); }
+}
+@keyframes cloud-progress-exit {
+  to { opacity: 0; transform: translateY(5px) scale(.985); }
+}
+@keyframes cloud-progress-backdrop-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #cloudProgress[open], #cloudProgress[open]::backdrop { animation: none; }
+}
 </style>
 
 <script>
@@ -9577,6 +9652,12 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
     <button id="cloudLogout" class="cloud-side-action" type="button">로그아웃</button>
   </div>
 </dialog>
-<script type="module" src="./cloud.js?v=json-import-confirm"></script>
+<dialog id="cloudProgress" aria-labelledby="cloudProgressTitle" aria-describedby="cloudProgressStage">
+  <h2 id="cloudProgressTitle"></h2>
+  <p id="cloudProgressStage" role="status"></p>
+  <progress id="cloudProgressBar" aria-label="작업 진행률"></progress>
+  <div id="cloudProgressCount" aria-hidden="true"></div>
+</dialog>
+<script type="module" src="./cloud.js?v=task-progress-1"></script>
 </body>
 </html>

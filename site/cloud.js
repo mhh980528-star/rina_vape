@@ -51,6 +51,64 @@ sideMenu.addEventListener("click", (event) => {
     void dismissSideMenu();
   }
 });
+const progressDialog = document.getElementById("cloudProgress");
+const progressTitle = document.getElementById("cloudProgressTitle");
+const progressStage = document.getElementById("cloudProgressStage");
+const progressBar = document.getElementById("cloudProgressBar");
+const progressCount = document.getElementById("cloudProgressCount");
+
+progressDialog.addEventListener("cancel", (event) => event.preventDefault());
+
+function beginProgress(title, initialStage) {
+  function update(stage, done, total) {
+    progressStage.textContent = stage;
+    if (total > 0) {
+      progressBar.max = total;
+      progressBar.value = done;
+      progressCount.textContent = `${done.toLocaleString()} / ${total.toLocaleString()} · ${Math.round(done / total * 100)}%`;
+    } else {
+      progressBar.removeAttribute("value");
+      progressCount.textContent = "";
+    }
+  }
+
+  function show(stage) {
+    progressTitle.textContent = title;
+    update(stage);
+    if (!progressDialog.open) progressDialog.showModal();
+  }
+
+  async function close() {
+    if (!progressDialog.open) return;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      progressDialog.classList.add("is-closing");
+      await new Promise((resolve) => setTimeout(resolve, 170));
+      progressDialog.classList.remove("is-closing");
+    }
+    progressDialog.close();
+  }
+
+  show(initialStage);
+  return { update, show, close, paint: () => new Promise((resolve) => setTimeout(resolve, 24)) };
+}
+
+function readImportFile(file, progress, asBuffer = false) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.addEventListener("progress", ({ lengthComputable, loaded, total }) => {
+      if (lengthComputable && total > 0) {
+        progress.update("파일 읽는 중", Math.round(loaded / total * 100), 100);
+        progressCount.textContent = `${Math.round(loaded / total * 100)}%`;
+      }
+    });
+    reader.addEventListener("load", () => resolve(reader.result), { once: true });
+    reader.addEventListener("error", () => reject(reader.error), { once: true });
+    reader.addEventListener("abort", () => reject(new Error("파일 읽기가 중단되었습니다.")), { once: true });
+    if (asBuffer) reader.readAsArrayBuffer(file);
+    else reader.readAsText(file);
+  });
+}
+
 const loadedUsers = new Map();
 const byUser = new WeakMap();
 const pageSize = 250;
@@ -125,8 +183,11 @@ async function hydrate(user) {
   await entry.loading;
 }
 
+const saveObservers = new Set();
+
 async function writeChanges() {
   const existing = new Set();
+  const changes = [];
   for (const [name, user] of Object.entries(db)) {
     let entry = byUser.get(user);
     if (!entry) {
@@ -142,6 +203,17 @@ async function writeChanges() {
     if (body !== null && body !== entry.body) {
       Object.assign(change, JSON.parse(body), { first_coupon_on: firstCouponDate(user) });
     }
+    changes.push({ entry, name, change, body });
+  }
+
+  const removals = [...loadedUsers].filter(([id]) => !existing.has(id));
+  const total = changes.length + removals.length;
+  let done = 0;
+  const report = () => {
+    for (const observer of saveObservers) observer("Supabase에 저장 중", done, total);
+  };
+  report();
+  for (const { entry, name, change, body } of changes) {
     let row;
     if (entry.revision === null) {
       row = requireData(await client.from("rina_customers").insert({ id: entry.id, ...change }).select("revision").single());
@@ -153,20 +225,23 @@ async function writeChanges() {
     entry.name = name;
     entry.revision = row.revision;
     entry.body = body;
+    done++;
+    report();
   }
 
-  for (const [id, entry] of loadedUsers) {
-    if (existing.has(id)) continue;
+  for (const [id, entry] of removals) {
     if (entry.revision !== null) {
       const result = requireData(await client.from("rina_customers").delete()
         .eq("id", id).eq("revision", entry.revision).select("id").maybeSingle());
       if (!result) throw new Error("다른 기기에서 수정된 유저는 삭제할 수 없습니다.");
     }
     loadedUsers.delete(id);
+    done++;
+    report();
   }
 }
 
-function flush() {
+function flushPending() {
   clearTimeout(timer);
   if (flushing) return flushing;
   if (!queued) return Promise.resolve(true);
@@ -190,6 +265,15 @@ function flush() {
   return flushing;
 }
 
+async function flush(observer) {
+  if (observer) saveObservers.add(observer);
+  try {
+    return await flushPending();
+  } finally {
+    if (observer) saveObservers.delete(observer);
+  }
+}
+
 function scheduleSave() {
   if (!owner) return;
   queued = true;
@@ -199,6 +283,8 @@ function scheduleSave() {
 }
 
 window.rinaCloud = {
+  beginProgress,
+  readImportFile,
   needsDetails,
   hydrate,
   dateFor: (user) => needsDetails(user) ? byUser.get(user).firstDate : firstCouponDate(user),
@@ -297,17 +383,21 @@ async function start() {
     const submit = form.querySelector("button");
     clearAuthWarning();
     submit.disabled = true;
+    const progress = beginProgress("로그인 중…", "계정 확인 중");
     try {
+      await progress.paint();
       const fields = new FormData(form);
       requireData(await client.auth.signInWithPassword({
         email: String(fields.get("email")).trim(),
         password: String(fields.get("password")),
       }));
       form.reset();
+      progress.update("유저 목록 불러오는 중");
       await openWorkspace();
     } catch (error) {
       gateMessage.textContent = error.message || "로그인하지 못했습니다.";
     } finally {
+      await progress.close();
       submit.disabled = false;
     }
   });
@@ -447,8 +537,12 @@ backupPicker.addEventListener("change", async () => {
   const file = backupPicker.files[0];
   backupPicker.value = "";
   if (!file || !owner) return;
+  const progress = beginProgress("데이터 불러오는 중…", "JSON 파일 읽는 중");
   try {
-    const backup = JSON.parse(await file.text());
+    const text = await readImportFile(file, progress);
+    progress.update("JSON 데이터 분석 중");
+    await progress.paint();
+    const backup = JSON.parse(text);
     if (!backup || typeof backup !== "object" || Array.isArray(backup)) throw new Error("백업 파일 형식을 확인하세요.");
     const entries = Object.entries(backup);
     for (const [name, user] of entries) {
@@ -464,13 +558,23 @@ backupPicker.addEventListener("change", async () => {
       showStatus("추가할 유저가 없습니다. 기존 유저는 건너뛰었습니다.");
       return;
     }
+    await progress.close();
     if (!await showCustomConfirm(`새 유저 ${newEntries.length}명을 현재 Supabase 계정으로 가져올까요?\n기존 이름 ${skipped}개는 건너뜁니다.`)) return;
+    progress.show("저장 준비 중");
+    await progress.paint();
     for (const [name, user] of newEntries) {
       if (!Object.hasOwn(db, name)) db[name] = user;
     }
     scheduleSave();
-    if (await flush()) showStatus(`백업 가져오기 완료. 기존 이름 ${skipped}개를 건너뛰었습니다.`);
+    if (!await flush(progress.update)) throw new Error("백업 데이터를 저장하지 못했습니다.");
+    const summary = `백업 가져오기 완료. 기존 이름 ${skipped}개를 건너뛰었습니다.`;
+    await progress.close();
+    showStatus(summary);
+    await showCustomAlert(`JSON 백업 가져오기 완료\n- 유저: ${newEntries.length}명\n- 건너뛴 이름: ${skipped}개`);
   } catch (error) {
-    showStatus(error.message || "백업 파일을 읽지 못했습니다.");
+    await progress.close();
+    showStatus(error.message || "백업 파일을 읽지 못했습니다.", queued);
+  } finally {
+    await progress.close();
   }
 });
