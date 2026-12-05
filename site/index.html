@@ -9522,7 +9522,33 @@ body #cloudSideMenu[open] {
 body .cloud-menu-icon:active,
 #cloudSideMenu .cloud-side-action:enabled:active { transform: scale(.98); }
 #cloudSideMenu .cloud-side-action:disabled { opacity: .6; cursor: wait; }
-.cloud-side-footer { margin-top: auto; padding-top: 12px; }
+#cloudSideMenu .cloud-side-footer {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  margin-top: auto;
+  padding: 12px;
+  border: 1px solid #ffffffbd;
+  border-radius: 23px;
+  background: linear-gradient(145deg, #ffffffb0, #eef5f350);
+  box-shadow: inset 0 1px 2px #fff9, 0 5px 16px #444b5a12;
+}
+.cloud-side-account { padding: 3px 4px 7px; }
+.cloud-side-account h3 {
+  margin: 0 0 5px;
+  color: #526763;
+  font-size: 12px;
+  font-weight: 650;
+}
+#cloudSignedInEmail {
+  margin: 0;
+  color: var(--rv-ink);
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+#cloudSideMenu #cloudAccountManage { text-align: center; }
 #cloudSideMenu #cloudLogout {
   text-align: center;
   color: #fff;
@@ -9700,7 +9726,6 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   body .user-list-group-card .user-list-toggle-arrow::before { transition: none !important; }
 }
 
-.cloud-side-footer { display: grid; gap: 10px; }
 #cloudSideMenu #cloudAccountManage[hidden] { display: none; }
 .cloud-account-dialog {
   box-sizing: border-box;
@@ -9866,10 +9891,14 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
     <h3 id="cloudDataTitle">데이터 관리</h3>
     <button id="cloudDataReset" class="cloud-side-action" type="button">데이터 초기화</button>
   </section>
-  <div class="cloud-side-footer">
+  <section class="cloud-side-footer" aria-labelledby="cloudSignedInTitle">
+    <div class="cloud-side-account">
+      <h3 id="cloudSignedInTitle">로그인 계정</h3>
+      <p id="cloudSignedInEmail"></p>
+    </div>
     <button id="cloudAccountManage" class="cloud-side-action" type="button" hidden>계정 관리</button>
     <button id="cloudLogout" class="cloud-side-action" type="button">로그아웃</button>
-  </div>
+  </section>
 </dialog>
 <dialog id="cloudExportFormat" class="cloud-account-dialog" aria-labelledby="cloudExportFormatTitle">
   <h2 id="cloudExportFormatTitle">파일로 내보내기</h2>
@@ -9922,6 +9951,6 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
     <button class="cloud-account-chip is-danger" value="stop">확인</button>
   </form>
 </dialog>
-<script type="module" src="./cloud.js?v=shared-customers"></script>
+<script type="module" src="./cloud.js?v=sidebar-account"></script>
 </body>
 </html>

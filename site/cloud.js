@@ -7,6 +7,7 @@ const signupButton = document.getElementById("cloudShowSignup");
 const loginButton = document.getElementById("cloudShowLogin");
 const gateMessage = document.getElementById("cloudGateMessage");
 const status = document.getElementById("cloudStatus");
+const signedInEmail = document.getElementById("cloudSignedInEmail");
 const retry = document.getElementById("cloudRetry");
 const syncIsland = document.getElementById("cloudSyncIsland");
 const syncPill = document.getElementById("cloudSyncPill");
@@ -612,6 +613,7 @@ async function start() {
     const { user } = requireData(await client.auth.getUser());
     owner = user.id;
     db = await roster();
+    signedInEmail.textContent = user.email || user.phone || user.id;
     document.body.classList.remove("cloud-locked");
     gate.hidden = true;
     setSyncState("connected", "동기화 연결됨");
@@ -806,6 +808,7 @@ async function start() {
   client.auth.onAuthStateChange((event) => {
     if (event === "SIGNED_OUT" && owner) {
       owner = null;
+      signedInEmail.textContent = "";
       document.body.classList.add("cloud-locked");
       document.getElementById("userContainer").replaceChildren();
       document.getElementById("userListGroups").replaceChildren();
