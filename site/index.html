@@ -1142,7 +1142,6 @@ body.custom-dialog-open{
     btn:null,
     input:null,
     meta:null,
-    visibilityObserver:null,
     autoSyncTimer:null,
     autoSyncBusy:false,
     autoSyncLastSignature:""
@@ -1180,21 +1179,7 @@ body.custom-dialog-open{
     ui.btn.disabled = !!isBusy;
   }
 
-  function refreshSheetImportVisibility(){
-    if(!ui.area) return;
-    const addArea = document.getElementById("mainAddUserArea");
-    if(!addArea){
-      ui.area.style.display = "none";
-      return;
-    }
 
-    const cs = window.getComputedStyle(addArea);
-    const mainModeVisible = cs.display !== "none" && cs.visibility !== "hidden";
-    ui.area.style.display = mainModeVisible ? "" : "none";
-    if(mainModeVisible){
-      syncSheetImportDock();
-    }
-  }
 
   function normalizeCellText(value){
     if(value === null || value === undefined) return "";
@@ -1967,32 +1952,10 @@ body.custom-dialog-open{
     return applied;
   }
 
-  function getLayoutGapPx(target){
-    if(!target) return 0;
-    const cs = window.getComputedStyle(target);
-    const rowGap = cs.rowGap && cs.rowGap !== "normal" ? cs.rowGap : cs.gap;
-    const px = parseFloat(rowGap);
-    return Number.isFinite(px) ? px : 0;
-  }
-
-  function syncSheetImportDock(){
-    if(!ui.area) return;
-    const searchSection = document.querySelector(".search-section");
-    const addArea = document.getElementById("mainAddUserArea");
-    if(!searchSection || !addArea || ui.area.parentElement !== searchSection){
-      ui.area.style.setProperty("margin-top", "-1px", "important");
-      return;
-    }
-
-    const gapPx = getLayoutGapPx(searchSection);
-    const overlapPx = gapPx + 1;
-    ui.area.style.setProperty("margin-top", `${-overlapPx}px`, "important");
-  }
-
   function attachImportUI(){
     if(document.getElementById("sheetImportArea")) return;
-    const searchSection = document.querySelector(".search-section");
-    if(!searchSection) return;
+    const importSlot = document.getElementById("cloudSheetImportSlot");
+    if(!importSlot) return;
 
     const area = document.createElement("div");
     area.id = "sheetImportArea";
@@ -2001,7 +1964,7 @@ body.custom-dialog-open{
     const button = document.createElement("button");
     button.type = "button";
     button.id = "sheetImportBtn";
-    button.className = "search-btn sheet-import-main-btn";
+    button.className = "cloud-side-action";
     button.textContent = "\uAE30\uC874 \uB370\uC774\uD130 \uBD88\uB7EC\uC624\uAE30";
 
     const input = document.createElement("input");
@@ -2020,12 +1983,7 @@ body.custom-dialog-open{
     area.appendChild(input);
     area.appendChild(meta);
 
-    const addArea = document.getElementById("mainAddUserArea");
-    if(addArea && addArea.parentElement === searchSection){
-      addArea.insertAdjacentElement("afterend", area);
-    }else{
-      searchSection.appendChild(area);
-    }
+    importSlot.appendChild(area);
 
     ui.area = area;
     ui.btn = button;
@@ -2033,6 +1991,7 @@ body.custom-dialog-open{
     ui.meta = meta;
 
     button.addEventListener("click", async ()=>{
+      document.getElementById("cloudSideMenu").close();
       const compatibleExtensions = SHEET_IMPORT_ACCEPT
         .split(",")
         .map(ext=>ext.trim())
@@ -2040,7 +1999,7 @@ body.custom-dialog-open{
         .join(", ");
       const shouldImport = await showCustomConfirm("\uB370\uC774\uD130\uB97C \uBD88\uB7EC\uC624\uC2DC\uACA0\uC2B5\uB2C8\uAE4C?\n[" + compatibleExtensions + " \uB4F1\uC73C\uB85C \uBD88\uB7EC\uC62C \uC218 \uC788\uC2B5\uB2C8\uB2E4.]", { dismissible:true });
       if(shouldImport === null){
-        button.focus({ preventScroll:true });
+        document.getElementById("cloudMenuToggle").focus({ preventScroll:true });
         return;
       }
       if(shouldImport){
@@ -2070,17 +2029,6 @@ body.custom-dialog-open{
       }
     });
 
-    if(addArea && window.MutationObserver){
-      ui.visibilityObserver = new MutationObserver(()=>{
-        refreshSheetImportVisibility();
-        syncSheetImportDock();
-      });
-      ui.visibilityObserver.observe(addArea, { attributes:true, attributeFilter:["style","class"] });
-    }
-
-    window.addEventListener("resize", syncSheetImportDock, { passive:true });
-    refreshSheetImportVisibility();
-    syncSheetImportDock();
     startAutoSyncOnBoot();
   }
 
@@ -4431,6 +4379,9 @@ body.coupon-view-active #mainHeaderBanner:hover{
 
 <div class="wrap" id="wrap">
   <div class="app-header" id="mainHeaderBanner">
+    <button id="cloudMenuToggle" type="button" aria-label="사이드 메뉴 열기" aria-haspopup="dialog" aria-controls="cloudSideMenu" aria-expanded="false">
+      <span aria-hidden="true"></span>
+    </button>
     <div class="app-title">Rina Vape</div>
     <div class="app-sub">당신에게 더 나은 '선택'을 제공합니다.</div>
   </div>
@@ -4452,9 +4403,6 @@ body.coupon-view-active #mainHeaderBanner:hover{
   <div id="cloudControls">
     <span id="cloudStatus" role="status"></span>
     <button id="cloudRetry" type="button" hidden>다시 저장</button>
-    <button id="cloudImport" type="button">JSON 백업 가져오기</button>
-    <input id="cloudImportFile" type="file" accept=".json,application/json" hidden>
-    <button id="cloudLogout" type="button">로그아웃</button>
   </div>
 
   
@@ -9195,6 +9143,108 @@ body .custom-dialog-close:active { transform: scale(.95); }
     white-space: nowrap;
   }
 }
+
+/* Main-screen account drawer */
+body #cloudMenuToggle {
+  position: absolute;
+  z-index: 1;
+  inset: 13px 13px auto auto;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #304e50;
+  border: 1px solid #ffffffd9;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #ffffffe0, #e1f6ed91);
+  box-shadow: inset 0 1px 1px #fff, 0 4px 10px #37475128;
+  cursor: pointer;
+}
+#cloudMenuToggle span {
+  width: 16px;
+  height: 11px;
+  background: repeating-linear-gradient(to bottom, currentColor 0 3px, transparent 3px 4px);
+  border-radius: 1px;
+}
+body:is(.cloud-locked, .coupon-view-active, :has(#userListScreen.active)) #cloudMenuToggle {
+  display: none;
+}
+body #cloudSideMenu {
+  position: fixed;
+  inset: 0 0 0 auto;
+  box-sizing: border-box;
+  margin: 0;
+  padding: max(20px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom)) 18px;
+  width: min(320px, calc(100vw - 24px));
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  overflow-y: auto;
+  border: 1px solid #ffffffd9;
+  border-radius: 28px 0 0 28px;
+  color: var(--rv-ink);
+  background: linear-gradient(152deg, #fff9f3f5, #eef8f4ef 55%, #f3edf9f2);
+  box-shadow: inset 1px 0 2px #fff, -14px 0 40px #3a2e4a32;
+}
+body #cloudSideMenu[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: cloud-side-enter .26s var(--rv-settle) both;
+}
+#cloudSideMenu::backdrop {
+  background: #30232a47;
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+@keyframes cloud-side-enter {
+  from { transform: translateX(24px); opacity: 0; }
+}
+.cloud-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cloud-side-head h2 { margin: 0; font-size: 21px; }
+#cloudMenuClose,
+#cloudSideMenu .cloud-side-action {
+  border: 1px solid #ffffffdc;
+  background: linear-gradient(148deg, #ffffffe8, #edf8f4b8);
+  color: #214d48;
+  box-shadow: inset 0 1px 1px #fff, 0 4px 10px #355b511c;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#cloudMenuClose { padding: 7px 13px; border-radius: 999px; }
+.cloud-side-imports { display: grid; gap: 10px; }
+#cloudSideMenu #sheetImportArea {
+  display: grid;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+#cloudSideMenu .cloud-side-action {
+  min-height: 46px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 15px;
+  text-align: left;
+}
+#cloudSideMenu .cloud-side-action:hover { filter: brightness(1.025); }
+#cloudSideMenu .cloud-side-action:disabled { opacity: .6; cursor: wait; }
+.cloud-side-footer { margin-top: auto; padding-top: 12px; }
+#cloudSideMenu #cloudLogout {
+  text-align: center;
+  color: #fff;
+  background: linear-gradient(150deg, #b06267, #8b414b);
+  box-shadow: inset 0 1px 1px #fff6, 0 4px 12px #863d4730;
+}
+@media (prefers-reduced-motion: reduce) {
+  body #cloudSideMenu[open] { animation: none; }
+}
 </style>
 
 <script>
@@ -9219,6 +9269,20 @@ body .custom-dialog-close:active { transform: scale(.95); }
   narrowSearch.addEventListener("change", updateSearchHints);
 }
 </script>
+<dialog id="cloudSideMenu" aria-labelledby="cloudSideMenuTitle">
+  <div class="cloud-side-head">
+    <h2 id="cloudSideMenuTitle">메뉴</h2>
+    <button id="cloudMenuClose" type="button" autofocus>닫기</button>
+  </div>
+  <div class="cloud-side-imports">
+    <div id="cloudSheetImportSlot"></div>
+    <button id="cloudImport" class="cloud-side-action" type="button">JSON 백업 가져오기</button>
+    <input id="cloudImportFile" type="file" accept=".json,application/json" hidden>
+  </div>
+  <div class="cloud-side-footer">
+    <button id="cloudLogout" class="cloud-side-action" type="button">로그아웃</button>
+  </div>
+</dialog>
 <script type="module" src="./cloud.js"></script>
 </body>
 </html>

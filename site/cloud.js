@@ -5,6 +5,23 @@ const form = document.getElementById("cloudLogin");
 const gateMessage = document.getElementById("cloudGateMessage");
 const status = document.getElementById("cloudStatus");
 const retry = document.getElementById("cloudRetry");
+const sideMenu = document.getElementById("cloudSideMenu");
+const menuToggle = document.getElementById("cloudMenuToggle");
+
+menuToggle.addEventListener("click", (event) => {
+  event.stopPropagation();
+  sideMenu.showModal();
+  menuToggle.setAttribute("aria-expanded", "true");
+});
+document.getElementById("cloudMenuClose").addEventListener("click", () => sideMenu.close());
+sideMenu.addEventListener("close", () => menuToggle.setAttribute("aria-expanded", "false"));
+sideMenu.addEventListener("click", (event) => {
+  if (event.target !== sideMenu) return;
+  const { left, right, top, bottom } = sideMenu.getBoundingClientRect();
+  if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+    sideMenu.close();
+  }
+});
 const loadedUsers = new Map();
 const byUser = new WeakMap();
 const pageSize = 250;
@@ -206,6 +223,7 @@ async function start() {
   });
 
   document.getElementById("cloudLogout").addEventListener("click", async () => {
+    sideMenu.close();
     if (!await flush()) return;
     const { error } = await client.auth.signOut();
     if (error) showStatus(error.message);
@@ -241,7 +259,10 @@ if ("serviceWorker" in navigator) {
 }
 
 const backupPicker = document.getElementById("cloudImportFile");
-document.getElementById("cloudImport").addEventListener("click", () => backupPicker.click());
+document.getElementById("cloudImport").addEventListener("click", () => {
+  sideMenu.close();
+  backupPicker.click();
+});
 backupPicker.addEventListener("change", async () => {
   const file = backupPicker.files[0];
   backupPicker.value = "";
