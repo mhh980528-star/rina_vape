@@ -936,7 +936,7 @@ body.rv-hamburger-visible .rv-context-hamburger{
         <button class="rv-hamburger-item" id="rvMenuMain" type="button">메인 화면</button>
         <button class="rv-hamburger-item" id="rvMenuSecondary" type="button">유저 리스트</button>
         <button class="rv-hamburger-item rv-mobile-back" id="rvMenuBack" type="button">뒤로가기</button>
-        <button class="rv-hamburger-item" id="rvMenuEdit" type="button" aria-pressed="false" disabled>유저 편집</button>
+        <button class="rv-hamburger-item" id="rvMenuEdit" type="button" aria-pressed="false" hidden disabled>유저 편집</button>
       </div>
       <button class="rv-hamburger-btn" id="rvMenuToggle" type="button" aria-label="메뉴 열기/닫기" aria-expanded="false" aria-controls="rvHamburgerPanel">
         <span class="line"></span>
@@ -5910,6 +5910,7 @@ function refreshUserListEditButton(){
   for(const id of ["userListEditBtn", "rvMenuEdit"]){
     const editBtn = document.getElementById(id);
     if(!editBtn) continue;
+    editBtn.hidden = !hasUsers;
     editBtn.disabled = !hasUsers;
     editBtn.textContent = userListEditMode ? "편집 종료" : "유저 편집";
     editBtn.classList.toggle("active", userListEditMode);
@@ -6748,7 +6749,7 @@ document.getElementById("mainUserListBtn").onclick=()=>{ openUserListScreen(); }
     </div>
     <div class="user-list-header">
       <div class="user-list-title">유저 리스트</div>
-      <button id="userListEditBtn" class="user-list-back user-list-edit-btn" type="button" disabled>유저 편집</button>
+      <button id="userListEditBtn" class="user-list-back user-list-edit-btn" type="button" hidden disabled>유저 편집</button>
     </div>
     <div class="initial-filter-fade-wrap">
     <div class="initial-filter-wrap" id="initialFilterWrap">
@@ -9759,11 +9760,7 @@ body .rv-scroll-jumps {
 }
 
 #rvMenuEdit { display: none; }
-body :is(#userListEditBtn, #rvMenuEdit):disabled {
-  opacity: .48;
-  cursor: default;
-  pointer-events: none;
-}
+body :is(#userListEditBtn, #rvMenuEdit)[hidden] { display: none !important; }
 #userListScreen::before,
 #userListScreen::after {
   position: fixed;
