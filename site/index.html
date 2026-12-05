@@ -61,12 +61,12 @@
   @media (hover:hover) and (pointer:fine) {
     #cloudGate :is(.cloud-auth-primary,.cloud-auth-switch):enabled:hover {
       transform:translateY(-1px) scale(1.035) !important;
-      box-shadow:0 6px 14px #803f4733 !important;
+      box-shadow:var(--auth-hover-shadow, 0 6px 14px #803f4733) !important;
     }
   }
   #cloudGate :is(.cloud-auth-primary,.cloud-auth-switch):enabled:active {
     transform:scale(.96) !important;
-    box-shadow:0 2px 6px #803f4726 !important;
+    box-shadow:var(--auth-press-shadow, 0 2px 6px #803f4726) !important;
   }
   @media (prefers-reduced-motion:reduce) {
     #cloudGate :is(.cloud-auth-primary,.cloud-auth-switch) { transition:none !important; }
@@ -80,7 +80,21 @@
   #cloudGate input:focus { background:#fff; }
   #cloudGate input[aria-invalid="true"] { background:#fff1ef; }
   .cloud-auth-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
-  #cloudGate .cloud-auth-primary { padding:10px 20px; color:#fff; background:#23665b; }
+  #cloudGate .cloud-auth-primary {
+    --auth-hover-shadow: inset 0 1px 1px #ffffff61, 0 6px 14px #1c4f4540;
+    --auth-press-shadow: inset 0 1px 2px #153d455e, 0 2px 6px #1c4f4526;
+    min-height: 43px;
+    padding: 10px 20px;
+    border: 1px solid #ffffff85 !important;
+    border-radius: 14px !important;
+    background: linear-gradient(155deg, #2b6b5e, #245649 58%, #234d51) !important;
+    color: #fff !important;
+    box-shadow: inset 0 1px 1px #ffffff5c, 0 4px 11px #1c4f4530 !important;
+  }
+  #cloudGate .cloud-auth-primary:focus-visible {
+    outline: 2px solid #588e81;
+    outline-offset: 2px;
+  }
   #cloudGate .cloud-auth-switch { padding:10px 15px; color:#214d48; background:#eff9f5;
     border:1px solid #fff; border-radius:999px; cursor:pointer; }
   #cloudControls { display:flex; gap:6px 10px; flex-wrap:wrap; align-items:center; justify-content:center;
