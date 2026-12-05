@@ -1031,7 +1031,7 @@ document.getElementById("cloudDataReset").addEventListener("click", async () => 
   sideMenu.close();
   const confirmed = await showCustomConfirm(
     "모든 계정에서 사용하는 공유 유저와 쿠폰 데이터를 전부 삭제하시겠습니까? 삭제 후에는 복구할 수 없습니다.",
-    { dismissible: true, danger: true },
+    { dismissible: true },
   );
   if (!confirmed || resetting || owner !== resetOwner) return;
   resetting = true;
