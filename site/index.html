@@ -1206,6 +1206,7 @@ body.custom-dialog-open{
       ui.input.value = isPrompt ? String(opts.defaultValue || "") : "";
       ui.cancelBtn.style.display = isAlert ? "none" : "inline-flex";
       ui.okBtn.textContent = opts.okText || "확인";
+      ui.okBtn.classList.toggle("is-danger", opts.danger === true);
       ui.cancelBtn.textContent = opts.cancelText || "취소";
 
       ui.overlay.classList.remove("closing");
@@ -5948,7 +5949,7 @@ async function renameUserFromList(oldName){
 async function deleteUserFromList(name){
   const activeRow = document.activeElement ? document.activeElement.closest(".user-list-name-row") : null;
   const targetName = name || getUserNameFromRow(activeRow);
-  if(!await showCustomConfirm("'" + targetName + "' 유저를 삭제할까요?\n쿠폰 데이터도 함께 삭제됩니다.")) return;
+  if(!await showCustomConfirm("'" + targetName + "' 유저를 삭제할까요?\n쿠폰 데이터도 함께 삭제됩니다.", { danger: true })) return;
 
   delete db[targetName];
   save();
@@ -8792,8 +8793,7 @@ body .user-list-search-box input::placeholder {
   color: var(--rv-muted) !important;
 }
 body .user-header-right .search-btn:not(.coupon-add-btn),
-body .new-set-btn,
-body .custom-dialog-box .custom-dialog-btn.ok {
+body .new-set-btn {
   color: #fff !important;
   background: var(--rv-rose) !important;
   border: 1px solid #ffffff70 !important;
@@ -8834,8 +8834,7 @@ body #mainUserListBtn,
 body #mainCouponListBtn,
 body #userListCouponBtn,
 body #userListEditBtn,
-body .rv-hamburger-btn,
-body .custom-dialog-box .custom-dialog-btn.cancel {
+body .rv-hamburger-btn {
   background: var(--rv-glass) !important;
   border: 1px solid var(--rv-edge) !important;
   color: var(--rv-ink) !important;
@@ -8860,10 +8859,6 @@ body .custom-dialog-overlay {
   background: #30232a42;
   -webkit-backdrop-filter: blur(8px) saturate(1.12);
   backdrop-filter: blur(8px) saturate(1.12);
-}
-body .custom-dialog-box {
-  background: linear-gradient(148deg, #fffffff5, #fbf2f0e8) !important;
-  border-radius: 26px !important;
 }
 body .footer-static {
   color: var(--rv-muted) !important;
@@ -9871,6 +9866,7 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
 }
 #cloudAccountsStatus { margin: 10px 0; font-size: 13px; }
 #cloudAccountConfirmText { overflow-wrap: anywhere; }
+:is(#cloudAccountConfirm, #cloudImportStopDialog) h2 { font-size: 18px; font-weight: 750; }
 .cloud-account-confirm-actions { justify-content: flex-end; }
 @media (prefers-reduced-motion: reduce) {
   .cloud-account-dialog[open], .cloud-account-dialog[open]::backdrop { animation: none; }
@@ -9887,6 +9883,72 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   background: linear-gradient(145deg, #fffaf5f5, #e2f1e9f5);
   box-shadow: inset 0 1px 2px #fff, 0 15px 42px #3b434b35;
 }
+/* Consistent alert, confirmation, and progress surfaces. */
+body :is(.custom-dialog-box, .cloud-account-dialog, #cloudProgress) {
+  border: 1px solid #ffffffe0 !important;
+  border-radius: 26px !important;
+  background: linear-gradient(150deg, #fffdf9fa, #e7f2eef7 72%, #eeedf5f7) !important;
+  box-shadow: inset 0 1px 2px #fff, 0 17px 46px #253e3933 !important;
+  color: var(--rv-ink);
+}
+body .custom-dialog-box {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+}
+body .custom-dialog-head {
+  padding: 20px 20px 0;
+  font-size: 18px;
+  font-weight: 750;
+  color: var(--rv-ink);
+  background: transparent;
+  border: 0;
+}
+body .custom-dialog-body { padding: 10px 20px 0; }
+body .custom-dialog-actions { padding: 17px 20px 20px; }
+body .custom-dialog-message,
+:is(#cloudAccountConfirmText, #cloudImportStopMessage) {
+  color: #405450;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+body :is(.custom-dialog-btn, .cloud-account-confirm-actions button) {
+  min-width: 74px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(150deg, #fffffff5, #e9f4eff0);
+  color: #294c45;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: inset 0 1px 1px #fff9, 0 2px 7px #264b4217;
+  transition: transform .2s var(--rv-settle), filter .18s ease;
+}
+body :is(.custom-dialog-btn.ok, .cloud-account-confirm-actions button[value="confirm"], .cloud-account-confirm-actions button[value="export"]) {
+  color: #fff;
+  border-color: #ffffff8c;
+  background: linear-gradient(150deg, #2e6f61, #22504c);
+  box-shadow: inset 0 1px 1px #ffffff5c, 0 3px 9px #214e4533;
+}
+body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
+  color: #fff;
+  border-color: #ffffff8c;
+  background: linear-gradient(150deg, #a65863, #843c49);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  body :is(.custom-dialog-btn, .cloud-account-confirm-actions button):enabled:hover {
+    transform: scale(1.035);
+    filter: brightness(1.06);
+  }
+  body :is(.custom-dialog-btn, .cloud-account-confirm-actions button):enabled:active {
+    transform: scale(.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body :is(.custom-dialog-btn, .cloud-account-confirm-actions button) { transition: none; }
+}
+
 #cloudProgress[open] { animation: cloud-progress-enter .24s var(--rv-settle) both; }
 #cloudProgress::backdrop {
   background: #3a2c3740;
@@ -10030,6 +10092,6 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
     <button class="cloud-account-chip is-danger" value="stop">확인</button>
   </form>
 </dialog>
-<script type="module" src="./cloud.js?v=admin-badge"></script>
+<script type="module" src="./cloud.js?v=dialog-glass"></script>
 </body>
 </html>
