@@ -1167,7 +1167,12 @@ body.custom-dialog-open{
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
     closeBtn.className = "custom-dialog-close";
-    closeBtn.textContent = "닫기";
+    closeBtn.classList.add("rv-text-close");
+    closeBtn.setAttribute("aria-label", "닫기");
+    const closeSizingText = document.createElement("span");
+    closeSizingText.textContent = "닫기";
+    closeSizingText.setAttribute("aria-hidden", "true");
+    closeBtn.append(closeSizingText);
     closeBtn.hidden = true;
     head.append(title, closeBtn);
 
@@ -9417,6 +9422,24 @@ body .custom-dialog-close {
   cursor: pointer;
   transition: transform .2s var(--rv-settle), background-color .18s ease;
 }
+.rv-text-close {
+  position: relative;
+  color: #304e50;
+}
+.rv-text-close > span { visibility: hidden; }
+.rv-text-close::before,
+.rv-text-close::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 15px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: #304e50;
+  transform: translate(-50%, -50%) rotate(45deg);
+  pointer-events: none;
+}
+.rv-text-close::after { transform: translate(-50%, -50%) rotate(-45deg); }
 body .custom-dialog-close:hover { background-color: #ffffffc4; }
 body .custom-dialog-close:active { transform: scale(.95); }
 
@@ -9894,6 +9917,7 @@ body .rv-scroll-jumps {
   translate: -50% 0;
   width: 42px;
   height: 42px;
+  padding: 0;
   display: grid;
   place-items: center;
   border: 1px solid #ffffffdb;
@@ -9919,8 +9943,9 @@ body .rv-scroll-jumps {
 }
 .rv-scroll-jumps button span {
   position: relative;
-  width: 17px;
-  height: 17px;
+  display: block;
+  width: 16px;
+  height: 14px;
 }
 .rv-scroll-jumps button span::before,
 .rv-scroll-jumps button span::after {
@@ -9928,21 +9953,16 @@ body .rv-scroll-jumps {
   content: "";
 }
 .rv-scroll-jumps button span::before {
-  inset: 1px 1px auto;
+  inset: 1px 0 auto;
   height: 2px;
   border-radius: 2px;
   background: currentColor;
   opacity: .55;
 }
 .rv-scroll-jumps button span::after {
-  top: 6px;
-  left: 4px;
-  width: 9px;
-  height: 9px;
-  border-top: 2px solid currentColor;
-  border-left: 2px solid currentColor;
-  border-radius: 1px;
-  transform: rotate(45deg);
+  inset: 4px 0 1px;
+  background: currentColor;
+  clip-path: polygon(0 79%, 50% 0, 100% 79%, 88% 100%, 50% 38%, 12% 100%);
 }
 #rvScrollBottom span { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) {
@@ -10368,7 +10388,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
 <dialog id="cloudAccounts" class="cloud-account-dialog" aria-labelledby="cloudAccountsTitle">
   <header>
     <h2 id="cloudAccountsTitle">계정 관리</h2>
-    <button id="cloudAccountsClose" class="cloud-account-chip" type="button" autofocus>닫기</button>
+    <button id="cloudAccountsClose" class="cloud-account-chip rv-text-close" type="button" aria-label="닫기" autofocus><span aria-hidden="true">닫기</span></button>
   </header>
   <div class="cloud-account-setting">
     <span id="cloudSignupLabel">회원가입 활성화</span>
@@ -10530,19 +10550,23 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       );
       await exit.finished.catch(() => {});
     }
-    history.go(-(index + 1));
-    // A standalone launch may have no earlier browser entry to return to.
+    window.close();
+    // Regular tabs may reject scripted closing. Keep the current view available.
     setTimeout(() => {
-      if (!exiting) return;
+      if (window.closed) return;
       exit?.cancel();
       exiting = false;
-      if (index === 0) pushRoute({ screen: "main" }, 1);
+      if (index === 0) pushRoute(readRoute(), 1);
       else {
-        active = { screen: "main", index };
+        active = { ...readRoute(), index };
         history.replaceState({ ...history.state, rinaMobile: active }, "");
       }
-      restoreRoute(active);
-    }, 650);
+      hint.textContent = "브라우저에서 이 탭을 닫아 주세요.";
+      hint.classList.add("is-visible");
+      setTimeout(() => {
+        if (hintTimer === undefined) closeHint();
+      }, hintDuration);
+    }, 300);
   }
 
   document.addEventListener("click", () => {
@@ -10574,7 +10598,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       active = next;
       if (next.index === 0) pushRoute(next, 1);
       restoreRoute(next);
-      hint.textContent = "한 번 더 뒤로 가면 페이지를 나갑니다.";
+      hint.textContent = "한 번 더 뒤로 가면 탭 닫기를 시도합니다.";
       hint.classList.add("is-visible");
       hintTimer = setTimeout(closeHint, hintDuration);
     } else {
