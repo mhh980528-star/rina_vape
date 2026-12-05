@@ -40,12 +40,11 @@ document.addEventListener("touchmove", (event) => {
     return;
   }
   if (distance < 46 && !syncPull.revealed) return;
-  if (event.cancelable) event.preventDefault();
   clearTimeout(dismissPullTimer);
   syncPull.revealed = true;
   syncIsland.setAttribute("data-pull", "");
   syncIsland.style.setProperty("--sync-pull-offset", `${Math.min(16, Math.max(0, distance - 46) / 5)}px`);
-}, { passive: false });
+}, { passive: true });
 
 function endSyncPull() {
   if (syncPull?.revealed) {

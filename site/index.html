@@ -9312,6 +9312,10 @@ body :is(.cloud-menu-icon, .rv-hamburger-btn) {
   transition: transform .23s var(--rv-settle), box-shadow .2s ease;
 }
 #cloudMenuToggle[aria-expanded="true"] { opacity: 0; }
+body .cloud-menu-icon {
+  width: 42px;
+  height: 42px;
+}
 body :is(.cloud-menu-icon .cloud-menu-line, .rv-hamburger-btn .line) {
   top: calc(50% - 1.25px);
   left: calc(50% - 8.5px);
@@ -9765,12 +9769,17 @@ body .rv-scroll-jumps {
 }
 #userListScreen.fade-scroll-top::before,
 #userListScreen.fade-scroll-bottom::after { opacity: 1; }
-@media (max-width: 600px) {
-  body :is(button, a, .user-list-group-card) {
-    -webkit-tap-highlight-color: transparent;
+@media (hover: none) and (pointer: coarse) {
+  html { -webkit-tap-highlight-color: transparent; }
+  body :is(button, a, .user-list-group-card, .coupon-set-card, .coupon-slot, .app-header) {
     touch-action: manipulation;
   }
-  body .user-list-group-card:hover { translate: none; }
+  body :is(.user-list-group-card, .user-card) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (max-width: 600px) {
   body :is(.app-header, #splash .splash-inner) .app-title {
     font-family: "Rina Playfair", "Playfair Display", Georgia, serif !important;
     font-size: 42px !important;
@@ -10378,6 +10387,6 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   });
 })();
 </script>
-<script type="module" src="./cloud.js?v=mobile-dock-pull"></script>
+<script type="module" src="./cloud.js?v=mobile-passive-touch"></script>
 </body>
 </html>
