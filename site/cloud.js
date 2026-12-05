@@ -230,6 +230,23 @@ async function start() {
     showStatus("Supabase 연결됨");
   }
 
+  const authPanel = gate.querySelector(".cloud-panel");
+  const authEasing = "cubic-bezier(.22,.78,.25,1)";
+  const reducedAuthMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let authPanelMotion;
+
+  function resizeAuthPanelFrom(previousHeight, duration) {
+    authPanelMotion?.cancel();
+    if (reducedAuthMotion.matches || !authPanel.animate) return null;
+
+    const nextHeight = authPanel.getBoundingClientRect().height;
+    authPanelMotion = authPanel.animate(
+      [{ height: `${previousHeight}px`, overflow: "clip" }, { height: `${nextHeight}px`, overflow: "clip" }],
+      { duration, easing: authEasing },
+    );
+    return authPanelMotion;
+  }
+
   function clearAuthWarning() {
     if (!gateMessage.hasAttribute("data-warning")) return;
     gateMessage.removeAttribute("data-warning");
@@ -243,6 +260,8 @@ async function start() {
       const field = event.target;
       if (field !== authForm.querySelector(":invalid")) return;
 
+      const previousHeight = authPanel.getBoundingClientRect().height;
+      const previousWarning = gateMessage.hasAttribute("data-warning") ? gateMessage.textContent : "";
       clearAuthWarning();
       const { validity, name } = field;
       const requiredMessages = {
@@ -255,9 +274,20 @@ async function start() {
         validity.tooShort ? "비밀번호를 8자 이상 입력해 주세요." : field.validationMessage;
       gateMessage.setAttribute("data-warning", "");
       field.setAttribute("aria-invalid", "true");
+      if (gateMessage.textContent !== previousWarning && resizeAuthPanelFrom(previousHeight, 250)) {
+        gateMessage.animate(
+          [{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }],
+          { duration: 230, easing: authEasing },
+        );
+      }
       field.focus({ preventScroll: true });
     }, true);
-    authForm.addEventListener("input", clearAuthWarning);
+    authForm.addEventListener("input", () => {
+      if (!gateMessage.hasAttribute("data-warning")) return;
+      const previousHeight = authPanel.getBoundingClientRect().height;
+      clearAuthWarning();
+      resizeAuthPanelFrom(previousHeight, 200);
+    });
   }
 
   form.hidden = false;
@@ -282,12 +312,8 @@ async function start() {
     }
   });
 
-  const authPanel = gate.querySelector(".cloud-panel");
-  let authPanelMotion;
-
   function showAuthForm(nextForm, message, email = "") {
     const previousHeight = authPanel.getBoundingClientRect().height;
-    authPanelMotion?.cancel();
     clearAuthWarning();
     form.reset();
     signupForm.reset();
@@ -302,21 +328,16 @@ async function start() {
         nextForm.elements.email.focus({ preventScroll: true });
       }
     };
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !authPanel.animate) {
+    const motion = resizeAuthPanelFrom(previousHeight, 320);
+    if (!motion) {
       focusEmail();
       return;
     }
 
-    const nextHeight = authPanel.getBoundingClientRect().height;
-    const easing = "cubic-bezier(.22,.78,.25,1)";
-    authPanelMotion = authPanel.animate(
-      [{ height: `${previousHeight}px`, overflow: "clip" }, { height: `${nextHeight}px`, overflow: "clip" }],
-      { duration: 320, easing },
-    );
     const fade = [{ opacity: .55 }, { opacity: 1 }];
-    nextForm.animate(fade, { duration: 260, easing });
-    (nextForm === form ? signupButton : loginButton).animate(fade, { duration: 260, easing });
-    void authPanelMotion.finished.then(focusEmail, () => {});
+    nextForm.animate(fade, { duration: 260, easing: authEasing });
+    (nextForm === form ? signupButton : loginButton).animate(fade, { duration: 260, easing: authEasing });
+    void motion.finished.then(focusEmail, () => {});
   }
 
   signupButton.addEventListener("click", () => {
