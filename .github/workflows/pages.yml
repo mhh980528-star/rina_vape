@@ -1,0 +1,52 @@
+name: Deploy Rina Vape
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Write public database configuration
+        env:
+          RINA_SUPABASE_URL: ${{ vars.RINA_SUPABASE_URL }}
+          RINA_SUPABASE_PUBLISHABLE_KEY: ${{ vars.RINA_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          url = (os.environ["RINA_SUPABASE_URL"] or "https://klpefsgkruqglenqfgfh.supabase.co").rstrip("/")
+          existing = Path("site/config.js").read_text(encoding="utf-8")
+          default_key = re.search(r'supabasePublishableKey = "(sb_publishable_[A-Za-z0-9_-]+)"', existing)
+          key = os.environ["RINA_SUPABASE_PUBLISHABLE_KEY"] or (default_key[1] if default_key else "")
+          if not url.startswith("https://") or not key.startswith("sb_publishable_"):
+              raise SystemExit("Set the Supabase HTTPS project URL and browser publishable key in Actions variables.")
+          config = (
+              f"export const supabaseUrl = {json.dumps(url)};\n"
+              f"export const supabasePublishableKey = {json.dumps(key)};\n"
+          )
+          Path("site/config.js").write_text(config, encoding="utf-8")
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deploy
