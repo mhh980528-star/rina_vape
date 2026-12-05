@@ -619,7 +619,21 @@ async function start() {
     db = await roster();
     signedInEmail.textContent = user.email || user.phone || user.id;
     document.body.classList.remove("cloud-locked");
-    gate.hidden = true;
+    gate.inert = true;
+    if (reducedAuthMotion.matches || !gate.animate) {
+      gate.hidden = true;
+    } else {
+      const options = { duration: 340, easing: authEasing };
+      document.getElementById("wrap").animate(
+        [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }],
+        options,
+      );
+      const fade = gate.animate([{ opacity: 1 }, { opacity: 0 }], { ...options, fill: "forwards" });
+      void fade.finished.then(() => {
+        if (owner === user.id) gate.hidden = true;
+        fade.cancel();
+      }, () => {});
+    }
     setSyncState("connected", "동기화 연결됨");
     void refreshAccountAccess();
   }
@@ -819,6 +833,7 @@ async function start() {
       document.getElementById("userListGroups").replaceChildren();
       db = Object.create(null);
       if (queued || flushing) {
+        gate.inert = false;
         gate.hidden = false;
         gateMessage.textContent = "로그인이 만료되었습니다. 아직 저장되지 않은 변경이 있을 수 있습니다.";
       } else {
