@@ -9509,10 +9509,11 @@ body #cloudMenuToggle {
   z-index: 1;
   inset: 13px 13px auto auto;
 }
+:root { --rv-menu-size: 50px; }
 body :is(.cloud-menu-icon, .rv-hamburger-btn) {
   position: relative;
-  width: 42px;
-  height: 42px;
+  width: var(--rv-menu-size);
+  height: var(--rv-menu-size);
   flex: none;
   display: grid;
   place-items: center;
@@ -9827,7 +9828,7 @@ body #userListScreen.keep-list-scrollbar {
   :root {
     --mobile-dock-bottom: calc(16px + env(safe-area-inset-bottom));
     --mobile-menu-right: max(16px, env(safe-area-inset-right));
-    --mobile-menu-size: 42px;
+    --mobile-menu-size: var(--rv-menu-size);
   }
   body .rv-context-hamburger {
     right: var(--mobile-menu-right);
@@ -10399,6 +10400,191 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     <button class="cloud-account-chip is-danger" value="stop">확인</button>
   </form>
 </dialog>
+<div id="rvBackHint" role="status"></div>
+<style>
+#rvBackHint {
+  position: fixed;
+  z-index: 13001;
+  inset: auto auto calc(76px + env(safe-area-inset-bottom)) 50%;
+  width: max-content;
+  max-width: calc(100vw - 36px);
+  padding: 9px 14px;
+  border: 1px solid #fffd;
+  border-radius: 999px;
+  background: linear-gradient(150deg, #fffffff5, #e3f2edf5);
+  box-shadow: 0 6px 16px #304b4226;
+  color: #264941;
+  font-size: 13px;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px) scale(.97);
+  visibility: hidden;
+  transition: opacity .22s ease, transform .26s var(--rv-settle), visibility 0s .26s;
+}
+#rvBackHint.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0) scale(1);
+  transition-delay: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  #rvBackHint { transition: none; }
+}
+</style>
+<script>
+(() => {
+  const mobile = matchMedia("(max-width: 600px) and (any-pointer: coarse)");
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const list = document.getElementById("userListScreen");
+  const workspace = document.getElementById("wrap");
+  const coupons = document.getElementById("userContainer");
+  const hint = document.getElementById("rvBackHint");
+  const hintDuration = 2400;
+  let active;
+  let hintTimer;
+  let restoringTo;
+  let restoreTimer;
+  let exiting = false;
+
+  function readRoute() {
+    if (list.classList.contains("active")) return { screen: "list" };
+    if (document.body.classList.contains("coupon-view-active")) {
+      return { screen: "coupon", filter: currentFilter || "" };
+    }
+    return { screen: "main" };
+  }
+
+  function sameRoute(first, second) {
+    return first.screen === second.screen && first.filter === second.filter;
+  }
+
+  function pushRoute(route, index) {
+    active = { ...route, index };
+    history.pushState({ ...history.state, rinaMobile: active }, "");
+  }
+
+  function closeHint() {
+    clearTimeout(hintTimer);
+    hintTimer = undefined;
+    hint.classList.remove("is-visible");
+  }
+
+  function trackRoute() {
+    if (!active || !mobile.matches || exiting || document.body.classList.contains("cloud-locked")) return;
+    const route = readRoute();
+    if (restoringTo) {
+      if (sameRoute(route, restoringTo)) {
+        clearTimeout(restoreTimer);
+        restoringTo = undefined;
+      }
+      return;
+    }
+    if (sameRoute(route, active)) return;
+    if (route.screen === active.screen) {
+      active = { ...route, index: active.index };
+      history.replaceState({ ...history.state, rinaMobile: active }, "");
+      return;
+    }
+    closeHint();
+    pushRoute(route, active.index + 1);
+  }
+
+  function restoreRoute(route) {
+    if (sameRoute(readRoute(), route)) return;
+    clearTimeout(restoreTimer);
+    restoringTo = route;
+    restoreTimer = setTimeout(() => { restoringTo = undefined; }, 900);
+    if (route.screen === "list") {
+      openUserListScreen();
+    } else if (route.screen === "main") {
+      window.returnToMainUnified();
+    } else if (document.body.classList.contains("coupon-view-active") && currentFilter === route.filter) {
+      closeUserListScreen();
+      document.body.classList.remove("lock-scroll");
+    } else if (route.filter) {
+      closeUserListScreen();
+      document.body.classList.add("coupon-view-active");
+      const search = document.getElementById("searchInput");
+      search.value = route.filter;
+      search.dispatchEvent(new Event("input", { bubbles: true }));
+    } else {
+      window.openMainCouponList();
+    }
+  }
+
+  async function leavePage(index) {
+    exiting = true;
+    closeHint();
+    if (window.rinaCloud && !await window.rinaCloud.flush().catch(() => false)) {
+      exiting = false;
+      pushRoute(readRoute(), index + 1);
+      return;
+    }
+    const surface = list.classList.contains("active") ? list : workspace;
+    let exit;
+    if (!reduceMotion.matches && surface.animate) {
+      exit = surface.animate(
+        [{ opacity: 1 }, { opacity: 0, transform: "translateY(8px) scale(.99)" }],
+        { duration: 220, easing: "ease-in", fill: "forwards" },
+      );
+      await exit.finished.catch(() => {});
+    }
+    history.go(-(index + 1));
+    // A standalone launch may have no earlier browser entry to return to.
+    setTimeout(() => {
+      if (!exiting) return;
+      exit?.cancel();
+      exiting = false;
+      if (index === 0) pushRoute({ screen: "main" }, 1);
+      else {
+        active = { screen: "main", index };
+        history.replaceState({ ...history.state, rinaMobile: active }, "");
+      }
+      restoreRoute(active);
+    }, 650);
+  }
+
+  document.addEventListener("click", () => {
+    if (active || !mobile.matches || document.body.classList.contains("cloud-locked")) return;
+    const route = readRoute();
+    const saved = history.state?.rinaMobile;
+    if (saved) {
+      active = { ...route, index: Math.max(1, saved.index) };
+      history.replaceState({ ...history.state, rinaMobile: active }, "");
+    } else {
+      history.replaceState({ ...history.state, rinaMobile: { screen: "main", index: 0 } }, "");
+      pushRoute(route, 1);
+    }
+  }, { capture: true });
+
+  const observer = new MutationObserver(trackRoute);
+  observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  observer.observe(list, { attributes: true, attributeFilter: ["class"] });
+  observer.observe(coupons, { childList: true });
+
+  window.addEventListener("popstate", event => {
+    const next = event.state?.rinaMobile;
+    if (!next || !active || !mobile.matches || exiting) return;
+    if (next.index < active.index) {
+      if (hintTimer !== undefined) {
+        void leavePage(next.index);
+        return;
+      }
+      active = next;
+      if (next.index === 0) pushRoute(next, 1);
+      restoreRoute(next);
+      hint.textContent = "한 번 더 뒤로 가면 페이지를 나갑니다.";
+      hint.classList.add("is-visible");
+      hintTimer = setTimeout(closeHint, hintDuration);
+    } else {
+      active = next;
+      closeHint();
+      restoreRoute(next);
+    }
+  });
+})();
+</script>
 <script type="module" src="./cloud.js?v=mobile-dock-pull"></script>
 </body>
 </html>
