@@ -1048,6 +1048,7 @@ body.custom-dialog-open{
   let queue = Promise.resolve();
   let dom = null;
   let activeResolver = null;
+  let requireConfirmation = false;
   let activeType = "alert";
 
   function nextTick(fn){
@@ -1111,7 +1112,7 @@ body.custom-dialog-open{
     document.body.appendChild(overlay);
 
     function closeWith(kind){
-      if(!activeResolver) return;
+      if(!activeResolver || (requireConfirmation && kind !== "ok")) return;
       const resolver = activeResolver;
       activeResolver = null;
 
@@ -1172,6 +1173,7 @@ body.custom-dialog-open{
     return enqueue(()=>new Promise(resolve=>{
       const ui = ensureDom();
       activeType = type;
+      requireConfirmation = Boolean(opts.requireConfirmation);
       activeResolver = resolve;
 
       ui.title.textContent = opts.title || (type === "prompt" ? "입력" : "알림");
@@ -1611,7 +1613,7 @@ body.custom-dialog-open{
     ui.autoSyncBusy = true;
     setImportBusy(true);
     const silent = !!options.silent;
-    const progress = silent ? null : window.rinaCloud.beginProgress("데이터 불러오는 중…", "시트 연결 중");
+    const progress = silent ? null : window.rinaCloud.beginImportProgress("시트 연결 중");
 
     try{
       const source = resolveAutoSyncSource(config.url);
@@ -1655,7 +1657,7 @@ body.custom-dialog-open{
 
       if(!silent){
         await progress.close();
-        await showCustomAlert(`시트 동기화 완료\n- 총 쿠폰 셋: ${applied.setCount}개\n- 유저: ${applied.users.length}명`);
+        await window.rinaCloud.confirmImportCompletion(`시트 동기화 완료\n- 총 쿠폰 셋: ${applied.setCount}개\n- 유저: ${applied.users.length}명`);
         setImportStatus(`\uC790\uB3D9 \uB3D9\uAE30\uD654 \uC644\uB8CC: ${applied.users.length}\uBA85 / ${applied.setCount}\uC138\uD2B8`, false);
       }
       return { applied };
@@ -2092,7 +2094,7 @@ body.custom-dialog-open{
     await progress.close();
 
     const summary = `\uC2DC\uD2B8 \uC5F0\uB3D9 \uC644\uB8CC\n- \uCD1D \uCFE0\uD3F0 \uC14B: ${applied.setCount}\uAC1C\n- \uC720\uC800: ${applied.users.length}\uBA85`;
-    await showCustomAlert(summary);
+    await window.rinaCloud.confirmImportCompletion(summary);
     setImportStatus(`\uC5F0\uB3D9 \uC644\uB8CC: ${applied.users.length}\uBA85 / ${applied.setCount}\uC138\uD2B8`);
     return applied;
   }
@@ -2162,7 +2164,7 @@ body.custom-dialog-open{
       if(!file) return;
       setImportBusy(true);
       setImportStatus(`\uBD88\uB7EC\uC624\uB294 \uC911: ${file.name}`, false, true);
-      const progress = window.rinaCloud.beginProgress("데이터 불러오는 중…", "파일 읽는 중");
+      const progress = window.rinaCloud.beginImportProgress("파일 읽는 중");
       try{
         await importSheetFile(file, progress);
       }catch(err){
@@ -9883,6 +9885,6 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   <progress id="cloudProgressBar" aria-label="작업 진행률"></progress>
   <div id="cloudProgressCount" aria-hidden="true"></div>
 </dialog>
-<script type="module" src="./cloud.js?v=data-tools"></script>
+<script type="module" src="./cloud.js?v=import-completion"></script>
 </body>
 </html>

@@ -61,7 +61,18 @@ const progressCount = document.getElementById("cloudProgressCount");
 
 progressDialog.addEventListener("cancel", (event) => event.preventDefault());
 
-function beginProgress(title, initialStage) {
+function beginProgress(title, initialStage, animateDots = false) {
+  const dots = animateDots ? document.createElement("span") : null;
+  if (dots) {
+    dots.className = "cloud-connection-dots";
+    dots.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 3; i++) {
+      const dot = document.createElement("span");
+      dot.textContent = ".";
+      dots.append(dot);
+    }
+  }
+
   function update(stage, done, total) {
     progressStage.textContent = stage;
     if (total > 0) {
@@ -76,6 +87,7 @@ function beginProgress(title, initialStage) {
 
   function show(stage) {
     progressTitle.textContent = title;
+    if (dots) progressTitle.append(dots);
     update(stage);
     if (!progressDialog.open) progressDialog.showModal();
   }
@@ -92,6 +104,15 @@ function beginProgress(title, initialStage) {
 
   show(initialStage);
   return { update, show, close, paint: () => new Promise((resolve) => setTimeout(resolve, 24)) };
+}
+
+function beginImportProgress(initialStage) {
+  return beginProgress("데이터 불러오는 중", initialStage, true);
+}
+
+async function confirmImportCompletion(message) {
+  await showCustomAlert(message, { requireConfirmation: true });
+  location.reload();
 }
 
 function readImportFile(file, progress, asBuffer = false) {
@@ -299,6 +320,8 @@ function scheduleSave() {
 
 window.rinaCloud = {
   beginProgress,
+  beginImportProgress,
+  confirmImportCompletion,
   readImportFile,
   restoreBackup,
   needsDetails,
@@ -767,7 +790,7 @@ backupPicker.addEventListener("change", async () => {
   const file = backupPicker.files[0];
   backupPicker.value = "";
   if (!file || !owner) return;
-  const progress = beginProgress("데이터 불러오는 중…", "JSON 파일 읽는 중");
+  const progress = beginImportProgress("JSON 파일 읽는 중");
   try {
     const text = await readImportFile(file, progress);
     progress.update("JSON 데이터 분석 중");
@@ -813,7 +836,7 @@ async function restoreBackup(backup, progress) {
   const summary = `백업 가져오기 완료. 기존 이름 ${skipped}개를 건너뛰었습니다.`;
   await progress.close();
   showStatus(summary);
-  await showCustomAlert(`백업 가져오기 완료\n- 유저: ${newEntries.length}명\n- 건너뛴 이름: ${skipped}개`);
+  await confirmImportCompletion(`백업 가져오기 완료\n- 유저: ${newEntries.length}명\n- 건너뛴 이름: ${skipped}개`);
 }
 
 async function exportData(extension) {
