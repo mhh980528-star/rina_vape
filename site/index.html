@@ -9944,6 +9944,10 @@ body :is(.custom-dialog-btn.ok, .cloud-account-confirm-actions button[value="con
   background: linear-gradient(150deg, #2e6f61, #22504c);
   box-shadow: inset 0 1px 1px #ffffff5c, 0 3px 9px #214e4533;
 }
+body :is(.custom-dialog-btn.cancel, .cloud-account-confirm-actions button:is([value="cancel"], [value="resume"])) {
+  color: #fff;
+  background: var(--rv-danger-gradient);
+}
 body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   color: #fff;
   border-color: #ffffff8c;
