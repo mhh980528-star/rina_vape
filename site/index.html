@@ -8716,6 +8716,10 @@ document.addEventListener("DOMContentLoaded", ()=>{
   --rv-glass-shadow: inset 0 1px 1px #fff, inset 0 -1px 1px #ffffff80,
     0 2px 5px #5131470c, 0 12px 30px #51314714;
   --rv-rose: linear-gradient(155deg, #fff5, transparent 46%), #8f454d;
+  --rv-banner-gradient: radial-gradient(ellipse 65% 123% at 96% 107%, #a4dcd0, transparent 88%),
+    radial-gradient(ellipse 67% 125% at 10% 4%, #ffdfb9, transparent 86%),
+    radial-gradient(ellipse 70% 90% at 79% 4%, #fff8eb, transparent 95%),
+    linear-gradient(112deg, #f7c9c9, #f8d0ce 49%, #d3e9de);
   --rv-danger-gradient: linear-gradient(150deg, #b06267, #8b414b);
 }
 
@@ -8755,11 +8759,7 @@ body #splash .splash-inner {
   overflow: hidden;
   border: 1px solid var(--rv-edge) !important;
   border-radius: 34px !important;
-  background:
-    radial-gradient(ellipse 65% 123% at 96% 107%, #a4dcd0, transparent 88%),
-    radial-gradient(ellipse 67% 125% at 10% 4%, #ffdfb9, transparent 86%),
-    radial-gradient(ellipse 70% 90% at 79% 4%, #fff8eb, transparent 95%),
-    linear-gradient(112deg, #f7c9c9, #f8d0ce 49%, #d3e9de) !important;
+  background: var(--rv-banner-gradient) !important;
   box-shadow: inset 0 2px 3px #fffd, inset 0 -2px 3px #fff7, 0 20px 46px #67505e25 !important;
   padding: clamp(32px, 5.8vw, 64px) clamp(24px, 6vw, 52px) !important;
 }
@@ -9837,7 +9837,7 @@ body .user-list-names .user-list-name-row {
   box-shadow: inset 0 1px 1px #fff9 !important;
 }
 body .user-list-names .user-list-name-row:is(:hover, :focus-within) {
-  background: #eee8f4 !important;
+  background: linear-gradient(#ffffff80, #ffffff80), var(--rv-banner-gradient) !important;
 }
 body .user-list-name-row .user-list-name-btn {
   color: #294941 !important;
