@@ -46,6 +46,18 @@ jobs:
           )
           Path("site/config.js").write_text(config, encoding="utf-8")
           PY
+      - name: Stamp the deployed version
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          version = os.environ["GITHUB_SHA"]
+          page = Path("site/index.html")
+          page.write_text(page.read_text(encoding="utf-8").replace("__RINA_RELEASE__", version), encoding="utf-8")
+          Path("site/release.json").write_text(json.dumps({"version": version}), encoding="utf-8")
+          PY
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

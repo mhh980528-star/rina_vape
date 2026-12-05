@@ -7,8 +7,25 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="preload" href="./vendor/playfair-brand.woff2" as="font" type="font/woff2" crossorigin media="(max-width: 600px)">
 <link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="rina-release" content="__RINA_RELEASE__">
 <meta name="theme-color" content="#f8f2ee">
 <style>
+  #rvAppUpdate {
+    position: fixed;
+    inset: calc(12px + env(safe-area-inset-top)) auto auto 50%;
+    transform: translateX(-50%);
+    z-index: 20001;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 10px 16px;
+    border: 1px solid #fff;
+    border-radius: 999px;
+    background: linear-gradient(145deg, #fff8ef, #e3f2ed);
+    color: #264941;
+    box-shadow: 0 6px 16px #304b4226;
+    font-size: 13px;
+    pointer-events: none;
+  }
   #cloudGate { position:fixed; inset:0; z-index:20000; overflow:auto; display:grid; place-items:center;
     padding:20px; align-items:safe center; background:var(--rv-canvas); }
   #cloudGate[hidden], #cloudGate [hidden], #cloudRetry[hidden] { display:none; }
@@ -4605,6 +4622,7 @@ body.coupon-view-active #mainHeaderBanner:hover{
 </head>
 
 <body class="lock-scroll cloud-locked">
+<div id="rvAppUpdate" role="status" hidden></div>
 <div id="cloudSyncIsland" data-sync="idle">
   <div id="cloudSyncProbe" tabindex="0" aria-label="동기화 상태" aria-describedby="cloudSyncPill"></div>
   <span id="cloudSyncPill" role="status">동기화 대기 중</span>
@@ -10450,11 +10468,12 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   }
   retry.addEventListener("click", () => location.reload());
   setTimeout(showConnectionError, 12000);
-  import("./cloud.js?v=exit-hint").catch(error => {
+  import("./cloud.js?v=__RINA_RELEASE__").catch(error => {
     console.error(error);
     showConnectionError();
   });
 })();
 </script>
+<script type="module" src="./app-update.js?v=__RINA_RELEASE__"></script>
 </body>
 </html>
