@@ -6682,8 +6682,6 @@ document.getElementById("mainUserListBtn").onclick=()=>{ openUserListScreen(); }
   margin:0 !important;
   border:0 !important;
   border-radius:999px !important;
-  background:linear-gradient(145deg,#dd8074 0%,#cf6b61 100%) !important;
-  color:#fff !important;
   font-size:16px !important;
   font-weight:800 !important;
   letter-spacing:-0.02em !important;
@@ -6692,11 +6690,9 @@ document.getElementById("mainUserListBtn").onclick=()=>{ openUserListScreen(); }
   align-items:center !important;
   justify-content:center !important;
   white-space:nowrap !important;
-  box-shadow:0 6px 16px rgba(174,82,72,0.24), inset 0 1px 1px rgba(255,255,255,0.22) !important;
   cursor:pointer !important;
   appearance:none !important;
   -webkit-appearance:none !important;
-  transition:transform .18s ease, box-shadow .18s ease, filter .18s ease !important;
 }
 .search-box > #searchBtn:hover,
 #mainAddUserArea > .main-add-user-btn:hover{
@@ -6704,8 +6700,7 @@ document.getElementById("mainUserListBtn").onclick=()=>{ openUserListScreen(); }
 }
 .search-box > #searchBtn:active,
 #mainAddUserArea > .main-add-user-btn:active{
-  transform:scale(.94) !important;
-  box-shadow:0 3px 9px rgba(174,82,72,0.22), inset 0 1px 1px rgba(255,255,255,0.18) !important;
+  transform:scale(.97) !important;
 }
 @media(max-width:600px){
   .search-box > #searchBtn,
@@ -8780,8 +8775,6 @@ body #mainAddUserArea input::placeholder,
 body .user-list-search-box input::placeholder {
   color: var(--rv-muted) !important;
 }
-body .search-box > #searchBtn,
-body #mainAddUserArea > .main-add-user-btn,
 body #userListSearchBtn,
 body .user-header-right .search-btn:not(.coupon-add-btn),
 body .new-set-btn,
@@ -8793,7 +8786,15 @@ body .custom-dialog-box .custom-dialog-btn.ok {
 }
 body .search-box > #searchBtn,
 body #mainAddUserArea > .main-add-user-btn {
-  transition: transform .18s ease, filter .18s ease !important;
+  background: linear-gradient(150deg, #fffffff2, #d5ece5e8) !important;
+  color: #234d46 !important;
+  border: 1px solid #ffffffe8 !important;
+  box-shadow: inset 0 1px 1px #fff, 0 3px 9px #345e521a !important;
+  font-weight: 750 !important;
+}
+body .search-box > #searchBtn:focus-visible,
+body #mainAddUserArea > .main-add-user-btn:focus-visible {
+  background: linear-gradient(150deg, #fff, #c4e6db) !important;
 }
 
 body .main-userlist-wrapper {
