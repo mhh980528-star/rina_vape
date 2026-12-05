@@ -8,6 +8,7 @@ const loginButton = document.getElementById("cloudShowLogin");
 const gateMessage = document.getElementById("cloudGateMessage");
 const status = document.getElementById("cloudStatus");
 const signedInEmail = document.getElementById("cloudSignedInEmail");
+const adminBadge = document.getElementById("cloudAdminBadge");
 const retry = document.getElementById("cloudRetry");
 const syncIsland = document.getElementById("cloudSyncIsland");
 const syncPill = document.getElementById("cloudSyncPill");
@@ -503,8 +504,7 @@ function setupAccountManagement() {
             await run("관리자 권한을 양도하지 못했습니다. 대상 계정과 권한을 다시 확인해 주세요.", async () => {
               await manage("transfer", { target_id: account.id });
               accessCheck++;
-              openButton.hidden = true;
-              document.getElementById("cloudDataManagement").hidden = true;
+              setAdminVisibility(false);
               accounts = [];
               signupEnabled = undefined;
               await dismissPopup(dialog);
@@ -586,13 +586,17 @@ function setupAccountManagement() {
     toggle.focus({ preventScroll: true });
   });
 
+  function setAdminVisibility(visible) {
+    adminBadge.hidden = !visible;
+    openButton.hidden = !visible;
+    document.getElementById("cloudDataManagement").hidden = !visible;
+  }
+
   async function refreshAccess() {
     const check = ++accessCheck;
+    const currentOwner = owner;
     const canManage = await manage("access").catch(() => false);
-    if (check === accessCheck) {
-      openButton.hidden = canManage !== true;
-      document.getElementById("cloudDataManagement").hidden = canManage !== true;
-    }
+    if (check === accessCheck && currentOwner === owner) setAdminVisibility(canManage === true);
   }
 
   menuToggle.addEventListener("click", () => { if (owner) void refreshAccess(); });
@@ -809,6 +813,7 @@ async function start() {
     if (event === "SIGNED_OUT" && owner) {
       owner = null;
       signedInEmail.textContent = "";
+      adminBadge.hidden = true;
       document.body.classList.add("cloud-locked");
       document.getElementById("userContainer").replaceChildren();
       document.getElementById("userListGroups").replaceChildren();

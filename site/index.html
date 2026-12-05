@@ -9545,7 +9545,26 @@ body .cloud-menu-icon:active,
   font-size: 12px;
   font-weight: 650;
 }
+.cloud-side-account-identity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#cloudAdminBadge {
+  flex: none;
+  padding: 3px 9px;
+  border: 1px solid #ffffffdc;
+  border-radius: 999px;
+  background: linear-gradient(150deg, #f6fffb, #d0ebe2);
+  color: #24554a;
+  font-size: 11px;
+  line-height: 1.35;
+  font-weight: 750;
+  white-space: nowrap;
+}
 #cloudSignedInEmail {
+  min-width: 0;
   margin: 0;
   color: var(--rv-ink);
   font-size: 14px;
@@ -9937,7 +9956,10 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   <section class="cloud-side-footer" aria-labelledby="cloudSignedInTitle">
     <div class="cloud-side-account">
       <h3 id="cloudSignedInTitle">로그인 계정</h3>
-      <p id="cloudSignedInEmail"></p>
+      <div class="cloud-side-account-identity">
+        <p id="cloudSignedInEmail"></p>
+        <span id="cloudAdminBadge" hidden>관리자</span>
+      </div>
     </div>
     <button id="cloudAccountManage" class="cloud-side-action" type="button" hidden>계정 관리</button>
     <button id="cloudLogout" class="cloud-side-action" type="button">로그아웃</button>
@@ -9994,6 +10016,6 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
     <button class="cloud-account-chip is-danger" value="stop">확인</button>
   </form>
 </dialog>
-<script type="module" src="./cloud.js?v=sidebar-account"></script>
+<script type="module" src="./cloud.js?v=admin-badge"></script>
 </body>
 </html>
