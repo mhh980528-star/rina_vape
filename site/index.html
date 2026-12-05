@@ -935,6 +935,7 @@ body.rv-hamburger-visible .rv-context-hamburger{
       <div class="rv-hamburger-panel" id="rvHamburgerPanel" role="menu" aria-label="빠른 메뉴">
         <button class="rv-hamburger-item" id="rvMenuMain" type="button">메인 화면</button>
         <button class="rv-hamburger-item" id="rvMenuSecondary" type="button">유저 리스트</button>
+        <button class="rv-hamburger-item rv-mobile-back" id="rvMenuBack" type="button">뒤로가기</button>
         <button class="rv-hamburger-item" id="rvMenuEdit" type="button" aria-pressed="false" disabled>유저 편집</button>
       </div>
       <button class="rv-hamburger-btn" id="rvMenuToggle" type="button" aria-label="메뉴 열기/닫기" aria-expanded="false" aria-controls="rvHamburgerPanel">
@@ -949,6 +950,11 @@ body.rv-hamburger-visible .rv-context-hamburger{
     panel = root.querySelector("#rvHamburgerPanel");
     btnMain = root.querySelector("#rvMenuMain");
     btnSecondary = root.querySelector("#rvMenuSecondary");
+    root.querySelector("#rvMenuBack").addEventListener("click", ()=>{
+      setOpen(false);
+      toggleBtn.focus({preventScroll:true});
+      history.back();
+    });
     root.querySelector("#rvMenuEdit").addEventListener("click", ()=>{
       setOpen(false);
       document.getElementById("userListEditBtn").click();
@@ -4742,6 +4748,7 @@ function ensureUser(name){
       writable: true,
       configurable: true,
     });
+    refreshUserListEditButton();
   }
 }
 function isAllChecked(set){
@@ -10142,6 +10149,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       <span class="cloud-menu-line" aria-hidden="true"></span>
     </button>
   </div>
+  <button id="cloudMenuBack" class="cloud-side-action rv-mobile-back" type="button">뒤로가기</button>
   <section class="cloud-side-category" aria-labelledby="cloudImportTitle">
     <h3 id="cloudImportTitle">데이터 불러오기</h3>
     <div id="cloudSheetImportSlot"></div>
@@ -10222,6 +10230,11 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
 </dialog>
 <div id="rvBackHint" role="status"></div>
 <style>
+@media not all and (pointer: coarse) {
+  @media (min-width: 601px), (not (any-pointer: coarse)) {
+    body .rv-mobile-back { display: none !important; }
+  }
+}
 #rvBackHint {
   position: fixed;
   z-index: 13001;
@@ -10438,6 +10451,6 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   });
 })();
 </script>
-<script type="module" src="./cloud.js?v=mobile-passive-touch"></script>
+<script type="module" src="./cloud.js?v=mobile-back-menu"></script>
 </body>
 </html>
