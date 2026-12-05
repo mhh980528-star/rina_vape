@@ -9,7 +9,7 @@
 3. Connect 화면에서 프로젝트 URL과 `sb_publishable_`로 시작하는 브라우저용 키를 확인합니다.
 4. GitHub Pages 실제 URL을 확인한 뒤 Authentication URL Configuration의 Site URL에 설정합니다.
 
-유저와 쿠폰 데이터는 로그인 계정의 소유자 ID로 격리됩니다. 계정이 다르면 데이터도 분리됩니다. 브라우저에는 공개 키만 설정합니다. 데이터베이스 비밀번호, access token, service role 키, 실제 고객 데이터는 저장소에 넣지 않습니다.
+유저·쿠폰·등록 상태는 로그인한 모든 계정에서 같은 데이터를 사용합니다. 공유 데이터 전체 초기화는 관리자만 할 수 있습니다. 계정을 삭제해도 공유 데이터는 보관됩니다. 브라우저에는 공개 키만 설정합니다. 데이터베이스 비밀번호, access token, service role 키, 실제 고객 데이터는 저장소에 넣지 않습니다.
 
 ## 2. GitHub Pages
 

@@ -230,7 +230,7 @@ async function roster() {
   let cursor;
   for (;;) {
     let query = client.from("rina_customers").select("id,name,first_coupon_on,revision")
-      .eq("owner_id", owner).order("id").limit(pageSize);
+      .order("id").limit(pageSize);
     if (cursor) query = query.gt("id", cursor);
     const rows = requireData(await query);
     for (const row of rows) {
@@ -314,8 +314,9 @@ async function writeChanges() {
   for (const [id, entry] of removals) {
     if (activeImport) await importCheckpoint();
     if (entry.revision !== null) {
-      const result = requireData(await client.from("rina_customers").delete()
-        .eq("id", id).eq("revision", entry.revision).select("id").maybeSingle());
+      const result = requireData(await client.rpc("rina_remove_shared_customers", {
+        target_id: id, expected_revision: entry.revision,
+      }));
       if (!result) throw new Error("다른 기기에서 수정된 유저는 삭제할 수 없습니다.");
     }
     loadedUsers.delete(id);
@@ -480,7 +481,7 @@ function setupAccountManagement() {
         remove.disabled = busy;
         remove.setAttribute("aria-label", `${label} 계정 삭제`);
         remove.addEventListener("click", async () => {
-          if (!await confirmAction(`${label} 계정을 삭제하시겠습니까? 이 계정의 유저와 쿠폰 데이터도 함께 삭제되며 복구할 수 없습니다.`, true)) return;
+          if (!await confirmAction(`${label} 계정을 삭제하시겠습니까? 계정 삭제는 되돌릴 수 없습니다. 공유 유저와 쿠폰 데이터는 계속 보관됩니다.`, true)) return;
           await run("계정을 삭제하지 못했습니다.", async () => {
             await manage("delete", { target_id: account.id });
             accounts = accounts.filter(({ id }) => id !== account.id);
@@ -497,11 +498,12 @@ function setupAccountManagement() {
           transfer.disabled = busy;
           transfer.setAttribute("aria-label", `${label} 계정에 관리자 권한 양도`);
           transfer.addEventListener("click", async () => {
-            if (!await confirmAction(`${label} 계정에 관리자 권한을 양도하시겠습니까? 확인하면 이 계정의 관리자 권한이 즉시 해제됩니다. 유저와 쿠폰 데이터는 각 계정에 그대로 보관됩니다.`)) return;
+            if (!await confirmAction(`${label} 계정에 관리자 권한을 양도하시겠습니까? 확인하면 이 계정의 관리자 권한이 즉시 해제됩니다. 공유 유저와 쿠폰 데이터는 그대로 보관됩니다.`)) return;
             await run("관리자 권한을 양도하지 못했습니다. 대상 계정과 권한을 다시 확인해 주세요.", async () => {
               await manage("transfer", { target_id: account.id });
               accessCheck++;
               openButton.hidden = true;
+              document.getElementById("cloudDataManagement").hidden = true;
               accounts = [];
               signupEnabled = undefined;
               await dismissPopup(dialog);
@@ -586,7 +588,10 @@ function setupAccountManagement() {
   async function refreshAccess() {
     const check = ++accessCheck;
     const canManage = await manage("access").catch(() => false);
-    if (check === accessCheck) openButton.hidden = canManage !== true;
+    if (check === accessCheck) {
+      openButton.hidden = canManage !== true;
+      document.getElementById("cloudDataManagement").hidden = canManage !== true;
+    }
   }
 
   menuToggle.addEventListener("click", () => { if (owner) void refreshAccess(); });
@@ -885,7 +890,7 @@ async function restoreBackup(backup, progress) {
     return;
   }
   await progress.close();
-  if (!await showCustomConfirm(`새 유저 ${newEntries.length}명을 현재 Supabase 계정으로 가져올까요?\n기존 이름 ${skipped}개는 건너뜁니다.`)) return;
+  if (!await showCustomConfirm(`새 유저 ${newEntries.length}명을 공유 목록으로 가져올까요?\n기존 이름 ${skipped}개는 건너뜁니다.`)) return;
   progress.show("저장 준비 중");
   await progress.paint();
   for (const [name, user] of newEntries) {
@@ -911,7 +916,7 @@ async function exportData(extension) {
     let count = 0;
     for (;;) {
       let query = client.from("rina_customers").select("id,name,history,total_memo,first_coupon_on")
-        .eq("owner_id", exportOwner).order("id").limit(pageSize);
+        .order("id").limit(pageSize);
       if (cursor) query = query.gt("id", cursor);
       const rows = requireData(await query);
       for (const row of rows) {
@@ -1002,7 +1007,7 @@ document.getElementById("cloudDataReset").addEventListener("click", async () => 
   const resetOwner = owner;
   sideMenu.close();
   const confirmed = await showCustomConfirm(
-    "현재 로그인 계정의 모든 유저와 쿠폰 데이터를 삭제하시겠습니까? 삭제 후에는 복구할 수 없습니다.",
+    "모든 계정에서 사용하는 공유 유저와 쿠폰 데이터를 전부 삭제하시겠습니까? 삭제 후에는 복구할 수 없습니다.",
     { dismissible: true },
   );
   if (!confirmed || resetting || owner !== resetOwner) return;
@@ -1013,7 +1018,7 @@ document.getElementById("cloudDataReset").addEventListener("click", async () => 
     await progress.paint();
     if (flushing) await flushing;
     if (owner !== resetOwner) throw new Error("로그인 상태가 변경되었습니다.");
-    requireData(await client.from("rina_customers").delete().eq("owner_id", resetOwner));
+    requireData(await client.rpc("rina_remove_shared_customers", {}));
     queued = false;
     loadedUsers.clear();
     db = Object.create(null);

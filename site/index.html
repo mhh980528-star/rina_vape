@@ -9473,6 +9473,7 @@ body #cloudSideMenu[open] {
   cursor: pointer;
 }
 .cloud-side-category { display: grid; flex: none; gap: 8px; }
+.cloud-side-category[hidden] { display: none; }
 .cloud-side-category + .cloud-side-category { padding-top: 12px; border-top: 1px solid #546a652b; }
 .cloud-side-category h3 { margin: 0 3px 2px; font-size: 13px; font-weight: 750; color: #415b57; }
 #cloudSideMenu #cloudDataReset { color: #883d46; background: linear-gradient(145deg, #fffaf8, #f7e9e9); }
@@ -9844,7 +9845,7 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
     <button id="cloudExportFile" class="cloud-side-action" type="button">파일로 내보내기</button>
     <button id="cloudExportJson" class="cloud-side-action" type="button">JSON 파일로 내보내기</button>
   </section>
-  <section class="cloud-side-category" aria-labelledby="cloudDataTitle">
+  <section class="cloud-side-category" id="cloudDataManagement" aria-labelledby="cloudDataTitle" hidden>
     <h3 id="cloudDataTitle">데이터 관리</h3>
     <button id="cloudDataReset" class="cloud-side-action" type="button">데이터 초기화</button>
   </section>
@@ -9904,6 +9905,6 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
     <button class="cloud-account-chip is-danger" value="stop">확인</button>
   </form>
 </dialog>
-<script type="module" src="./cloud.js?v=pause-import"></script>
+<script type="module" src="./cloud.js?v=shared-customers"></script>
 </body>
 </html>
