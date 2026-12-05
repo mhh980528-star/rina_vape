@@ -2,6 +2,7 @@ import { supabaseUrl, supabasePublishableKey } from "./config.js";
 
 const gate = document.getElementById("cloudGate");
 const form = document.getElementById("cloudLogin");
+const signupForm = document.getElementById("cloudSignup");
 const gateMessage = document.getElementById("cloudGateMessage");
 const status = document.getElementById("cloudStatus");
 const retry = document.getElementById("cloudRetry");
@@ -245,6 +246,73 @@ async function start() {
       gateMessage.textContent = error.message || "로그인하지 못했습니다.";
     } finally {
       submit.disabled = false;
+    }
+  });
+
+  function showAuthForm(nextForm, message, email = "") {
+    form.reset();
+    signupForm.reset();
+    form.hidden = nextForm !== form;
+    signupForm.hidden = nextForm !== signupForm;
+    nextForm.elements.email.value = email;
+    gateMessage.textContent = message;
+    nextForm.elements.email.focus({ preventScroll: true });
+  }
+
+  document.getElementById("cloudShowSignup").addEventListener("click", () => {
+    showAuthForm(signupForm, "이메일과 비밀번호를 입력하여 계정을 등록하세요.", form.elements.email.value);
+  });
+  document.getElementById("cloudShowLogin").addEventListener("click", () => {
+    showAuthForm(form, "계정에 로그인하여 유저와 쿠폰을 불러오세요.", signupForm.elements.email.value);
+  });
+
+  signupForm.elements.confirmPassword.addEventListener("input", () => {
+    signupForm.elements.confirmPassword.setCustomValidity("");
+  });
+  signupForm.elements.password.addEventListener("input", () => {
+    signupForm.elements.confirmPassword.setCustomValidity("");
+  });
+  signupForm.addEventListener("reset", () => signupForm.elements.confirmPassword.setCustomValidity(""));
+
+  signupForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submit = signupForm.querySelector('[type="submit"]');
+    const back = document.getElementById("cloudShowLogin");
+    if (submit.disabled) return;
+    const email = signupForm.elements.email.value.trim();
+    const password = signupForm.elements.password.value;
+    const confirmation = signupForm.elements.confirmPassword;
+    if (password !== confirmation.value) {
+      confirmation.setCustomValidity("비밀번호가 일치하지 않습니다.");
+      confirmation.reportValidity();
+      return;
+    }
+
+    submit.disabled = back.disabled = true;
+    gateMessage.textContent = "계정을 등록하고 있습니다.";
+    try {
+      const { session } = requireData(await client.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: new URL("./", location.href).href },
+      }));
+      signupForm.reset();
+      if (session) {
+        await openWorkspace();
+      } else {
+        showAuthForm(form, "이메일로 받은 인증 링크를 확인한 뒤 로그인해 주세요.", email);
+      }
+    } catch (error) {
+      const messages = {
+        email_address_not_authorized: "이 주소로 인증 메일을 보낼 수 없습니다. 관리자에게 문의해 주세요.",
+        email_address_invalid: "이메일 주소를 다시 확인해 주세요.",
+        over_email_send_rate_limit: "메일 발송 요청이 많습니다. 잠시 뒤 다시 시도해 주세요.",
+        signup_disabled: "현재 새 계정 등록이 중지되어 있습니다.",
+        weak_password: "더 강한 비밀번호를 입력해 주세요.",
+      };
+      gateMessage.textContent = messages[error.code] || "계정을 등록하지 못했습니다. 다시 시도해 주세요.";
+    } finally {
+      submit.disabled = back.disabled = false;
     }
   });
 

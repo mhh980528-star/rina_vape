@@ -10,16 +10,19 @@
 <style>
   #cloudGate { position:fixed; inset:0; z-index:20000; overflow:auto; display:grid; place-items:center;
     padding:20px; background:var(--rv-canvas); }
-  #cloudGate[hidden], #cloudLogin[hidden], #cloudRetry[hidden] { display:none; }
+  #cloudGate[hidden], #cloudGate form[hidden], #cloudRetry[hidden] { display:none; }
   #cloudGate .cloud-panel { width:min(100%,400px); border-radius:28px; padding:24px;
     color:var(--rv-ink); background:var(--rv-glass); border:1px solid var(--rv-edge);
     box-shadow:var(--rv-glass-shadow); }
   #cloudGate h1 { margin:0 0 12px; }
-  #cloudLogin, #cloudLogin label { display:grid; gap:8px; }
-  #cloudLogin { gap:14px; }
-  #cloudLogin input { min-width:0; width:100%; padding:10px; font-size:16px;
+  #cloudGate form, #cloudGate label { display:grid; gap:8px; }
+  #cloudGate form { gap:14px; }
+  #cloudGate input { min-width:0; width:100%; padding:10px; font-size:16px;
     border:1px solid #a9bdb7; border-radius:12px; background:#fffd; }
-  #cloudLogin button { justify-self:start; padding:10px 20px; color:#fff; background:#23665b; }
+  .cloud-auth-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+  #cloudGate .cloud-auth-primary { padding:10px 20px; color:#fff; background:#23665b; }
+  #cloudGate .cloud-auth-switch { padding:10px 15px; color:#214d48; background:#eff9f5;
+    border:1px solid #fff; border-radius:999px; cursor:pointer; }
   #cloudControls { display:flex; gap:6px 10px; flex-wrap:wrap; align-items:center; justify-content:center;
     margin:16px auto; color:var(--rv-muted); font-size:12px; }
   #cloudControls button, .cloud-card-load { border:1px solid #fff; border-radius:999px;
@@ -4371,7 +4374,19 @@ body.coupon-view-active #mainHeaderBanner:hover{
     <form id="cloudLogin" hidden>
       <label>이메일 <input required name="email" type="email" autocomplete="username"></label>
       <label>비밀번호 <input required name="password" type="password" autocomplete="current-password"></label>
-      <button class="search-btn" type="submit">로그인</button>
+      <div class="cloud-auth-actions">
+        <button class="search-btn cloud-auth-primary" type="submit">로그인</button>
+        <button class="cloud-auth-switch" id="cloudShowSignup" type="button">회원가입</button>
+      </div>
+    </form>
+    <form id="cloudSignup" hidden>
+      <label>이메일 <input required name="email" type="email" autocomplete="email"></label>
+      <label>비밀번호 (최소 8자) <input required name="password" type="password" minlength="8" autocomplete="new-password"></label>
+      <label>비밀번호 확인 <input required name="confirmPassword" type="password" autocomplete="new-password"></label>
+      <div class="cloud-auth-actions">
+        <button class="search-btn cloud-auth-primary" type="submit">계정 등록</button>
+        <button class="cloud-auth-switch" id="cloudShowLogin" type="button">로그인으로 돌아가기</button>
+      </div>
     </form>
   </div>
 </section>
