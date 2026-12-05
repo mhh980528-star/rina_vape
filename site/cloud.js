@@ -13,13 +13,39 @@ menuToggle.addEventListener("click", (event) => {
   sideMenu.showModal();
   menuToggle.setAttribute("aria-expanded", "true");
 });
-document.getElementById("cloudMenuClose").addEventListener("click", () => sideMenu.close());
+async function dismissSideMenu() {
+  if (!sideMenu.open || sideMenu.classList.contains("cloud-side-closing")) return;
+  if ((CSS.supports("overlay: auto") && CSS.supports("transition-behavior: allow-discrete")) ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    sideMenu.close();
+    return;
+  }
+  // Older browsers need the dialog to stay modal until its exit animation ends.
+  const { transform, opacity } = getComputedStyle(sideMenu);
+  sideMenu.classList.add("cloud-side-closing");
+  const motion = sideMenu.animate(
+    [{ transform, opacity }, { transform: "translateX(calc(100% + 24px))", opacity: 0 }],
+    { duration: 260, easing: "cubic-bezier(.22,.85,.3,1)", fill: "forwards" },
+  );
+  try {
+    await motion.finished;
+  } finally {
+    sideMenu.close();
+    motion.cancel();
+    sideMenu.classList.remove("cloud-side-closing");
+  }
+}
+document.getElementById("cloudMenuClose").addEventListener("click", dismissSideMenu);
+sideMenu.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  void dismissSideMenu();
+});
 sideMenu.addEventListener("close", () => menuToggle.setAttribute("aria-expanded", "false"));
 sideMenu.addEventListener("click", (event) => {
   if (event.target !== sideMenu) return;
   const { left, right, top, bottom } = sideMenu.getBoundingClientRect();
   if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
-    sideMenu.close();
+    void dismissSideMenu();
   }
 });
 const loadedUsers = new Map();
