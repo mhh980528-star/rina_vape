@@ -7,7 +7,7 @@
 1. 기본 Supabase 프로젝트에는 DB 마이그레이션이 이미 적용되어 있습니다. 다른 새 프로젝트로 이전할 때는 `supabase/migrations/`의 SQL을 번호 순서대로 적용합니다.
 2. Authentication에서 이메일/비밀번호 로그인을 켜고 첫 관리자 계정을 만듭니다. SQL Editor에서 확인된 관리자 계정의 ID를 `rina_private.account_admins(user_id)`에 추가합니다. 앱에서 회원가입을 제어하려면 Supabase Auth의 신규 가입 허용을 활성화한 상태에서 앱 사이드 메뉴의 **계정 관리** 토글을 사용합니다.
 3. Connect 화면에서 프로젝트 URL과 `sb_publishable_`로 시작하는 브라우저용 키를 확인합니다.
-4. GitHub Pages 실제 URL을 확인한 뒤 Authentication URL Configuration의 Site URL에 설정합니다.
+4. Supabase **Authentication → URL Configuration**의 **Site URL**과 **Redirect URLs**에 GitHub Pages 운영 주소를 설정합니다. 현재 운영 주소는 `https://mhh980528-star.github.io/rina_vape/`입니다. 비밀번호 재설정 메일이 `localhost`로 이동한다면 이 설정을 확인한 뒤 새 메일을 요청합니다.
 
 유저·쿠폰·등록 상태는 로그인한 모든 계정에서 같은 데이터를 사용합니다. 공유 데이터 전체 초기화는 관리자만 할 수 있습니다. 계정을 삭제해도 공유 데이터는 보관됩니다. 브라우저에는 공개 키만 설정합니다. 데이터베이스 비밀번호, access token, service role 키, 실제 고객 데이터는 저장소에 넣지 않습니다.
 
