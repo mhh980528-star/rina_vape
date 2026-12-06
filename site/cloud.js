@@ -504,7 +504,8 @@ function setupAccountManagement() {
   }
 
   function render() {
-    toggle.disabled = busy || signupEnabled === undefined;
+    toggle.hidden = signupEnabled === undefined;
+    toggle.disabled = busy || toggle.hidden;
     toggle.setAttribute("aria-checked", String(signupEnabled === true));
     list.replaceChildren(...accounts.map((account) => {
       const row = document.createElement("li");
@@ -613,10 +614,7 @@ function setupAccountManagement() {
     dialog.showModal();
     await refreshAccess();
     if (!dialog.open || adminTools.hidden) return;
-    signupEnabled = undefined;
-    accounts = [];
-    notice.textContent = "등록 계정을 불러오는 중…";
-    render();
+    if (signupEnabled === undefined) notice.textContent = "등록 계정을 불러오는 중…";
     await run("계정 정보를 불러오지 못했습니다. 닫은 뒤 다시 시도해 주세요.", async () => {
       [accounts, signupEnabled] = await Promise.all([manage("list"), signupAvailability()]);
       notice.textContent = `등록 계정 ${accounts.length}개`;

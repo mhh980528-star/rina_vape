@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Rina Vape</title>
 <link rel="manifest" href="./manifest.webmanifest?v=launcher-glass">
-<link rel="preload" href="./vendor/playfair-brand.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./brand-wordmark.svg" as="image">
 <link rel="apple-touch-icon" href="./icon-192.png?v=launcher-glass">
 <meta name="rina-release" content="__RINA_RELEASE__">
 <meta name="theme-color" content="#f7eee6">
@@ -4689,7 +4689,7 @@ body.coupon-view-active #mainHeaderBanner:hover{
 <section id="cloudGate" aria-label="Rina Vape 로그인">
   <div class="cloud-auth-layout">
     <div class="cloud-panel">
-      <h1 class="app-title">Rina Vape</h1>
+      <h1 class="app-title"><img src="./brand-wordmark.svg" alt="Rina Vape"></h1>
       <p id="cloudGateMessage" role="status">연결을 확인하고 있습니다<span class="cloud-connection-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></p>
       <button id="cloudReconnect" class="search-btn cloud-auth-primary" type="button" hidden>다시 연결</button>
       <form id="cloudLogin" hidden>
@@ -4724,8 +4724,8 @@ body.coupon-view-active #mainHeaderBanner:hover{
       <span class="cloud-menu-line" aria-hidden="true"></span>
       <span class="cloud-menu-line" aria-hidden="true"></span>
     </button>
-    <div class="app-title">Rina Vape</div>
-    <div class="app-sub">당신에게 더 나은 '선택'을 제공합니다.</div>
+    <div class="app-title"><img src="./brand-wordmark.svg" alt="Rina Vape"></div>
+    <div class="app-sub"><img src="./brand-tagline.svg" alt="당신에게 더 나은 '선택'을 제공합니다."></div>
   </div>
   <div class="header-main-hint" id="mainHeaderHint">배너 클릭시 메인 화면으로 이동됩니다.</div>
 
@@ -6445,8 +6445,8 @@ function safeClick(fn){
 <!-- Stable Splash -->
 <div id="splash">
   <div class="splash-inner">
-    <div class="app-title">Rina Vape</div>
-    <div class="app-sub">당신에게 더 나은 '선택'을 제공합니다.</div>
+    <div class="app-title"><img src="./brand-wordmark.svg" alt="Rina Vape"></div>
+    <div class="app-sub"><img src="./brand-tagline.svg" alt="당신에게 더 나은 '선택'을 제공합니다."></div>
   </div>
 </div>
 
@@ -6818,8 +6818,8 @@ document.getElementById("mainUserListBtn").onclick=()=>{ openUserListScreen(); }
 <div id="userListScreen" class="user-list-screen">
   <div class="user-list-inner">
     <div class="app-header user-list-main-link" id="userListHeaderBanner" title="메인 화면으로 이동">
-      <div class="app-title">Rina Vape</div>
-      <div class="app-sub">당신에게 더 나은 '선택'을 제공합니다.</div>
+      <div class="app-title"><img src="./brand-wordmark.svg" alt="Rina Vape"></div>
+      <div class="app-sub"><img src="./brand-tagline.svg" alt="당신에게 더 나은 '선택'을 제공합니다."></div>
     </div>
     <div class="header-main-hint" id="userListHeaderHint">배너 클릭시 메인 화면으로 이동됩니다.</div>
     <div class="user-list-search-box">
@@ -9751,32 +9751,21 @@ body #userListScreen.keep-list-scrollbar {
 .cloud-summary .user-header-right { flex-shrink: 0; }
 
 /* Scroll edges and quick navigation stay outside the scrolling content. */
-@font-face {
-  font-family: "Rina Playfair";
-  src: url("./vendor/playfair-brand.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 700;
-  font-display: block;
-}
-@font-face {
-  font-family: "Rina Banner Korean";
-  src: url("./vendor/noto-banner.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-}
-body .app-title, body #splash .app-title {
-  font-family: "Rina Playfair", Georgia, serif !important;
-  font-weight: 700 !important;
-}
-body .app-sub, body #splash .app-sub {
-  font-family: "Rina Banner Korean", sans-serif !important;
-  font-weight: 400 !important;
-}
 body :is(.app-title, .app-sub) {
   -webkit-text-size-adjust: none;
   text-size-adjust: none;
 }
+body :is(.app-title, .app-sub) img {
+  display: inline-block;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left center;
+  vertical-align: top;
+}
+body .app-title img { height: clamp(44px, 8.4vw, 73.5px); }
+body .app-sub img { height: 15px; }
+body #cloudGate .app-title img { object-position: center; }
 body .rv-scroll-jumps {
   position: absolute;
   inset: auto 0 calc(100% + 8px);
@@ -9904,6 +9893,7 @@ body :is(#userListEditBtn, #rvMenuEdit)[hidden] { display: none !important; }
 }
 @media (max-width: 600px) {
   body :is(.app-header, #splash .splash-inner) .app-title { font-size: 42px !important; }
+  body :is(.app-header, #splash .splash-inner) .app-title img { height: 44px; }
   #userListEditBtn { display: none !important; }
   .rv-context-hamburger[data-mode="userlist"] #rvMenuEdit { display: flex; margin-top: 6px; }
   #rvMenuEdit.active { background: #d6ede7; color: #204e48; }
@@ -10073,6 +10063,8 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   display: flex; align-items: center; flex: none; width: 46px; height: 28px;
   padding: 3px; border: 1px solid #fffe; border-radius: 99px; background: #78727e;
 }
+#cloudSignupToggle[hidden] { display:none; }
+#cloudSignupToggle:disabled { opacity:1; }
 #cloudSignupToggle[aria-checked="true"] { background: #397f6c; }
 #cloudSignupToggle::before {
   content: ""; width: 20px; height: 20px; background: white; border-radius: 50%;
@@ -10301,7 +10293,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   <div id="cloudAccountAdminTools" hidden>
     <div class="cloud-account-setting">
       <span id="cloudSignupLabel">회원가입 활성화</span>
-      <button id="cloudSignupToggle" type="button" role="switch" aria-checked="false" aria-labelledby="cloudSignupLabel" disabled></button>
+      <button id="cloudSignupToggle" type="button" hidden role="switch" aria-checked="false" aria-labelledby="cloudSignupLabel" disabled></button>
     </div>
     <p id="cloudAccountsStatus" role="status"></p>
     <ul id="cloudAccountsList" aria-label="등록 계정"></ul>
