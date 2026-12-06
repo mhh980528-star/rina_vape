@@ -662,19 +662,19 @@ function setupAccountManagement() {
     }
   }
   function closeRoleMenu(restoreFocus = false) {
-    roleMenu.hidden = true;
+    roleMenu.inert = true;
     roleToggle.setAttribute("aria-expanded", "false");
     if (restoreFocus) roleToggle.focus({ preventScroll: true });
   }
 
   function openRoleMenu(option) {
-    roleMenu.hidden = false;
+    roleMenu.inert = false;
     roleToggle.setAttribute("aria-expanded", "true");
     option.focus({ preventScroll: true });
   }
 
   roleToggle.addEventListener("click", () => {
-    if (roleMenu.hidden) {
+    if (roleMenu.inert) {
       openRoleMenu(roleOptions.find(option => option.dataset.role === draftRole) || roleOptions[0]);
     } else {
       closeRoleMenu();
@@ -689,7 +689,7 @@ function setupAccountManagement() {
     if (!rolePicker.contains(event.relatedTarget)) closeRoleMenu();
   });
   rolePicker.addEventListener("keydown", event => {
-    if (roleMenu.hidden) return;
+    if (roleMenu.inert) return;
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();

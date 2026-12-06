@@ -10181,6 +10181,11 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   justify-content: space-between;
   gap: 10px;
   margin: 12px 0;
+  padding: 8px 10px;
+  border: 1px solid #ffffffd9;
+  border-radius: 16px;
+  background: linear-gradient(150deg, #ffffff65, #ffffff22);
+  box-shadow: inset 0 1px 1px #ffffffa6;
 }
 #cloudPermissionsTarget { min-width: 0; margin: 0; overflow-wrap: anywhere; font-weight: 700; }
 .cloud-permission-role-picker {
@@ -10211,6 +10216,7 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   border: solid currentColor;
   border-width: 0 2px 2px 0;
   transform: translateY(-2px) rotate(45deg);
+  transition: transform .24s var(--rv-settle);
 }
 #cloudPermissionsRole[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
 #cloudPermissionsRoleMenu {
@@ -10227,8 +10233,22 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   border-radius: 17px;
   background: linear-gradient(145deg, #fffaf5, #e8f5ef 60%, #f4eff9);
   box-shadow: inset 0 1px 2px #fff, 0 10px 24px #35434a2c;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-6px) scale(.96);
+  transform-origin: top right;
+  transition: opacity .18s ease, transform .24s var(--rv-settle), visibility 0s .24s;
 }
-#cloudPermissionsRoleMenu[hidden] { display: none; }
+#cloudPermissionsRoleMenu:not([inert]) {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+}
+#cloudPermissionsRoleMenu[inert] { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  #cloudPermissionsRole::after, #cloudPermissionsRoleMenu { transition: none; }
+}
 #cloudPermissionsRoleMenu button {
   display: flex;
   align-items: center;
@@ -10305,7 +10325,7 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   .cloud-dialog-loading[data-loading]::before { animation: none; }
 }
 #cloudPermissionsScope, #cloudPermissionsStatus { font-size: 13px; color: var(--rv-muted); }
-#cloudPermissionsScope { display: grid; margin: 12px 0; line-height: 1.5; }
+#cloudPermissionsScope { display: grid; margin: 12px 0; line-height: 1.5; text-align: right; }
 .cloud-permission-scope {
   grid-area: 1 / 1;
   margin: 0;
@@ -10623,7 +10643,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
         aria-describedby="cloudPermissionsScope" disabled>
         <span id="cloudPermissionsRoleValue">개별 설정</span>
       </button>
-      <div id="cloudPermissionsRoleMenu" role="menu" aria-labelledby="cloudPermissionsRoleLabel" hidden>
+      <div id="cloudPermissionsRoleMenu" role="menu" aria-labelledby="cloudPermissionsRoleLabel" inert>
         <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-role="admin">관리자</button>
         <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-role="deputy">부관리자</button>
         <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-role="none">일반</button>
@@ -11012,7 +11032,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       popup.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
       return;
     }
-    if (popup.id === "cloudPermissions" && !document.getElementById("cloudPermissionsRoleMenu").hidden) {
+    if (popup.id === "cloudPermissions" && !document.getElementById("cloudPermissionsRoleMenu").inert) {
       const roleToggle = document.getElementById("cloudPermissionsRole");
       roleToggle.click();
       roleToggle.focus({ preventScroll: true });
