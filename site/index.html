@@ -9407,7 +9407,7 @@ body .custom-dialog-close:active { transform: scale(.95); }
   }
 }
 
-/* Main-screen account drawer */
+/* Main-screen floating account menu */
 body #cloudMenuToggle {
   position: absolute;
   z-index: 1;
@@ -9467,22 +9467,26 @@ body:is(.cloud-locked, .coupon-view-active, :has(#userListScreen.active)) #cloud
   display: none;
 }
 body #cloudSideMenu {
+  --menu-inline-gap: clamp(12px, 3vw, 28px);
+  --menu-top: calc(clamp(14px, 3vh, 28px) + env(safe-area-inset-top));
+  --menu-right: calc(var(--menu-inline-gap) + env(safe-area-inset-right));
+  --menu-bottom: calc(14px + env(safe-area-inset-bottom));
   position: fixed;
-  inset: 0 0 0 auto;
+  inset: var(--menu-top) var(--menu-right) auto auto;
   box-sizing: border-box;
   margin: 0;
-  padding: max(20px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
-    max(20px, env(safe-area-inset-bottom)) 18px;
-  width: min(320px, calc(100vw - 24px));
-  height: 100dvh;
+  padding: clamp(14px, 4vw, 20px);
+  width: min(340px, calc(100% - var(--menu-right) - var(--menu-inline-gap) - env(safe-area-inset-left)));
   max-width: none;
-  max-height: none;
+  max-height: calc(100dvh - var(--menu-top) - var(--menu-bottom));
   overflow-y: auto;
-  border: 1px solid #ffffffd9;
-  border-radius: 28px 0 0 28px;
+  overscroll-behavior: contain;
+  border: 1px solid #ffffffec;
+  border-radius: 28px;
   color: var(--rv-ink);
-  background: linear-gradient(152deg, #fff9f3f5, #eef8f4ef 55%, #f3edf9f2);
-  box-shadow: inset 1px 0 2px #fff, -14px 0 40px #3a2e4a32;
+  background: linear-gradient(152deg, #fff9f3fa, #edf8f4f7 55%, #f3edf9f7);
+  box-shadow: inset 0 1px 2px #fff, 0 18px 44px #3a2e4a36;
+  transform-origin: top right;
   flex-direction: column;
   gap: 18px;
 }
@@ -9491,16 +9495,16 @@ body #cloudSideMenu[open] {
   animation: cloud-side-enter .26s var(--rv-settle) both;
 }
 #cloudSideMenu::backdrop {
-  background: #30232a47;
-  -webkit-backdrop-filter: blur(5px);
-  backdrop-filter: blur(5px);
+  background: #30232a38;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
 }
 @keyframes cloud-side-enter {
-  from { transform: translateX(24px); opacity: 0; }
+  from { transform: translate(10px, -8px) scale(.975); opacity: 0; }
 }
 @supports (overlay: auto) and (transition-behavior: allow-discrete) {
   body #cloudSideMenu {
-    transform: translateX(calc(100% + 24px));
+    transform: translate(10px, -8px) scale(.975);
     opacity: 0;
     pointer-events: none;
     transition: transform .26s var(--rv-settle), opacity .21s ease-in,
@@ -9508,7 +9512,7 @@ body #cloudSideMenu[open] {
   }
   body #cloudSideMenu[open] {
     animation: none;
-    transform: translateX(0);
+    transform: none;
     opacity: 1;
     pointer-events: auto;
   }
@@ -9519,7 +9523,7 @@ body #cloudSideMenu[open] {
   }
   #cloudSideMenu[open]::backdrop { opacity: 1; pointer-events: auto; }
   @starting-style {
-    body #cloudSideMenu[open] { transform: translateX(24px); opacity: 0; }
+    body #cloudSideMenu[open] { transform: translate(10px, -8px) scale(.975); opacity: 0; }
     #cloudSideMenu[open]::backdrop { opacity: 0; }
   }
 }
