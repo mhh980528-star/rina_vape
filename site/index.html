@@ -10419,6 +10419,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   const coupons = document.getElementById("userContainer");
   const hint = document.getElementById("rvBackHint");
   const hintDuration = 2400;
+  const sideMenu = document.getElementById("cloudSideMenu");
   const mobileHistoryId = crypto.randomUUID();
   let active;
   let hintTimer;
@@ -10557,6 +10558,18 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   window.addEventListener("pointerup", armBrowserBack, true);
   window.addEventListener("click", armBrowserBack, true);
 
+  function disarmExitForMenu() {
+    if (!mobile.matches) return;
+    backDeadline = 0;
+    closeHint();
+  }
+
+  // A native dialog cancel can close the menu without generating a popstate.
+  sideMenu.addEventListener("cancel", disarmExitForMenu);
+  document.addEventListener("click", event => {
+    if (event.target.closest("#cloudMenuToggle, #rvMenuToggle")) disarmExitForMenu();
+  }, true);
+
   const observer = new MutationObserver(trackRoute);
   observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
   observer.observe(list, { attributes: true, attributeFilter: ["class"] });
@@ -10574,12 +10587,13 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       return;
     }
 
-    if (document.getElementById("cloudSideMenu").open) {
-      // Browsers that deliver a history event instead of dialog cancel consume this back press here.
+    const menuClose = sideMenu.open
+      ? document.getElementById("cloudMenuClose")
+      : document.querySelector(".rv-context-hamburger.open #rvMenuToggle");
+    if (menuClose) {
       pushRoute(active, active.index);
-      backDeadline = 0;
-      closeHint();
-      document.getElementById("cloudMenuClose").click();
+      disarmExitForMenu();
+      menuClose.click();
       return;
     }
 
