@@ -4871,11 +4871,17 @@ function prepareUserForCouponEntry(name){
   });
 }
 
+const compactCouponMotion = matchMedia("(max-width: 600px), (hover: none) and (pointer: coarse)");
+
 function setCouponOpenState(set, wrap, label, arrow, isOpen){
   set.collapsed = !isOpen;
   label.textContent = isOpen ? "쿠폰 닫기" : "쿠폰 열기";
   label.parentElement.setAttribute("aria-expanded", String(isOpen));
   arrow.classList.toggle("arrow-rotated", isOpen);
+  if(compactCouponMotion.matches){
+    wrap.style.maxHeight = isOpen ? "none" : "0px";
+    return;
+  }
   if(isOpen){
     requestAnimationFrame(()=>{
       if(!set.collapsed) wrap.style.maxHeight = wrap.scrollHeight + "px";
@@ -5585,10 +5591,7 @@ function renderCouponSet(container,name,user,setIdx){
     label.textContent = "쿠폰 열기";
     arrow.classList.remove("arrow-rotated");
   }else{
-    wrap.style.maxHeight=wrap.scrollHeight+"px";
-    label.textContent = "쿠폰 닫기";
-    arrow.classList.add("arrow-rotated");
-    requestAnimationFrame(()=>{ if(!set.collapsed) wrap.style.maxHeight=wrap.scrollHeight+"px"; });
+    setCouponOpenState(set, wrap, label, arrow, true);
   }
 
   function handleCouponSetToggle(e, fromCard){
@@ -9857,6 +9860,40 @@ body :is(#userListEditBtn, #rvMenuEdit)[hidden] { display: none !important; }
 }
 #userListScreen.fade-scroll-top::before,
 #userListScreen.fade-scroll-bottom::after { opacity: 1; }
+@media (max-width: 600px), (hover: none) and (pointer: coarse) {
+  /* Keep expanding a coupon to one layout pass on touch screens. */
+  body .coupon-card .collapsible {
+    transition: none !important;
+    max-height: none !important;
+  }
+  body .coupon-set-card:has(> .coupon-set-top .coupon-toggle-btn[aria-expanded="false"]) > .collapsible {
+    display: none;
+  }
+  body .coupon-list-entry :is(.user-card, .coupon-card),
+  body .user-list-group {
+    animation: none !important;
+  }
+  body :is(.user-list-group-card, .user-card, .user-list-search-box, .coupon-add-btn, .cloud-pagination),
+  #userListScreen::before,
+  #userListScreen::after {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  #userListScreen::before,
+  #userListScreen::after {
+    background: #f8f2eea8;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 600px),
+       (prefers-reduced-motion: no-preference) and (hover: none) and (pointer: coarse) {
+  body .coupon-set-card:has(> .coupon-set-top .coupon-toggle-btn[aria-expanded="true"]) > .collapsible {
+    animation: coupon-content-enter .16s ease-out;
+  }
+}
+@keyframes coupon-content-enter {
+  from { opacity: .4; transform: translateY(-3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 @media (max-width: 600px), (any-pointer: coarse) {
   html, body, body *, body *::before, body *::after {
     -webkit-tap-highlight-color: transparent !important;
@@ -9869,10 +9906,6 @@ body :is(#userListEditBtn, #rvMenuEdit)[hidden] { display: none !important; }
 @media (hover: none) and (pointer: coarse) {
   body :is(button, a, .user-list-group-card, .coupon-set-card, .coupon-slot, .app-header) {
     touch-action: manipulation;
-  }
-  body :is(.user-list-group-card, .user-card) {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
 }
 @media (max-width: 600px) {
