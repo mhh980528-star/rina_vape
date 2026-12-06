@@ -6,6 +6,7 @@
 <title>Rina Vape</title>
 <link rel="manifest" href="./manifest.webmanifest?v=launcher-glass">
 <link rel="preload" href="./brand-wordmark.svg" as="image">
+<link rel="modulepreload" href="./vendor/supabase.js">
 <link rel="apple-touch-icon" href="./icon-192.png?v=launcher-glass">
 <meta name="rina-release" content="__RINA_RELEASE__">
 <meta name="theme-color" content="#f7eee6">
@@ -5675,9 +5676,6 @@ async function executeSearch(){
 }
 
 document.getElementById("searchBtn").onclick=()=>{ void executeSearch(); };
-document.getElementById("searchInput").addEventListener("keydown",e=>{
-  if(e.key==="Enter") void executeSearch();
-});
 
 /* ======================
    유저 목록 화면
@@ -5686,16 +5684,18 @@ document.getElementById("searchInput").addEventListener("keydown",e=>{
 let userPaginationObserver;
 const USER_LIST_GROUPS_PER_PAGE = 5;
 const userListNameOrder = new Intl.Collator("ko-KR");
+const unopenedUserGroups = new WeakMap();
 
 function updateUserListScrollIndicator(){
   const screen = document.getElementById("userListScreen");
   const rail = document.getElementById("userListScrollIndicator");
   const viewport = screen.clientHeight;
-  const scrollRange = screen.scrollHeight - viewport;
+  const contentHeight = screen.scrollHeight;
+  const scrollRange = contentHeight - viewport;
   const keepScrollbar = screen.classList.contains("keep-list-scrollbar");
   rail.hidden = !viewport || screen.offsetWidth !== screen.clientWidth || (scrollRange <= 1 && !keepScrollbar);
   if(rail.hidden) return;
-  const fraction = Math.min(1, viewport / screen.scrollHeight);
+  const fraction = Math.min(1, viewport / contentHeight);
   const position = scrollRange > 0 ? Math.min(1, Math.max(0, screen.scrollTop / scrollRange)) : 0;
   rail.style.setProperty("--scroll-thumb-size", `${fraction * 100}%`);
   rail.style.setProperty("--scroll-thumb-top", `${position * (1 - fraction) * 100}%`);
@@ -5730,7 +5730,13 @@ document.addEventListener("DOMContentLoaded", ()=>{
   const observer = new ResizeObserver(updateUserListScrollbar);
   observer.observe(screen);
   observer.observe(screen.querySelector(".user-list-inner"));
-  screen.addEventListener("scroll", updateUserListScrollIndicator, { passive: true });
+  let scrollFrame;
+  screen.addEventListener("scroll", () => {
+    scrollFrame ??= requestAnimationFrame(() => {
+      scrollFrame = undefined;
+      updateUserListScrollIndicator();
+    });
+  }, { passive: true });
 });
 
 function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
@@ -5773,7 +5779,7 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
 
   const paginate = filterInitial;
   const groupsPerPage = USER_LIST_GROUPS_PER_PAGE;
-  const surnames = [...groups.keys()].sort((a,b)=>a.localeCompare(b, "ko-KR"));
+  const surnames = [...groups.keys()].sort(userListNameOrder.compare);
   const slices = paginate ? Math.ceil(surnames.length / groupsPerPage) : 1;
   page = Math.max(0, Math.min(page, slices - 1));
   const visibleSurnames = paginate ? surnames.slice(page * groupsPerPage, (page + 1) * groupsPerPage) : surnames;
@@ -5872,72 +5878,11 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
     const body = document.createElement("div");
     body.className = "user-list-group-body";
 
-    const ul = document.createElement("ul");
-    ul.className = "user-list-names";
-
-    users.forEach(u=>{
-      const li = document.createElement("li");
-      li.className = userListEditMode ? "user-list-name-row edit-mode" : "user-list-name-row";
-
-      const nameBtn = document.createElement("button");
-      nameBtn.type = "button";
-      nameBtn.className = "user-list-name-btn";
-      nameBtn.textContent = u;
-      nameBtn.onclick = (e)=>{
-        e.stopPropagation();
-        if(userListEditMode) return;
-
-        const searchInput = document.getElementById("searchInput");
-        const name = getUserNameFromRow(li);
-        if(searchInput) searchInput.value = name;
-        renderExactUser(name, true);
-        closeUserListScreen();
-        document.body.classList.remove('lock-scroll');
-        document.getElementById('wrap').classList.add('top-align');
-      };
-      li.appendChild(nameBtn);
-      const day = window.rinaCloud?.dateFor(db[u]);
-      if(day){
-        const created = document.createElement("time");
-        created.className = "user-list-first-coupon-date";
-        created.dateTime = day;
-        created.textContent = day.slice(2).replaceAll("-", ". ") + ".";
-        created.setAttribute("aria-label", "쿠폰 최초 생성일 " + created.textContent);
-        li.appendChild(created);
-      }
-
-
-      if(userListEditMode){
-        const editWrap = document.createElement("div");
-        editWrap.className = "user-list-edit-actions";
-
-        const renameBtn = document.createElement("button");
-        renameBtn.type = "button";
-        renameBtn.className = "user-list-mini-btn rename";
-        renameBtn.textContent = "수정";
-        renameBtn.onclick = (e)=>{
-          e.stopPropagation();
-          void renameUserFromList(getUserNameFromRow(li));
-        };
-
-        const deleteBtn = document.createElement("button");
-        deleteBtn.type = "button";
-        deleteBtn.className = "user-list-mini-btn delete";
-        deleteBtn.textContent = "삭제";
-        deleteBtn.onclick = (e)=>{
-          e.stopPropagation();
-          void deleteUserFromList(getUserNameFromRow(li));
-        };
-
-        editWrap.appendChild(renameBtn);
-        editWrap.appendChild(deleteBtn);
-        li.appendChild(editWrap);
-      }
-
-      ul.appendChild(li);
-    });
-
-    body.appendChild(ul);
+    if(initiallyOpen){
+      renderUserListNames(body, users);
+    }else{
+      unopenedUserGroups.set(card, users);
+    }
     card.appendChild(header);
     card.appendChild(body);
     groupEl.appendChild(card);
@@ -5949,8 +5894,8 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
     body.classList.add(initiallyOpen ? "body-open" : "body-closed");
     body.style.maxHeight = initiallyOpen ? "none" : "0px";
 
-    body.addEventListener("transitionend", ()=>{
-      if(card.dataset.open === "true"){
+    body.addEventListener("transitionend", event=>{
+      if(event.target === body && event.propertyName === "max-height" && card.dataset.open === "true"){
         body.style.maxHeight = body.scrollHeight + "px";
       }
     });
@@ -5965,6 +5910,47 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
   groupsWrap.appendChild(rows);
   if(inlineNav) userPaginationObserver.observe(inlineNav);
   updateUserListScrollbar();
+}
+
+function renderUserListNames(body, users){
+  const ul = document.createElement("ul");
+  ul.className = "user-list-names";
+
+  users.forEach(u=>{
+    const li = document.createElement("li");
+    li.className = "user-list-name-row";
+
+    const nameBtn = document.createElement("button");
+    nameBtn.type = "button";
+    nameBtn.className = "user-list-name-btn";
+    nameBtn.textContent = u;
+    nameBtn.onclick = (e)=>{
+      e.stopPropagation();
+      if(userListEditMode) return;
+
+      const searchInput = document.getElementById("searchInput");
+      const name = getUserNameFromRow(li);
+      if(searchInput) searchInput.value = name;
+      renderExactUser(name, true);
+      closeUserListScreen();
+      document.body.classList.remove('lock-scroll');
+      document.getElementById('wrap').classList.add('top-align');
+    };
+    li.appendChild(nameBtn);
+    const day = window.rinaCloud?.dateFor(db[u]);
+    if(day){
+      const created = document.createElement("time");
+      created.className = "user-list-first-coupon-date";
+      created.dateTime = day;
+      created.textContent = day.slice(2).replaceAll("-", ". ") + ".";
+      created.setAttribute("aria-label", "쿠폰 최초 생성일 " + created.textContent);
+      li.appendChild(created);
+    }
+
+    if(userListEditMode) addEditActionsToUserRow(li);
+    ul.appendChild(li);
+  });
+  body.appendChild(ul);
 }
 
 function refreshUserListEditButton(){
@@ -6000,6 +5986,11 @@ function setUserListGroupOpen(card, isOpen){
   body.classList.toggle("body-closed", !isOpen);
 
   if(isOpen){
+    const names = unopenedUserGroups.get(card);
+    if(names){
+      unopenedUserGroups.delete(card);
+      renderUserListNames(body, names);
+    }
     body.style.maxHeight = body.scrollHeight + "px";
   }else{
     body.style.maxHeight = body.scrollHeight + "px";
@@ -6009,10 +6000,14 @@ function setUserListGroupOpen(card, isOpen){
 }
 
 function addEditActionsToUserRow(row){
-  if(!row || row.querySelector(".user-list-edit-actions")) return;
   row.classList.add("edit-mode");
+  const existing = row.querySelector(".user-list-edit-actions");
+  if(existing){
+    existing.style.removeProperty("opacity");
+    existing.style.removeProperty("transform");
+    return;
+  }
 
-  const name = getUserNameFromRow(row);
   const editWrap = document.createElement("div");
   editWrap.className = "user-list-edit-actions";
 
@@ -6048,8 +6043,9 @@ function enableUserListEditModeNoRender(){
     addEditActionsToUserRow(row);
   });
 
-  document.querySelectorAll(".user-list-group-card").forEach(card=>{
-    requestAnimationFrame(()=> setUserListGroupOpen(card, true));
+  requestAnimationFrame(()=>{
+    if(!userListEditMode) return;
+    document.querySelectorAll(".user-list-group-card").forEach(card=> setUserListGroupOpen(card, true));
   });
 }
 
@@ -6063,7 +6059,9 @@ function disableUserListEditModeNoRender(){
     if(actions){
       actions.style.opacity = "0";
       actions.style.transform = "translateX(8px)";
-      setTimeout(()=> actions.remove(), 180);
+      setTimeout(()=>{
+        if(!row.classList.contains("edit-mode")) actions.remove();
+      }, 180);
     }
   });
 
@@ -7138,8 +7136,8 @@ function ensureCouponAddButtonForUserCard(userCard, user){
     const query = String(q || "").trim();
     if(!query) return [];
     return Object.keys(db)
-      .sort((a,b)=>a.localeCompare(b, "ko-KR"))
-      .filter(createUserListSearchMatcher(query));
+      .filter(createUserListSearchMatcher(query))
+      .sort(userListNameOrder.compare);
   };
 })();
 </script>
@@ -7223,17 +7221,6 @@ function ensureCouponAddButtonForUserCard(userCard, user){
   try{
     executeSearch = window.executeSearch;
   }catch(_err){}
-
-  document.addEventListener("DOMContentLoaded", ()=>{
-    const searchBtn = document.getElementById("searchBtn");
-    const searchInput = document.getElementById("searchInput");
-    if(searchBtn) searchBtn.onclick = ()=>{ void window.executeSearch(); };
-    if(searchInput){
-      searchInput.onkeydown = (e)=>{
-        if(e.key === "Enter") void window.executeSearch();
-      };
-    }
-  });
 })();
 </script>
 
@@ -7331,7 +7318,7 @@ function ensureCouponAddButtonForUserCard(userCard, user){
     if(searchInput){
       searchInput.addEventListener("input", renderCouponLiveSearch);
       searchInput.addEventListener("keydown", e=>{
-        if(e.key === "Enter"){
+        if(e.key === "Enter" && !e.isComposing && e.keyCode !== 229){
           e.preventDefault();
           void window.executeSearch();
         }
