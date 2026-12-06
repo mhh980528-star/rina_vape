@@ -4869,7 +4869,6 @@ function prepareUserForCouponEntry(name){
     set.collapsed = true;
     set.editing = false;
   });
-  save();
 }
 
 function setCouponOpenState(set, wrap, label, arrow, isOpen){
@@ -4878,16 +4877,11 @@ function setCouponOpenState(set, wrap, label, arrow, isOpen){
   label.parentElement.setAttribute("aria-expanded", String(isOpen));
   arrow.classList.toggle("arrow-rotated", isOpen);
   if(isOpen){
-    wrap.style.maxHeight = wrap.scrollHeight + "px";
     requestAnimationFrame(()=>{
-      wrap.style.maxHeight = wrap.scrollHeight + "px";
+      if(!set.collapsed) wrap.style.maxHeight = wrap.scrollHeight + "px";
     });
   }else{
-    wrap.style.maxHeight = wrap.scrollHeight + "px";
-    void wrap.offsetHeight;
-    requestAnimationFrame(()=>{
-      wrap.style.maxHeight = "0px";
-    });
+    wrap.style.maxHeight = "0px";
   }
 }
 
@@ -5594,7 +5588,7 @@ function renderCouponSet(container,name,user,setIdx){
     wrap.style.maxHeight=wrap.scrollHeight+"px";
     label.textContent = "쿠폰 닫기";
     arrow.classList.add("arrow-rotated");
-    requestAnimationFrame(()=>{ wrap.style.maxHeight=wrap.scrollHeight+"px"; });
+    requestAnimationFrame(()=>{ if(!set.collapsed) wrap.style.maxHeight=wrap.scrollHeight+"px"; });
   }
 
   function handleCouponSetToggle(e, fromCard){
@@ -5608,9 +5602,7 @@ function renderCouponSet(container,name,user,setIdx){
       e.preventDefault();
       e.stopPropagation();
     }
-    const shouldOpen = set.collapsed;
-    setCouponOpenState(set, wrap, label, arrow, shouldOpen);
-    save();
+    setCouponOpenState(set, wrap, label, arrow, set.collapsed);
   }
 
   toggle.onclick=(e)=>handleCouponSetToggle(e, false);
