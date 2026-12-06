@@ -6994,35 +6994,6 @@ document.getElementById("mainUserListBtn").onclick=()=>{ openUserListScreen(); }
   }
 }
 
-/* 유저 목록 검색창 모바일 정리 */
-@media(max-width:600px){
-  .user-list-search-box{
-    min-height:60px !important;
-    padding:8px 12px 8px 18px !important;
-    gap:10px !important;
-  }
-  .user-list-search-box input{
-    font-size:15px !important;
-  }
-  .user-list-search-box .user-list-search-btn{
-    flex-basis:96px !important;
-    width:96px !important;
-    min-width:96px !important;
-    max-width:96px !important;
-    height:42px !important;
-    font-size:15px !important;
-  }
-}
-@media(max-width:360px){
-  .user-list-search-box .user-list-search-btn{
-    flex-basis:82px !important;
-    width:82px !important;
-    min-width:82px !important;
-    max-width:82px !important;
-    height:40px !important;
-    font-size:14px !important;
-  }
-}
 </style>
 
 
@@ -8944,18 +8915,7 @@ body :focus {
     padding-inline: clamp(12px, 4vw, 20px) !important;
     white-space: nowrap;
   }
-  body .search-box,
-  body #mainAddUserArea {
-    padding-inline: 14px 9px !important;
-    gap: 8px !important;
-  }
-  body .search-box > #searchBtn,
-  body #mainAddUserArea > .main-add-user-btn {
-    flex-basis: 80px !important;
-    width: 80px !important;
-    min-width: 80px !important;
-    font-size: 14px !important;
-  }
+
 }
 
 /* Glass controls and spring timing */
@@ -9443,25 +9403,57 @@ body .custom-dialog-close:active { transform: scale(.95); }
   }
 }
 
-/* Reserve a separate lane for each mobile input and its action. */
+/* Shared sizing for the home, coupon and user-list search controls. */
+body :is(.search-box, #mainAddUserArea, .user-list-search-box) {
+  --search-min-height: 64px;
+  --search-padding: 10px 20px 10px 24px;
+  --search-gap: 12px;
+  --search-button-width: 104px;
+  --search-button-height: 44px;
+  --search-button-font: 16px;
+  min-height: var(--search-min-height) !important;
+  padding: var(--search-padding) !important;
+  gap: var(--search-gap) !important;
+  align-items: center;
+}
+body :is(.search-box, #mainAddUserArea, .user-list-search-box) > input {
+  flex: 1 1 0 !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  height: auto !important;
+  font-size: 16px !important;
+  text-overflow: ellipsis;
+}
+body :is(.search-box, #mainAddUserArea, .user-list-search-box) > :is(#searchBtn, #userListSearchBtn, .main-add-user-btn) {
+  flex: 0 0 var(--search-button-width) !important;
+  width: var(--search-button-width) !important;
+  min-width: var(--search-button-width) !important;
+  max-width: var(--search-button-width) !important;
+  height: var(--search-button-height) !important;
+  padding: 0 !important;
+  font-size: var(--search-button-font) !important;
+  line-height: normal !important;
+  white-space: nowrap;
+}
 @media (max-width: 600px) {
   body :is(.search-box, #mainAddUserArea, .user-list-search-box) {
-    gap: 10px !important;
-  }
-  body :is(#searchInput, #addUserInput, #userListSearchInput) {
-    flex: 1 1 0 !important;
-    width: 0 !important;
-    min-width: 0 !important;
-    font-size: 16px !important;
-    text-overflow: ellipsis;
+    --search-min-height: 60px;
+    --search-padding: 8px 12px 8px 18px;
+    --search-gap: 10px;
+    --search-button-width: 96px;
+    --search-button-height: 42px;
+    --search-button-font: 15px;
   }
   body :is(#searchInput, #addUserInput, #userListSearchInput)::placeholder {
     font-size: 14px;
     letter-spacing: 0;
   }
-  body :is(.search-box, #mainAddUserArea, .user-list-search-box) > button {
-    flex-shrink: 0 !important;
-    white-space: nowrap;
+}
+@media (max-width: 360px) {
+  body :is(.search-box, #mainAddUserArea, .user-list-search-box) {
+    --search-button-width: 82px;
+    --search-button-height: 40px;
+    --search-button-font: 14px;
   }
 }
 
