@@ -10,7 +10,7 @@ const gateMessage = document.getElementById("cloudGateMessage");
 const reconnect = document.getElementById("cloudReconnect");
 const status = document.getElementById("cloudStatus");
 const signedInEmail = document.getElementById("cloudSignedInEmail");
-const adminBadge = document.getElementById("cloudAdminBadge");
+const roleBadges = document.querySelectorAll(".cloud-role-badge");
 const retry = document.getElementById("cloudRetry");
 const syncIsland = document.getElementById("cloudSyncIsland");
 const syncPill = document.getElementById("cloudSyncPill");
@@ -603,12 +603,7 @@ function setupAccountManagement() {
   const roleMenu = document.getElementById("cloudPermissionsRoleMenu");
   const roleOptions = [...roleMenu.querySelectorAll("[data-role]")];
   const rolePicker = roleToggle.closest(".cloud-permission-role-picker");
-  const permissionScope = document.getElementById("cloudPermissionsScope");
-  const roleScopes = {
-    admin: "전체 고객 DB, 백업 불러오기·내보내기, 계정 관리 등 모든 권한이 부여됩니다.",
-    deputy: "전체 고객 DB를 조회하고 유저를 등록·편집·삭제할 수 있습니다. 백업 불러오기·내보내기는 관리자 전용입니다.",
-    none: "고객 DB와 유저 관리 권한이 꺼집니다. 아래 토글로 개별 권한을 부여할 수 있습니다.",
-  };
+  const permissionScopes = document.querySelectorAll("#cloudPermissionsScope [data-role]");
   let permissionAccount;
   let draftPermissions;
   let draftRole = "";
@@ -620,8 +615,9 @@ function setupAccountManagement() {
     for (const option of roleOptions) {
       option.setAttribute("aria-checked", String(option.dataset.role === draftRole));
     }
-    permissionScope.textContent = roleScopes[draftRole] ||
-      "개별 DB 접근은 본인이 등록했거나 배정받은 유저에 적용됩니다.";
+    for (const scope of permissionScopes) {
+      scope.classList.toggle("is-current", scope.dataset.role === draftRole);
+    }
     for (const button of permissionSwitches) {
       const key = button.dataset.permission;
       button.setAttribute("aria-checked", String(draftPermissions?.[key] === true));
@@ -868,7 +864,8 @@ function setupAccountManagement() {
   });
 
   function setAdminVisibility(visible) {
-    adminBadge.hidden = !visible;
+    const badgeRole = visible ? "admin" : customerAccess === "deputy" ? "deputy" : "none";
+    for (const badge of roleBadges) badge.hidden = badge.dataset.role !== badgeRole;
     adminTools.hidden = !visible;
     document.getElementById("cloudDataManagement").hidden = !visible;
     document.getElementById("cloudImportSection").hidden = !visible;
@@ -1309,7 +1306,7 @@ async function start() {
       clearTimeout(dismissPullTimer);
       syncIsland.removeAttribute("data-pull");
       signedInEmail.textContent = "";
-      adminBadge.hidden = true;
+      for (const badge of roleBadges) badge.hidden = true;
       document.getElementById("cloudImportSection").hidden = true;
       document.getElementById("cloudExportSection").hidden = true;
       document.getElementById("cloudDataManagement").hidden = true;

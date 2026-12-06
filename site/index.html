@@ -9618,7 +9618,7 @@ body :is(.cloud-menu-icon, .rv-hamburger-btn):active,
   justify-content: space-between;
   gap: 8px;
 }
-#cloudAdminBadge {
+.cloud-role-badge {
   flex: none;
   padding: 3px 9px;
   border: 1px solid #ffffffdc;
@@ -9629,6 +9629,14 @@ body :is(.cloud-menu-icon, .rv-hamburger-btn):active,
   line-height: 1.35;
   font-weight: 750;
   white-space: nowrap;
+}
+.cloud-role-badge[data-role="deputy"] {
+  background: linear-gradient(150deg, #f8eee9, #f7dfc4);
+  color: #684238;
+}
+.cloud-role-badge[data-role="none"] {
+  background: linear-gradient(150deg, #f8f3fc, #eee9f7);
+  color: #51445f;
 }
 #cloudSignedInEmail {
   min-width: 0;
@@ -10141,7 +10149,8 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   justify-content: space-between;
   gap: 9px;
   min-height: 38px;
-  min-width: 88px;
+  min-width: 106px;
+  white-space: nowrap;
   font-size: 14px;
   background: linear-gradient(145deg, #fffdfbef, #e4f4ef);
   box-shadow: inset 0 1px 2px #fff, 0 4px 12px #2d495413;
@@ -10193,7 +10202,17 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
 @media (hover: hover) {
   #cloudPermissionsRoleMenu button:hover { background: #dcefe8; }
 }
-.cloud-permission-scope, #cloudPermissionsStatus { font-size:13px; color:var(--rv-muted); }
+#cloudPermissionsScope, #cloudPermissionsStatus { font-size: 13px; color: var(--rv-muted); }
+#cloudPermissionsScope { display: grid; margin: 12px 0; line-height: 1.5; }
+.cloud-permission-scope {
+  grid-area: 1 / 1;
+  margin: 0;
+  visibility: hidden;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.cloud-permission-scope.is-current { visibility: visible; }
+.cloud-permission-scope span { display: block; }
 #cloudPermissionsStatus:empty { display:none; }
 #cloudPermissionsForm .cloud-account-confirm-actions { margin-top:14px; }
 #cloudPasswordForm { display: grid; gap: 12px; margin-top: 14px; }
@@ -10411,7 +10430,9 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       <h3 id="cloudSignedInTitle">로그인 계정</h3>
       <div class="cloud-side-account-identity">
         <p id="cloudSignedInEmail"></p>
-        <span id="cloudAdminBadge" hidden>관리자</span>
+        <span id="cloudAdminBadge" class="cloud-role-badge" data-role="admin" hidden>관리자</span>
+        <span class="cloud-role-badge" data-role="deputy" hidden>부관리자</span>
+        <span class="cloud-role-badge" data-role="none" hidden>일반</span>
       </div>
     </div>
     <button id="cloudAccountManage" class="cloud-side-action" type="button" hidden>계정 관리</button>
@@ -10470,7 +10491,22 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       </div>
     </div>
   </div>
-  <p id="cloudPermissionsScope" class="cloud-permission-scope"></p>
+  <div id="cloudPermissionsScope">
+    <p class="cloud-permission-scope is-current" data-role="">
+      <span>개별 DB 접근은 본인이 등록했거나 배정받은 유저에 적용됩니다.</span>
+    </p>
+    <p class="cloud-permission-scope" data-role="admin">
+      <span>전체 고객 DB, 백업 불러오기·내보내기, 계정 관리 등 모든 권한이 부여됩니다.</span>
+    </p>
+    <p class="cloud-permission-scope" data-role="deputy">
+      <span>전체 고객 DB를 조회하고 유저를 등록·편집·삭제할 수 있습니다.</span>
+      <span>백업 불러오기·내보내기는 관리자 전용입니다.</span>
+    </p>
+    <p class="cloud-permission-scope" data-role="none">
+      <span>고객 DB와 유저 관리 권한이 꺼집니다.</span>
+      <span>아래 토글로 개별 권한을 부여할 수 있습니다.</span>
+    </p>
+  </div>
   <form id="cloudPermissionsForm">
     <div class="cloud-account-setting">
       <span id="permission-db_access">DB 접근 권한</span>
