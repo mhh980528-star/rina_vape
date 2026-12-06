@@ -519,6 +519,8 @@ window.rinaCloud = {
   canCreateCustomers: () => customerPermissions.create_users === true,
   canEditCustomers: () => customerPermissions.edit_users === true,
   canDeleteCustomers: () => customerPermissions.delete_users === true,
+  canImportCustomers: () => owner != null && customerAccess === "admin",
+  requireCustomerImportAccess,
   flush,
   report: (error) => showStatus(error.message || "데이터를 불러오지 못했습니다."),
 };
@@ -596,15 +598,35 @@ function setupAccountManagement() {
   const permissionSave = document.getElementById("cloudPermissionsSave");
   const permissionCancel = document.getElementById("cloudPermissionsCancel");
   const permissionSwitches = [...permissionForm.querySelectorAll("[data-permission]")];
+  const roleToggle = document.getElementById("cloudPermissionsRole");
+  const roleValue = document.getElementById("cloudPermissionsRoleValue");
+  const roleMenu = document.getElementById("cloudPermissionsRoleMenu");
+  const roleOptions = [...roleMenu.querySelectorAll("[data-role]")];
+  const rolePicker = roleToggle.closest(".cloud-permission-role-picker");
+  const permissionScope = document.getElementById("cloudPermissionsScope");
+  const roleScopes = {
+    admin: "전체 고객 DB, 백업 불러오기·내보내기, 계정 관리 등 모든 권한이 부여됩니다.",
+    deputy: "전체 고객 DB를 조회하고 유저를 등록·편집·삭제할 수 있습니다. 백업 불러오기·내보내기는 관리자 전용입니다.",
+    none: "고객 DB와 유저 관리 권한이 꺼집니다. 아래 토글로 개별 권한을 부여할 수 있습니다.",
+  };
   let permissionAccount;
   let draftPermissions;
+  let draftRole = "";
   let permissionSaving = false;
 
   function renderPermissions() {
+    roleToggle.disabled = permissionSaving || !draftPermissions;
+    roleValue.textContent = roleOptions.find(option => option.dataset.role === draftRole)?.textContent || "개별 설정";
+    for (const option of roleOptions) {
+      option.setAttribute("aria-checked", String(option.dataset.role === draftRole));
+    }
+    permissionScope.textContent = roleScopes[draftRole] ||
+      "개별 DB 접근은 본인이 등록했거나 배정받은 유저에 적용됩니다.";
     for (const button of permissionSwitches) {
       const key = button.dataset.permission;
       button.setAttribute("aria-checked", String(draftPermissions?.[key] === true));
-      button.disabled = permissionSaving || !draftPermissions || (key !== "db_access" && !draftPermissions.db_access);
+      button.disabled = permissionSaving || !draftPermissions || draftRole === "admin" ||
+        (key !== "db_access" && !draftPermissions.db_access);
     }
     permissionSave.disabled = permissionSaving || !draftPermissions;
     permissionCancel.disabled = permissionSaving;
@@ -613,6 +635,7 @@ function setupAccountManagement() {
   async function openPermissions(account) {
     permissionAccount = account;
     draftPermissions = null;
+    draftRole = "";
     permissionTarget.textContent = account.email || account.id;
     permissionNote.textContent = "권한을 불러오는 중…";
     renderPermissions();
@@ -620,13 +643,72 @@ function setupAccountManagement() {
     try {
       const permissions = requireData(await client.rpc("rina_staff_permissions", { target_id: account.id }));
       if (!permissionDialog.open || permissionAccount !== account) return;
-      draftPermissions = permissions;
+      draftPermissions = Object.fromEntries(permissionSwitches.map(({ dataset }) =>
+        [dataset.permission, permissions[dataset.permission] === true]));
+      draftRole = permissions.role === "staff" ? "" : permissions.role ?? (draftPermissions.db_access ? "" : "none");
       permissionNote.textContent = "";
     } catch {
       if (permissionAccount === account) permissionNote.textContent = "권한을 불러오지 못했습니다. 닫고 다시 열어 주세요.";
     } finally {
       if (permissionAccount === account) renderPermissions();
     }
+  }
+  function closeRoleMenu(restoreFocus = false) {
+    roleMenu.hidden = true;
+    roleToggle.setAttribute("aria-expanded", "false");
+    if (restoreFocus) roleToggle.focus({ preventScroll: true });
+  }
+
+  function openRoleMenu(option) {
+    roleMenu.hidden = false;
+    roleToggle.setAttribute("aria-expanded", "true");
+    option.focus({ preventScroll: true });
+  }
+
+  roleToggle.addEventListener("click", () => {
+    if (roleMenu.hidden) {
+      openRoleMenu(roleOptions.find(option => option.dataset.role === draftRole) || roleOptions[0]);
+    } else {
+      closeRoleMenu();
+    }
+  });
+  roleToggle.addEventListener("keydown", event => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    openRoleMenu(event.key === "ArrowDown" ? roleOptions[0] : roleOptions.at(-1));
+  });
+  rolePicker.addEventListener("focusout", event => {
+    if (!rolePicker.contains(event.relatedTarget)) closeRoleMenu();
+  });
+  rolePicker.addEventListener("keydown", event => {
+    if (roleMenu.hidden) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeRoleMenu(true);
+      return;
+    }
+    const index = roleOptions.indexOf(event.target);
+    if (index === -1) return;
+    const count = roleOptions.length;
+    const next = { ArrowDown: (index + 1) % count, ArrowUp: (index + count - 1) % count, Home: 0, End: count - 1 };
+    if (!Object.hasOwn(next, event.key)) return;
+    event.preventDefault();
+    roleOptions[next[event.key]].focus({ preventScroll: true });
+  });
+  permissionDialog.addEventListener("pointerdown", event => {
+    if (!rolePicker.contains(event.target)) closeRoleMenu();
+  });
+  permissionDialog.addEventListener("close", () => closeRoleMenu());
+  for (const option of roleOptions) {
+    option.addEventListener("click", () => {
+      draftRole = option.dataset.role;
+      for (const { dataset } of permissionSwitches) {
+        draftPermissions[dataset.permission] = draftRole !== "none";
+      }
+      renderPermissions();
+      closeRoleMenu(true);
+    });
   }
   for (const button of permissionSwitches) {
     button.addEventListener("click", () => {
@@ -635,6 +717,7 @@ function setupAccountManagement() {
       if (!draftPermissions.db_access) {
         for (const { dataset } of permissionSwitches) draftPermissions[dataset.permission] = false;
       }
+      draftRole = draftPermissions.db_access ? "" : "none";
       renderPermissions();
     });
   }
@@ -650,12 +733,15 @@ function setupAccountManagement() {
     permissionNote.textContent = "저장 중…";
     renderPermissions();
     try {
-      requireData(await client.rpc("rina_staff_permissions", {
+      const saved = requireData(await client.rpc("rina_staff_permissions", {
         target_id: permissionAccount.id,
-        permissions: draftPermissions,
+        permissions: draftRole ? { role: draftRole } : draftPermissions,
       }));
+      permissionAccount.is_admin = saved.role === "admin";
+      permissionAccount.can_receive_admin = !permissionAccount.is_admin;
       notice.textContent = `${permissionTarget.textContent} 계정의 권한을 저장했습니다.`;
       await dismissPopup(permissionDialog);
+      render();
     } catch {
       permissionNote.textContent = "권한을 저장하지 못했습니다. 다시 시도해 주세요.";
     } finally {
@@ -681,6 +767,18 @@ function setupAccountManagement() {
       meta.textContent = account.is_admin ? `관리자 · 최근 로그인 ${lastLogin}` : `최근 로그인 ${lastLogin}`;
       details.append(name, meta);
       row.append(details);
+      const actions = document.createElement("div");
+      actions.className = "cloud-account-row-actions";
+      if (account.id !== owner && (account.is_admin || account.can_receive_admin)) {
+        const grant = document.createElement("button");
+        grant.type = "button";
+        grant.className = "cloud-account-chip";
+        grant.textContent = "권한 부여";
+        grant.disabled = busy;
+        grant.setAttribute("aria-label", `${label} 계정 권한 부여`);
+        grant.addEventListener("click", () => { void openPermissions(account); });
+        actions.append(grant);
+      }
       if (!account.is_admin) {
         const remove = document.createElement("button");
         remove.type = "button";
@@ -696,21 +794,9 @@ function setupAccountManagement() {
             notice.textContent = "계정이 삭제되었습니다.";
           });
         });
-        const actions = document.createElement("div");
-        actions.className = "cloud-account-row-actions";
-        if (account.can_receive_admin) {
-          const grant = document.createElement("button");
-          grant.type = "button";
-          grant.className = "cloud-account-chip";
-          grant.textContent = "권한 부여";
-          grant.disabled = busy;
-          grant.setAttribute("aria-label", `${label} 계정 권한 부여`);
-          grant.addEventListener("click", () => { void openPermissions(account); });
-          actions.append(grant);
-        }
         actions.append(remove);
-        row.append(actions);
       }
+      if (actions.childElementCount) row.append(actions);
       return row;
     }));
   }
@@ -785,7 +871,8 @@ function setupAccountManagement() {
     adminBadge.hidden = !visible;
     adminTools.hidden = !visible;
     document.getElementById("cloudDataManagement").hidden = !visible;
-    document.getElementById("cloudExportSection").hidden = !visible || customerAccess !== "admin";
+    document.getElementById("cloudImportSection").hidden = !visible;
+    document.getElementById("cloudExportSection").hidden = !visible;
   }
 
   async function refreshAccess() {
@@ -1223,6 +1310,9 @@ async function start() {
       syncIsland.removeAttribute("data-pull");
       signedInEmail.textContent = "";
       adminBadge.hidden = true;
+      document.getElementById("cloudImportSection").hidden = true;
+      document.getElementById("cloudExportSection").hidden = true;
+      document.getElementById("cloudDataManagement").hidden = true;
       document.getElementById("cloudAccountManage").hidden = true;
       document.body.classList.add("cloud-locked");
       document.dispatchEvent(new Event("rina:workspace-locked"));
@@ -1274,8 +1364,18 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(console.error);
 }
 
+async function requireCustomerImportAccess() {
+  const importOwner = owner;
+  if (!importOwner || customerAccess !== "admin" ||
+      requireData(await client.rpc("rina_manage_accounts", { action: "access" })) !== true ||
+      owner !== importOwner) {
+    throw new Error("데이터 불러오기는 관리자만 사용할 수 있습니다.");
+  }
+}
+
 const backupPicker = document.getElementById("cloudImportFile");
 document.getElementById("cloudImport").addEventListener("click", async () => {
+  if (!owner || customerAccess !== "admin") return;
   sideMenu.close();
   const shouldImport = await showCustomConfirm(
     "JSON 백업 데이터를 불러오시겠습니까?\n[.json 백업 파일을 불러올 수 있습니다.]",
@@ -1287,7 +1387,7 @@ document.getElementById("cloudImport").addEventListener("click", async () => {
 backupPicker.addEventListener("change", async () => {
   const file = backupPicker.files[0];
   backupPicker.value = "";
-  if (!file || !owner) return;
+  if (!file || !owner || customerAccess !== "admin") return;
   const progress = beginImportProgress("JSON 파일 읽는 중");
   try {
     const text = await readImportFile(file, progress);
@@ -1327,6 +1427,7 @@ async function restoreBackup(backup, progress) {
   if (!await showCustomConfirm(`새 유저 ${newEntries.length}명을 공유 목록으로 가져올까요?\n기존 이름 ${skipped}개는 건너뜁니다.`)) return;
   progress.show("저장 준비 중");
   await progress.paint();
+  await requireCustomerImportAccess();
   for (const [name, user] of newEntries) {
     if (!Object.hasOwn(db, name)) db[name] = user;
   }

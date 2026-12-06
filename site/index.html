@@ -1805,6 +1805,7 @@ body.custom-dialog-open{
     return JSON.stringify(normalized);
   }
   async function runAutoSyncOnce(options={}){
+    if(!window.rinaCloud?.canImportCustomers()) return { skipped:true, reason:"permission" };
     if(ui.autoSyncBusy) return { skipped:true, reason:"busy" };
     const config = readAutoSyncConfig();
     if(!config.enabled || !config.url) return { skipped:true, reason:"disabled" };
@@ -1815,6 +1816,7 @@ body.custom-dialog-open{
     const progress = silent ? null : window.rinaCloud.beginImportProgress("시트 연결 중");
 
     try{
+      await window.rinaCloud.requireCustomerImportAccess();
       const source = resolveAutoSyncSource(config.url);
       if(!source) throw new Error("\uC790\uB3D9 \uB3D9\uAE30\uD654 URL \uD615\uC2DD\uC744 \uD655\uC778\uD574\uC8FC\uC138\uC694.");
 
@@ -1847,6 +1849,7 @@ body.custom-dialog-open{
       }
       progress?.update("저장 준비 중");
       if(progress) await progress.paint();
+      await window.rinaCloud.requireCustomerImportAccess();
       cleanupAutoSyncedSets();
       const applied = applyImportRecords(tagRecordsForAutoSync(records));
       if(window.rinaCloud && !await window.rinaCloud.flush(progress?.update)) throw new Error("데이터를 저장하지 못했습니다.");
@@ -1887,6 +1890,7 @@ body.custom-dialog-open{
   }
 
   async function openAutoSyncSetup(){
+    if(!window.rinaCloud?.canImportCustomers()) return;
     const current = readAutoSyncConfig();
     const urlInput = await showCustomPrompt(
       "\uC790\uB3D9 \uB3D9\uAE30\uD654\uC6A9 \uAD6C\uAE00 \uC2DC\uD2B8 URL \uB610\uB294 CSV URL\uC744 \uC785\uB825\uD574\uC8FC\uC138\uC694.\n\uBE44\uC6CC\uB450\uACE0 \uD655\uC778\uD558\uBA74 \uC790\uB3D9 \uB3D9\uAE30\uD654\uAC00 \uD574\uC81C\uB429\uB2C8\uB2E4.",
@@ -2292,6 +2296,7 @@ body.custom-dialog-open{
     }
     progress.update("저장 준비 중");
     await progress.paint();
+    await window.rinaCloud.requireCustomerImportAccess();
     const applied = applyImportRecords(records);
     if(!await window.rinaCloud.flush(progress.update)) throw new Error("데이터를 저장하지 못했습니다.");
     await progress.paint();
@@ -2343,6 +2348,7 @@ body.custom-dialog-open{
     ui.meta = meta;
 
     button.addEventListener("click", async ()=>{
+      if(!window.rinaCloud?.canImportCustomers()) return;
       document.getElementById("cloudSideMenu").close();
       const compatibleExtensions = SHEET_IMPORT_ACCEPT
         .split(",")
@@ -2366,7 +2372,10 @@ body.custom-dialog-open{
 
     input.addEventListener("change", async ()=>{
       const file = input.files && input.files[0];
-      if(!file) return;
+      if(!file || !window.rinaCloud?.canImportCustomers()){
+        input.value = "";
+        return;
+      }
       setImportBusy(true);
       setImportStatus(`\uBD88\uB7EC\uC624\uB294 \uC911: ${file.name}`, false, true);
       const progress = window.rinaCloud.beginImportProgress("파일 읽는 중");
@@ -10109,7 +10118,81 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   background: #ffffff80;
 }
 .cloud-account-setting { margin-top: 14px; }
-#cloudPermissionsTarget { overflow-wrap:anywhere; font-weight:700; }
+.cloud-permission-account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 12px 0;
+}
+#cloudPermissionsTarget { min-width: 0; margin: 0; overflow-wrap: anywhere; font-weight: 700; }
+.cloud-permission-role-picker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+}
+#cloudPermissionsRole {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  min-height: 38px;
+  min-width: 88px;
+  font-size: 14px;
+  background: linear-gradient(145deg, #fffdfbef, #e4f4ef);
+  box-shadow: inset 0 1px 2px #fff, 0 4px 12px #2d495413;
+}
+#cloudPermissionsRole::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+#cloudPermissionsRole[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
+#cloudPermissionsRoleMenu {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  gap: 3px;
+  width: max-content;
+  min-width: 134px;
+  padding: 5px;
+  border: 1px solid #fff;
+  border-radius: 17px;
+  background: linear-gradient(145deg, #fffaf5, #e8f5ef 60%, #f4eff9);
+  box-shadow: inset 0 1px 2px #fff, 0 10px 24px #35434a2c;
+}
+#cloudPermissionsRoleMenu[hidden] { display: none; }
+#cloudPermissionsRoleMenu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+  padding: 6px 11px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: #234b47;
+  text-align: start;
+}
+#cloudPermissionsRoleMenu button[aria-checked="true"] {
+  border-color: #fff;
+  background: #cce9df;
+}
+#cloudPermissionsRoleMenu button[aria-checked="true"]::after { content: "✓"; }
+#cloudPermissionsRoleMenu button:focus-visible { outline: 2px solid #397f6c; outline-offset: -2px; }
+@media (hover: hover) {
+  #cloudPermissionsRoleMenu button:hover { background: #dcefe8; }
+}
 .cloud-permission-scope, #cloudPermissionsStatus { font-size:13px; color:var(--rv-muted); }
 #cloudPermissionsStatus:empty { display:none; }
 #cloudPermissionsForm .cloud-account-confirm-actions { margin-top:14px; }
@@ -10308,7 +10391,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       <span class="cloud-menu-line" aria-hidden="true"></span>
     </button>
   </div>
-  <section id="cloudImportSection" class="cloud-side-category" aria-labelledby="cloudImportTitle">
+  <section id="cloudImportSection" class="cloud-side-category" aria-labelledby="cloudImportTitle" hidden>
     <h3 id="cloudImportTitle">데이터 불러오기</h3>
     <div id="cloudSheetImportSlot"></div>
     <button id="cloudImport" class="cloud-side-action" type="button">JSON 백업 데이터</button>
@@ -10371,8 +10454,23 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
 </dialog>
 <dialog id="cloudPermissions" class="cloud-account-dialog" aria-labelledby="cloudPermissionsTitle">
   <h2 id="cloudPermissionsTitle">권한 부여</h2>
-  <p id="cloudPermissionsTarget"></p>
-  <p class="cloud-permission-scope">DB 접근은 본인이 등록했거나 배정받은 유저에 적용됩니다.</p>
+  <div class="cloud-permission-account">
+    <p id="cloudPermissionsTarget"></p>
+    <div class="cloud-permission-role-picker">
+      <span id="cloudPermissionsRoleLabel">역할</span>
+      <button id="cloudPermissionsRole" class="cloud-account-chip" type="button" aria-haspopup="menu" aria-expanded="false"
+        aria-controls="cloudPermissionsRoleMenu" aria-labelledby="cloudPermissionsRoleLabel cloudPermissionsRoleValue"
+        aria-describedby="cloudPermissionsScope" disabled>
+        <span id="cloudPermissionsRoleValue">개별 설정</span>
+      </button>
+      <div id="cloudPermissionsRoleMenu" role="menu" aria-labelledby="cloudPermissionsRoleLabel" hidden>
+        <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-role="admin">관리자</button>
+        <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-role="deputy">부관리자</button>
+        <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-role="none">일반</button>
+      </div>
+    </div>
+  </div>
+  <p id="cloudPermissionsScope" class="cloud-permission-scope"></p>
   <form id="cloudPermissionsForm">
     <div class="cloud-account-setting">
       <span id="permission-db_access">DB 접근 권한</span>
