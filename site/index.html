@@ -9468,17 +9468,18 @@ body:is(.cloud-locked, .coupon-view-active, :has(#userListScreen.active)) #cloud
 }
 body #cloudSideMenu {
   --menu-inline-gap: clamp(12px, 3vw, 28px);
-  --menu-top: calc(clamp(14px, 3vh, 28px) + env(safe-area-inset-top));
+  --menu-block-gap: calc(clamp(14px, 3dvh, 28px) + max(env(safe-area-inset-top), env(safe-area-inset-bottom)));
+  --menu-slide-offset: clamp(24px, 8vw, 56px);
   --menu-right: calc(var(--menu-inline-gap) + env(safe-area-inset-right));
-  --menu-bottom: calc(14px + env(safe-area-inset-bottom));
   position: fixed;
-  inset: var(--menu-top) var(--menu-right) auto auto;
+  inset: var(--menu-block-gap) var(--menu-right) auto auto;
   box-sizing: border-box;
   margin: 0;
   padding: clamp(14px, 4vw, 20px);
   width: min(340px, calc(100% - var(--menu-right) - var(--menu-inline-gap) - env(safe-area-inset-left)));
   max-width: none;
-  max-height: calc(100dvh - var(--menu-top) - var(--menu-bottom));
+  height: calc(100dvh - 2 * var(--menu-block-gap));
+  max-height: none;
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid #ffffffec;
@@ -9486,7 +9487,6 @@ body #cloudSideMenu {
   color: var(--rv-ink);
   background: linear-gradient(152deg, #fff9f3fa, #edf8f4f7 55%, #f3edf9f7);
   box-shadow: inset 0 1px 2px #fff, 0 18px 44px #3a2e4a36;
-  transform-origin: top right;
   flex-direction: column;
   gap: 18px;
 }
@@ -9500,11 +9500,11 @@ body #cloudSideMenu[open] {
   backdrop-filter: blur(3px);
 }
 @keyframes cloud-side-enter {
-  from { transform: translate(10px, -8px) scale(.975); opacity: 0; }
+  from { transform: translateX(var(--menu-slide-offset)); opacity: 0; }
 }
 @supports (overlay: auto) and (transition-behavior: allow-discrete) {
   body #cloudSideMenu {
-    transform: translate(10px, -8px) scale(.975);
+    transform: translateX(var(--menu-slide-offset));
     opacity: 0;
     pointer-events: none;
     transition: transform .26s var(--rv-settle), opacity .21s ease-in,
@@ -9523,7 +9523,7 @@ body #cloudSideMenu[open] {
   }
   #cloudSideMenu[open]::backdrop { opacity: 1; pointer-events: auto; }
   @starting-style {
-    body #cloudSideMenu[open] { transform: translate(10px, -8px) scale(.975); opacity: 0; }
+    body #cloudSideMenu[open] { transform: translateX(var(--menu-slide-offset)); opacity: 0; }
     #cloudSideMenu[open]::backdrop { opacity: 0; }
   }
 }

@@ -74,7 +74,7 @@ async function dismissSideMenu() {
   const { transform, opacity } = getComputedStyle(sideMenu);
   sideMenu.classList.add("cloud-side-closing");
   const motion = sideMenu.animate(
-    [{ transform, opacity }, { transform: "translate(10px, -8px) scale(.975)", opacity: 0 }],
+    [{ transform, opacity }, { transform: "translateX(var(--menu-slide-offset))", opacity: 0 }],
     { duration: 260, easing: "cubic-bezier(.22,.85,.3,1)", fill: "forwards" },
   );
   try {
