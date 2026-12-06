@@ -5198,6 +5198,9 @@ function renderCouponSet(container,name,user,setIdx){
   let wrap=document.createElement("div");
   wrap.className="collapsible";
 
+  const content = document.createElement("div");
+  content.className = "coupon-content";
+
   let grid=document.createElement("div");
   grid.className="coupon-grid";
 
@@ -5404,7 +5407,7 @@ function renderCouponSet(container,name,user,setIdx){
     grid.appendChild(slot);
   });
 
-  wrap.appendChild(grid);
+  content.appendChild(grid);
 
   let mem=document.createElement("div");
   mem.className="memo-section";
@@ -5582,7 +5585,8 @@ function renderCouponSet(container,name,user,setIdx){
     mem.appendChild(ed);
   }
 
-  wrap.appendChild(mem);
+  content.appendChild(mem);
+  wrap.appendChild(content);
   cc.appendChild(wrap);
   container.appendChild(cc);
 
@@ -9869,13 +9873,22 @@ body :is(#userListEditBtn, #rvMenuEdit)[hidden] { display: none !important; }
 #userListScreen.fade-scroll-top::before,
 #userListScreen.fade-scroll-bottom::after { opacity: 1; }
 @media (max-width: 600px), (hover: none) and (pointer: coarse) {
-  /* Keep expanding a coupon to one layout pass on touch screens. */
+  /* Expand immediately and collapse from the content's natural height. */
   body .coupon-card .collapsible {
-    transition: none !important;
+    display: grid;
+    grid-template-rows: 1fr;
     max-height: none !important;
+    transition: none !important;
+  }
+  body .coupon-card .coupon-content {
+    min-height: 0;
+    overflow: hidden;
   }
   body .coupon-set-card:has(> .coupon-set-top .coupon-toggle-btn[aria-expanded="false"]) > .collapsible {
-    display: none;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
   }
   body .coupon-list-entry :is(.user-card, .coupon-card),
   body .user-list-group {
@@ -9894,6 +9907,10 @@ body :is(#userListEditBtn, #rvMenuEdit)[hidden] { display: none !important; }
 }
 @media (prefers-reduced-motion: no-preference) and (max-width: 600px),
        (prefers-reduced-motion: no-preference) and (hover: none) and (pointer: coarse) {
+  body .coupon-set-card:has(> .coupon-set-top .coupon-toggle-btn[aria-expanded="false"]) > .collapsible {
+    transition: grid-template-rows .28s var(--rv-settle), opacity .20s ease,
+      visibility 0s .28s !important;
+  }
   body .coupon-set-card:has(> .coupon-set-top .coupon-toggle-btn[aria-expanded="true"]) > .collapsible {
     animation: coupon-content-enter .16s ease-out;
   }
