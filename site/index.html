@@ -5785,26 +5785,52 @@ document.addEventListener("DOMContentLoaded", ()=>{
   }, { passive: true });
 });
 
+function hideUserPagination(dock, groupsWrap, screen){
+  const floating = dock.classList.contains("is-visible");
+  const floatingNav = dock.firstElementChild;
+  dock.classList.remove("is-visible");
+  dock.inert = true;
+  if(!floatingNav) return;
+
+  const exit = dock.getAnimations();
+  if(floating || exit.length){
+    // Keep the outgoing glass surface mounted until its opacity and motion finish.
+    Promise.allSettled(exit.map(animation => animation.finished)).then(() => {
+      if(dock.firstElementChild === floatingNav && !dock.classList.contains("is-visible")) floatingNav.remove();
+    });
+    return;
+  }
+
+  floatingNav.remove();
+  const inlineNav = groupsWrap.querySelector("nav.cloud-pagination");
+  if(!inlineNav || !screen.classList.contains("active") ||
+     matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const rect = inlineNav.getBoundingClientRect();
+  const viewport = screen.getBoundingClientRect();
+  if(rect.height === 0 || rect.top < viewport.top || rect.bottom > viewport.bottom) return;
+
+  // The filtered list may change height immediately. Let the old bar leave from its current position.
+  inlineNav.inert = true;
+  inlineNav.style.cssText = `position:fixed; top:${rect.top}px; left:${rect.left}px; width:${rect.width}px; z-index:5; margin:0;`;
+  screen.appendChild(inlineNav);
+  inlineNav.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(8px) scale(.96)" }],
+    { duration: 220, easing: "ease-out", fill: "forwards" }).finished.then(
+      () => inlineNav.remove(), () => inlineNav.remove()
+    );
+}
+
 function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
   const screen = document.getElementById("userListScreen");
   const groupsWrap = document.getElementById("userListGroups");
   const dock = document.getElementById("userPaginationDock");
   userPaginationObserver?.disconnect();
   const wasFloating = dock.classList.contains("is-visible");
-  dock.classList.remove("is-visible");
-  dock.inert = true;
-  dock.replaceChildren();
   screen.classList.remove("has-user-pagination");
-  groupsWrap.innerHTML = "";
   groupsWrap.dataset.page = "0";
 
   const q = (keyword || "").trim();
   const allNames = Object.keys(db);
   refreshUserListEditButton();
-  if(allNames.length === 0){
-    groupsWrap.innerHTML = '<div class="user-list-empty">등록된 유저가 없습니다.</div>';
-    return;
-  }
   const match = createUserListSearchMatcher(q);
   const filterInitial = userListInitialFilter && userListInitialFilter !== "all";
   const names = allNames.filter(name=>
@@ -5812,7 +5838,10 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
   ).sort(userListNameOrder.compare);
 
   if(names.length === 0){
-    groupsWrap.innerHTML = '<div class="user-list-empty">검색 결과가 없습니다.</div>';
+    hideUserPagination(dock, groupsWrap, screen);
+    const message = allNames.length ? "검색 결과가 없습니다." : "등록된 유저가 없습니다.";
+    groupsWrap.innerHTML = `<div class="user-list-empty">${message}</div>`;
+    updateUserListScrollbar();
     return;
   }
 
@@ -5827,6 +5856,8 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
   const groupsPerPage = USER_LIST_GROUPS_PER_PAGE;
   const surnames = [...groups.keys()].sort(userListNameOrder.compare);
   const slices = paginate ? Math.ceil(surnames.length / groupsPerPage) : 1;
+  if(slices === 1) hideUserPagination(dock, groupsWrap, screen);
+  groupsWrap.replaceChildren();
   page = Math.max(0, Math.min(page, slices - 1));
   const visibleSurnames = paginate ? surnames.slice(page * groupsPerPage, (page + 1) * groupsPerPage) : surnames;
   groupsWrap.dataset.page = page;
@@ -5868,7 +5899,7 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
     }
 
     inlineNav = createPagination("유저 리스트 페이지 이동");
-    dock.appendChild(createPagination("플로팅 유저 리스트 페이지 이동"));
+    dock.replaceChildren(createPagination("플로팅 유저 리스트 페이지 이동"));
     screen.classList.add("has-user-pagination");
     dock.classList.toggle("is-visible", wasFloating);
     dock.inert = !wasFloating;
@@ -8718,6 +8749,24 @@ body .wrap {
   padding-bottom: 38px;
 }
 
+/* Center only the installed app's home screen inside the usable viewport. */
+html.installed-launch body:not(.coupon-view-active, :has(#userListScreen.active)):has(#wrap:not(.top-align)) {
+  height: auto;
+  padding-block: 0 !important;
+}
+html.installed-launch body:not(.custom-dialog-open, .coupon-view-active, :has(#userListScreen.active)):has(#wrap:not(.top-align)) {
+  overflow-y: auto;
+}
+html.installed-launch body:not(.coupon-view-active, :has(#userListScreen.active)) #wrap:not(.top-align) {
+  --main-viewport-gap: 18px;
+  min-height: 100dvh;
+  padding-block: calc(var(--main-viewport-gap) + env(safe-area-inset-top))
+    calc(var(--main-viewport-gap) + env(safe-area-inset-bottom));
+}
+html.installed-launch body:not(.coupon-view-active, :has(#userListScreen.active)) #wrap:not(.top-align) > .footer-static {
+  margin-bottom: 0;
+}
+
 /* Layered highlights stay with the banner as it moves between screens. */
 body .app-header,
 body #splash .splash-inner {
@@ -9724,13 +9773,13 @@ body .cloud-pagination-count {
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(11px);
-  transition: opacity .22s ease, transform .28s var(--rv-settle), visibility 0s .28s;
+  transform: translateY(9px) scale(.96);
+  transition: opacity .22s ease, transform .26s var(--rv-settle), visibility 0s .26s;
 }
 #userPaginationDock.is-visible {
   opacity: 1;
   visibility: visible;
-  transform: translateY(0);
+  transform: none;
   transition-delay: 0s;
 }
 #userPaginationDock.is-visible .cloud-pagination { pointer-events: auto; }
