@@ -966,6 +966,7 @@ async function start() {
 
   async function openWorkspace() {
     const { user } = requireData(await client.auth.getUser());
+    if (owner && owner !== user.id) document.dispatchEvent(new Event("rina:workspace-locked"));
     owner = user.id;
     customerPermissions = requireData(await client.rpc("rina_staff_permissions"));
     customerAccess = customerPermissions.role;
@@ -1199,6 +1200,7 @@ async function start() {
       clearTimeout(timer);
       queued = false;
       document.body.classList.add("cloud-locked");
+      document.dispatchEvent(new Event("rina:workspace-locked"));
       const { error } = await client.auth.signOut().catch(error => ({ error }));
       if (error) {
         // Revoke the device's remembered session even when the auth server is unavailable.
@@ -1223,6 +1225,7 @@ async function start() {
       adminBadge.hidden = true;
       document.getElementById("cloudAccountManage").hidden = true;
       document.body.classList.add("cloud-locked");
+      document.dispatchEvent(new Event("rina:workspace-locked"));
       document.getElementById("userContainer").replaceChildren();
       document.getElementById("userListGroups").replaceChildren();
       db = Object.create(null);

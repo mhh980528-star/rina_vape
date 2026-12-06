@@ -4748,7 +4748,7 @@ body.coupon-view-active #mainHeaderBanner:hover{
 
   <div class="search-section">
     <div class="search-box">
-      <input id="searchInput" aria-label="유저 이름 검색" placeholder="유저 이름을 검색하세요." />
+      <input id="searchInput" autocomplete="off" aria-label="유저 이름 검색" placeholder="유저 이름을 검색하세요." />
       <button class="search-btn" id="searchBtn">검 색</button>
     </div>
 
@@ -6856,7 +6856,7 @@ document.getElementById("mainUserListBtn").onclick=()=>{ openUserListScreen(); }
     </div>
     <div class="header-main-hint" id="userListHeaderHint">배너 클릭시 메인 화면으로 이동됩니다.</div>
     <div class="user-list-search-box">
-      <input id="userListSearchInput" aria-label="유저 목록에서 이름 검색" placeholder="유저 이름을 검색하세요." />
+      <input id="userListSearchInput" autocomplete="off" aria-label="유저 목록에서 이름 검색" placeholder="유저 이름을 검색하세요." />
       <button id="userListSearchBtn" class="search-btn user-list-search-btn">검 색</button>
     </div>
     <div class="user-list-header">
@@ -10482,9 +10482,8 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   const entryScreen = Object.keys(routePaths).find(screen =>
     new URL(routePaths[screen], document.baseURI).pathname.replace(/\/$/, "") === entryPath
   ) || "main";
-  const entryRoute = entryScreen === "coupon"
-    ? { screen: "coupon", filter: history.state?.rinaMobile?.filter || "" }
-    : { screen: entryScreen };
+  const entryRoute = { screen: entryScreen };
+  const couponFilters = new Map();
   let active;
   let hintTimer;
   let backDeadline = 0;
@@ -10497,14 +10496,25 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   function readRoute() {
     if (list.classList.contains("active")) return { screen: "list" };
     if (document.body.classList.contains("coupon-view-active")) {
-      return { screen: "coupon", filter: currentFilter || "" };
+      return { screen: "coupon" };
     }
     return { screen: "main" };
   }
 
-  function sameRoute(first, second) {
-    return first.screen === second.screen && first.filter === second.filter;
+  function rememberCouponFilter(route) {
+    if (route.screen === "coupon" && currentFilter) {
+      couponFilters.set(route.index, currentFilter);
+    } else {
+      couponFilters.delete(route.index);
+    }
   }
+
+  document.addEventListener("rina:workspace-locked", () => {
+    couponFilters.clear();
+    currentFilter = "";
+    document.getElementById("searchInput").value = "";
+    document.getElementById("userListSearchInput").value = "";
+  });
 
   function routeUrl(route) {
     const url = new URL(routePaths[route.screen], document.baseURI);
@@ -10514,7 +10524,11 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   }
 
   function pushRoute(route, index) {
-    active = { ...route, index };
+    for (const savedIndex of couponFilters.keys()) {
+      if (savedIndex > index) couponFilters.delete(savedIndex);
+    }
+    active = { screen: route.screen, index };
+    rememberCouponFilter(active);
     history.pushState({ ...history.state, rinaMobile: active, rinaMobileDocument: mobileHistoryId }, "", routeUrl(active));
   }
 
@@ -10528,16 +10542,14 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     if (!active || exiting || menuEntry || document.body.classList.contains("cloud-locked")) return;
     const route = readRoute();
     if (restoringTo) {
-      if (sameRoute(route, restoringTo)) {
+      if (route.screen === restoringTo.screen) {
         clearTimeout(restoreTimer);
         restoringTo = undefined;
       }
       return;
     }
-    if (sameRoute(route, active)) return;
     if (route.screen === active.screen) {
-      active = { ...route, index: active.index };
-      history.replaceState({ ...history.state, rinaMobile: active, rinaMobileDocument: mobileHistoryId }, "");
+      rememberCouponFilter(active);
       return;
     }
     closeHint();
@@ -10546,7 +10558,10 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   }
 
   function restoreRoute(route) {
-    if (sameRoute(readRoute(), route)) return;
+    if (document.body.classList.contains("cloud-locked")) return;
+    const filter = couponFilters.get(route.index) || "";
+    if (readRoute().screen === route.screen &&
+        (route.screen !== "coupon" || currentFilter === filter)) return;
     clearTimeout(restoreTimer);
     restoringTo = route;
     restoreTimer = setTimeout(() => { restoringTo = undefined; }, 900);
@@ -10554,14 +10569,11 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       openUserListScreen();
     } else if (route.screen === "main") {
       window.returnToMainUnified();
-    } else if (document.body.classList.contains("coupon-view-active") && currentFilter === route.filter) {
-      closeUserListScreen();
-      document.body.classList.remove("lock-scroll");
-    } else if (route.filter) {
+    } else if (filter) {
       closeUserListScreen();
       document.body.classList.add("coupon-view-active");
       const search = document.getElementById("searchInput");
-      search.value = route.filter;
+      search.value = filter;
       search.dispatchEvent(new Event("input", { bubbles: true }));
     } else {
       window.openMainCouponList();
@@ -10683,7 +10695,11 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   observer.observe(coupons, { childList: true });
 
   window.addEventListener("popstate", event => {
-    const next = event.state?.rinaMobile;
+    const savedRoute = event.state?.rinaMobile;
+    const next = savedRoute && { screen: savedRoute.screen, index: savedRoute.index };
+    if (savedRoute && Object.hasOwn(savedRoute, "filter")) {
+      history.replaceState({ ...event.state, rinaMobile: next }, "");
+    }
     if (!next || event.state.rinaMobileDocument !== mobileHistoryId ||
         !active || exiting) return;
     if (menuEntry && !event.state.rinaMenuEntry) {
@@ -10695,7 +10711,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       return;
     }
     if (event.state.rinaMenuEntry) {
-      const { rinaMenuEntry, ...routeState } = event.state;
+      const { rinaMenuEntry, ...routeState } = history.state;
       history.replaceState(routeState, "");
     }
     if (next.index >= active.index) {
