@@ -10202,6 +10202,62 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
 @media (hover: hover) {
   #cloudPermissionsRoleMenu button:hover { background: #dcefe8; }
 }
+#cloudPermissions {
+  --permission-island-top: max(10px, env(safe-area-inset-top));
+  max-height: calc(100dvh - 2 * (var(--permission-island-top) + 44px));
+}
+#cloudPermissionsLoading {
+  position: fixed;
+  inset: var(--permission-island-top) auto auto 50%;
+  translate: -50% 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  min-height: 34px;
+  box-sizing: border-box;
+  padding: 6px 15px;
+  border: 1px solid #ffffff38;
+  border-radius: 999px;
+  background: linear-gradient(150deg, #314342f5, #1d282cf7);
+  box-shadow: inset 0 1px 0 #ffffff1f, 0 5px 18px #1b343133;
+  color: #f3fbf8;
+  font-size: 12px;
+  font-weight: 650;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-8px) scale(.55, .68);
+  transform-origin: center top;
+  transition: transform .28s var(--rv-settle), opacity .18s ease, visibility 0s .28s;
+}
+#cloudPermissions[open]:not(.is-closing) #cloudPermissionsLoading[data-loading] {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition-delay: .12s;
+}
+#cloudPermissionsLoading::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 1.5px solid #a0cfc867;
+  border-top-color: #c9fff2;
+  border-radius: 50%;
+}
+@supports selector(:popover-open) {
+  #cloudPermissionsLoading:not(:popover-open) { display: none; }
+}
+#cloudPermissionsLoading[data-loading]::before { animation: cloud-sync-spin .8s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  #cloudPermissionsLoading, #cloudPermissions[open] #cloudPermissionsLoading[data-loading] { transition: none; }
+  @supports selector(:popover-open) {
+  #cloudPermissionsLoading:not(:popover-open) { display: none; }
+}
+#cloudPermissionsLoading[data-loading]::before { animation: none; }
+}
 #cloudPermissionsScope, #cloudPermissionsStatus { font-size: 13px; color: var(--rv-muted); }
 #cloudPermissionsScope { display: grid; margin: 12px 0; line-height: 1.5; }
 .cloud-permission-scope {
@@ -10474,6 +10530,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   </div>
 </dialog>
 <dialog id="cloudPermissions" class="cloud-account-dialog" aria-labelledby="cloudPermissionsTitle">
+  <div id="cloudPermissionsLoading" popover="manual" role="status">권한을 불러오는 중<span class="cloud-connection-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></div>
   <h2 id="cloudPermissionsTitle">권한 부여</h2>
   <div class="cloud-permission-account">
     <p id="cloudPermissionsTarget"></p>

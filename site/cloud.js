@@ -593,6 +593,7 @@ function setupAccountManagement() {
 
   const permissionDialog = document.getElementById("cloudPermissions");
   const permissionTarget = document.getElementById("cloudPermissionsTarget");
+  const permissionLoading = document.getElementById("cloudPermissionsLoading");
   const permissionNote = document.getElementById("cloudPermissionsStatus");
   const permissionForm = document.getElementById("cloudPermissionsForm");
   const permissionSave = document.getElementById("cloudPermissionsSave");
@@ -605,6 +606,7 @@ function setupAccountManagement() {
   const rolePicker = roleToggle.closest(".cloud-permission-role-picker");
   const permissionScopes = document.querySelectorAll("#cloudPermissionsScope [data-role]");
   let permissionAccount;
+  let permissionRequest;
   let draftPermissions;
   let draftRole = "";
   let permissionSaving = false;
@@ -629,24 +631,32 @@ function setupAccountManagement() {
   }
 
   async function openPermissions(account) {
+    const request = Symbol();
+    permissionRequest = request;
+    const isCurrent = () => permissionRequest === request && permissionDialog.open &&
+      !permissionDialog.classList.contains("is-closing");
     permissionAccount = account;
     draftPermissions = null;
     draftRole = "";
     permissionTarget.textContent = account.email || account.id;
-    permissionNote.textContent = "권한을 불러오는 중…";
+    permissionNote.textContent = "";
     renderPermissions();
     permissionDialog.showModal();
+    permissionLoading.showPopover?.();
+    permissionLoading.toggleAttribute("data-loading", true);
     try {
       const permissions = requireData(await client.rpc("rina_staff_permissions", { target_id: account.id }));
-      if (!permissionDialog.open || permissionAccount !== account) return;
+      if (!isCurrent()) return;
       draftPermissions = Object.fromEntries(permissionSwitches.map(({ dataset }) =>
         [dataset.permission, permissions[dataset.permission] === true]));
       draftRole = permissions.role === "staff" ? "" : permissions.role ?? (draftPermissions.db_access ? "" : "none");
-      permissionNote.textContent = "";
     } catch {
-      if (permissionAccount === account) permissionNote.textContent = "권한을 불러오지 못했습니다. 닫고 다시 열어 주세요.";
+      if (isCurrent()) permissionNote.textContent = "권한을 불러오지 못했습니다. 닫고 다시 열어 주세요.";
     } finally {
-      if (permissionAccount === account) renderPermissions();
+      if (isCurrent()) {
+        permissionLoading.removeAttribute("data-loading");
+        renderPermissions();
+      }
     }
   }
   function closeRoleMenu(restoreFocus = false) {
@@ -695,7 +705,13 @@ function setupAccountManagement() {
   permissionDialog.addEventListener("pointerdown", event => {
     if (!rolePicker.contains(event.target)) closeRoleMenu();
   });
-  permissionDialog.addEventListener("close", () => closeRoleMenu());
+  permissionDialog.addEventListener("close", () => {
+    if (permissionDialog.open) return;
+    permissionRequest = undefined;
+    permissionLoading.removeAttribute("data-loading");
+    permissionLoading.hidePopover?.();
+    closeRoleMenu();
+  });
   for (const option of roleOptions) {
     option.addEventListener("click", () => {
       draftRole = option.dataset.role;
