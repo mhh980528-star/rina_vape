@@ -469,6 +469,7 @@ function setupAccountManagement() {
   let signupEnabled;
   let accounts = [];
   let accessCheck = 0;
+  const adminTools = document.getElementById("cloudAccountAdminTools");
 
   async function manage(action, fields = {}) {
     return requireData(await client.rpc("rina_manage_accounts", { action, ...fields }));
@@ -608,11 +609,14 @@ function setupAccountManagement() {
     focusTarget.focus({ preventScroll: true });
   });
   openButton.addEventListener("click", async () => {
+    if (!owner) return;
+    dialog.showModal();
+    await refreshAccess();
+    if (!dialog.open || adminTools.hidden) return;
     signupEnabled = undefined;
     accounts = [];
     notice.textContent = "등록 계정을 불러오는 중…";
     render();
-    dialog.showModal();
     await run("계정 정보를 불러오지 못했습니다. 닫은 뒤 다시 시도해 주세요.", async () => {
       [accounts, signupEnabled] = await Promise.all([manage("list"), signupAvailability()]);
       notice.textContent = `등록 계정 ${accounts.length}개`;
@@ -631,7 +635,7 @@ function setupAccountManagement() {
 
   function setAdminVisibility(visible) {
     adminBadge.hidden = !visible;
-    openButton.hidden = !visible;
+    adminTools.hidden = !visible;
     document.getElementById("cloudDataManagement").hidden = !visible;
   }
 
@@ -655,6 +659,9 @@ async function start() {
   const { createClient } = await import("./vendor/supabase.js");
   const preferenceKey = "rina-auto-login";
   const memoryStorage = new Map();
+  const authFragment = new URLSearchParams(location.hash.slice(1));
+  let recoveryLink = authFragment.get("type") === "recovery" && authFragment.has("access_token");
+  const expiredLink = authFragment.has("error_code");
   let rememberSession = false;
   let storageAvailable = true;
   try {
@@ -666,20 +673,20 @@ async function start() {
 
   const storage = {
     getItem(key) {
-      if (rememberSession && storageAvailable) {
+      if (rememberSession && storageAvailable && !recoveryLink) {
         try { return localStorage.getItem(key); } catch { storageAvailable = false; }
       }
       return memoryStorage.get(key) ?? null;
     },
     setItem(key, value) {
       memoryStorage.set(key, value);
-      if (rememberSession && storageAvailable) {
+      if (rememberSession && storageAvailable && !recoveryLink) {
         try { localStorage.setItem(key, value); } catch { storageAvailable = false; }
       }
     },
     removeItem(key) {
       memoryStorage.delete(key);
-      if (rememberSession && storageAvailable) {
+      if (rememberSession && storageAvailable && !recoveryLink) {
         try { localStorage.removeItem(key); } catch { storageAvailable = false; }
       }
     },
@@ -688,7 +695,125 @@ async function start() {
   client = createClient(supabaseUrl, supabasePublishableKey, {
     auth: { storageKey: sessionKey, storage },
   });
+  let recoverySession = false;
+  client.auth.onAuthStateChange(event => {
+    if (event === "PASSWORD_RECOVERY") recoverySession = true;
+  });
   const refreshAccountAccess = setupAccountManagement();
+
+  function showLogin(message = "") {
+    gateMessage.textContent = message;
+    reconnect.hidden = true;
+    form.hidden = false;
+    void refreshSignupButton();
+  }
+
+  const passwordDialog = document.getElementById("cloudPassword");
+  const passwordForm = document.getElementById("cloudPasswordForm");
+  const passwordStatus = document.getElementById("cloudPasswordStatus");
+  const passwordSubmit = document.getElementById("cloudPasswordSubmit");
+  const passwordCancel = document.getElementById("cloudPasswordCancel");
+  let passwordMode;
+
+  function openPasswordDialog(mode) {
+    passwordMode = mode;
+    passwordForm.reset();
+    passwordStatus.textContent = "";
+    passwordCancel.textContent = "취소";
+    passwordSubmit.hidden = false;
+    document.getElementById("cloudPasswordTitle").textContent =
+      mode === "find" ? "비밀번호 찾기" : mode === "recovery" ? "새 비밀번호 설정" : "비밀번호 변경";
+    for (const label of passwordForm.querySelectorAll("[data-password-modes]")) {
+      label.hidden = !label.dataset.passwordModes.split(" ").includes(mode);
+      label.querySelector("input").disabled = label.hidden;
+    }
+    if (mode === "find") passwordForm.elements.email.value = form.elements.email.value;
+    passwordDialog.showModal();
+  }
+
+  async function finishRecovery(message) {
+    const { error } = await client.auth.signOut({ scope: "local" });
+    if (error) throw error;
+    try { localStorage.removeItem(sessionKey); } catch {}
+    recoveryLink = recoverySession = false;
+    passwordDialog.close();
+    showLogin(message);
+  }
+
+  document.getElementById("cloudFindPassword").addEventListener("click", () => openPasswordDialog("find"));
+  document.getElementById("cloudChangePassword").addEventListener("click", () => openPasswordDialog("change"));
+  passwordCancel.addEventListener("click", async () => {
+    if (passwordMode !== "recovery") {
+      passwordDialog.close();
+      return;
+    }
+    try {
+      passwordCancel.disabled = passwordSubmit.disabled = true;
+      await finishRecovery("");
+    } catch {
+      passwordStatus.textContent = "연결 상태를 확인한 뒤 다시 시도해 주세요.";
+    } finally {
+      passwordCancel.disabled = passwordSubmit.disabled = false;
+    }
+  });
+  passwordDialog.addEventListener("cancel", event => {
+    event.preventDefault();
+    passwordCancel.click();
+  });
+  passwordDialog.addEventListener("close", () => passwordForm.reset());
+  passwordForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (passwordSubmit.disabled || passwordSubmit.hidden) return;
+    const fields = passwordForm.elements;
+    if (passwordMode !== "find" && fields.password.value !== fields.confirmPassword.value) {
+      passwordStatus.textContent = "새 비밀번호가 일치하지 않습니다.";
+      fields.confirmPassword.focus();
+      return;
+    }
+    const mode = passwordMode;
+    const nextPassword = fields.password.value;
+    passwordCancel.disabled = passwordSubmit.disabled = true;
+    passwordStatus.textContent = "처리 중…";
+    try {
+      if (mode === "find") {
+        requireData(await client.auth.resetPasswordForEmail(fields.email.value.trim(), {
+          redirectTo: new URL("./", location.href).href,
+        }));
+        passwordStatus.textContent = "등록된 이메일이라면 비밀번호 재설정 링크가 발송됩니다.";
+      } else {
+        if (mode === "change") {
+          const { user } = requireData(await client.auth.getUser());
+          if (!owner || user.id !== owner || !user.email) throw new Error("로그인 상태를 확인해 주세요.");
+          const { user: verified } = requireData(await client.auth.signInWithPassword({
+            email: user.email, password: fields.current.value,
+          }));
+          if (verified.id !== owner) throw new Error("로그인 상태를 확인해 주세요.");
+        } else if (!recoverySession) {
+          throw new Error("유효한 재설정 링크가 필요합니다.");
+        }
+        requireData(await client.auth.updateUser({ password: nextPassword }));
+        if (mode === "recovery") {
+          await finishRecovery("비밀번호를 변경했습니다. 새 비밀번호로 로그인해 주세요.");
+          return;
+        }
+        passwordForm.reset();
+        passwordStatus.textContent = "비밀번호를 변경했습니다.";
+      }
+      passwordSubmit.hidden = true;
+      passwordCancel.textContent = "닫기";
+    } catch (error) {
+      const messages = {
+        invalid_credentials: "현재 비밀번호를 다시 확인해 주세요.",
+        weak_password: "더 강한 비밀번호를 입력해 주세요.",
+        same_password: "기존 비밀번호와 다른 비밀번호를 입력해 주세요.",
+        over_email_send_rate_limit: "메일 발송 요청이 많습니다. 잠시 뒤 다시 시도해 주세요.",
+        session_not_found: "인증이 만료되었습니다. 다시 시도해 주세요.",
+      };
+      passwordStatus.textContent = messages[error.code] || "요청을 완료하지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
+    } finally {
+      passwordCancel.disabled = passwordSubmit.disabled = false;
+    }
+  });
 
   async function openWorkspace() {
     const { user } = requireData(await client.auth.getUser());
@@ -696,6 +821,7 @@ async function start() {
     db = await roster();
     refreshUserListEditButton();
     signedInEmail.textContent = user.email || user.phone || user.id;
+    document.getElementById("cloudAccountManage").hidden = false;
     document.body.classList.remove("cloud-locked");
     gate.inert = true;
     reconnect.hidden = true;
@@ -916,6 +1042,7 @@ async function start() {
       syncIsland.removeAttribute("data-pull");
       signedInEmail.textContent = "";
       adminBadge.hidden = true;
+      document.getElementById("cloudAccountManage").hidden = true;
       document.body.classList.add("cloud-locked");
       document.getElementById("userContainer").replaceChildren();
       document.getElementById("userListGroups").replaceChildren();
@@ -932,17 +1059,27 @@ async function start() {
   });
 
   const { session } = requireData(await client.auth.getSession());
-  if (session) await openWorkspace();
-  else {
+  // Recovery links use isolated storage, so any session here came from the validated link.
+  if (session && (recoverySession || recoveryLink)) {
+    recoverySession = true;
     gateMessage.textContent = "";
     reconnect.hidden = true;
-    form.hidden = false;
-    void refreshSignupButton();
-    window.addEventListener("pageshow", () => { if (!gate.hidden) void refreshSignupButton(); });
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && !gate.hidden) void refreshSignupButton();
-    });
+    openPasswordDialog("recovery");
+  } else if (session && !recoveryLink && !expiredLink) {
+    await openWorkspace();
+  } else {
+    recoveryLink = false;
+    if (expiredLink || authFragment.get("type") === "recovery") {
+      history.replaceState(history.state, "", location.pathname + location.search);
+    }
+    showLogin(expiredLink || authFragment.get("type") === "recovery"
+      ? "인증 링크가 만료되었거나 유효하지 않습니다. 비밀번호 찾기에서 다시 요청해 주세요."
+      : "");
   }
+  window.addEventListener("pageshow", () => { if (!form.hidden && !gate.hidden) void refreshSignupButton(); });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !form.hidden && !gate.hidden) void refreshSignupButton();
+  });
 }
 
 void start().catch((error) => {

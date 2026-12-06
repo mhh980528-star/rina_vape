@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Rina Vape</title>
 <link rel="manifest" href="./manifest.webmanifest?v=launcher-glass">
-<link rel="preload" href="./vendor/playfair-brand.woff2" as="font" type="font/woff2" crossorigin media="(max-width: 600px)">
+<link rel="preload" href="./vendor/playfair-brand.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="apple-touch-icon" href="./icon-192.png?v=launcher-glass">
 <meta name="rina-release" content="__RINA_RELEASE__">
 <meta name="theme-color" content="#f7eee6">
@@ -4683,6 +4683,7 @@ body.coupon-view-active #mainHeaderBanner:hover{
           <label class="cloud-auto-login"><input id="cloudAutoLogin" type="checkbox" role="switch">자동 로그인</label>
           <button class="search-btn cloud-auth-primary" type="submit">로그인</button>
         </div>
+        <button id="cloudFindPassword" class="cloud-account-chip" type="button">비밀번호 찾기</button>
       </form>
       <form id="cloudSignup" hidden>
         <label>이메일 <input required name="email" type="email" autocomplete="email"></label>
@@ -6143,6 +6144,8 @@ function openUserListScreen(){
   // Keep only one browser-native scrollbar while the user list overlay is open.
   document.body.classList.add("lock-scroll");
 
+  userListInitialFilter = "all";
+  refreshInitialFilterButtons();
   userListEditMode = false;
   refreshUserListEditButton();
   if(userListSearchInput) userListSearchInput.value = "";
@@ -6158,6 +6161,7 @@ function openUserListScreen(){
     if(screen){
       screen.classList.remove("closing", "main-returning", "userlist-opening-in", "userlist-opened");
       screen.classList.add("active", "userlist-opening-in");
+      document.getElementById("initialFilterWrap").scrollTo({left: 0, behavior: "instant"});
       void screen.offsetWidth;
 
       requestAnimationFrame(()=>{
@@ -9736,6 +9740,25 @@ body #userListScreen.keep-list-scrollbar {
   font-weight: 700;
   font-display: block;
 }
+@font-face {
+  font-family: "Rina Banner Korean";
+  src: url("./vendor/noto-banner.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+body .app-title, body #splash .app-title {
+  font-family: "Rina Playfair", Georgia, serif !important;
+  font-weight: 700 !important;
+}
+body .app-sub, body #splash .app-sub {
+  font-family: "Rina Banner Korean", sans-serif !important;
+  font-weight: 400 !important;
+}
+body :is(.app-title, .app-sub) {
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+}
 body .rv-scroll-jumps {
   position: absolute;
   inset: auto 0 calc(100% + 8px);
@@ -9862,13 +9885,7 @@ body :is(#userListEditBtn, #rvMenuEdit)[hidden] { display: none !important; }
   }
 }
 @media (max-width: 600px) {
-  body :is(.app-header, #splash .splash-inner) .app-title {
-    font-family: "Rina Playfair", "Playfair Display", Georgia, serif !important;
-    font-size: 42px !important;
-    font-weight: 700 !important;
-    text-size-adjust: none;
-    -webkit-text-size-adjust: none;
-  }
+  body :is(.app-header, #splash .splash-inner) .app-title { font-size: 42px !important; }
   #userListEditBtn { display: none !important; }
   .rv-context-hamburger[data-mode="userlist"] #rvMenuEdit { display: flex; margin-top: 6px; }
   #rvMenuEdit.active { background: #d6ede7; color: #204e48; }
@@ -10018,6 +10035,15 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   background: #ffffff80;
 }
 .cloud-account-setting { margin-top: 14px; }
+#cloudFindPassword { justify-self: start; }
+#cloudPasswordForm { display: grid; gap: 12px; margin-top: 14px; }
+#cloudPasswordForm label:not([hidden]) { display: grid; gap: 6px; }
+#cloudPasswordForm input {
+  box-sizing: border-box; width: 100%; padding: 10px; font: inherit; font-size: 16px;
+  border: 1px solid #fff; border-radius: 12px; background: #fffd;
+}
+#cloudPasswordStatus { margin: 0; }
+#cloudPasswordStatus:empty { display: none; }
 #cloudAccountsList { display: grid; gap: 7px; padding: 0; margin: 0; list-style: none; }
 .cloud-account-details { min-width: 0; overflow-wrap: anywhere; }
 .cloud-account-details small { display: block; color: #4e6260; margin-top: 3px; }
@@ -10252,11 +10278,31 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     <button id="cloudAccountsClose" class="cloud-account-chip rv-text-close" type="button" aria-label="닫기" autofocus><span aria-hidden="true">닫기</span></button>
   </header>
   <div class="cloud-account-setting">
-    <span id="cloudSignupLabel">회원가입 활성화</span>
-    <button id="cloudSignupToggle" type="button" role="switch" aria-checked="false" aria-labelledby="cloudSignupLabel" disabled></button>
+    <span>내 비밀번호</span>
+    <button id="cloudChangePassword" class="cloud-account-chip" type="button">변경</button>
   </div>
-  <p id="cloudAccountsStatus" role="status"></p>
-  <ul id="cloudAccountsList" aria-label="등록 계정"></ul>
+  <div id="cloudAccountAdminTools" hidden>
+    <div class="cloud-account-setting">
+      <span id="cloudSignupLabel">회원가입 활성화</span>
+      <button id="cloudSignupToggle" type="button" role="switch" aria-checked="false" aria-labelledby="cloudSignupLabel" disabled></button>
+    </div>
+    <p id="cloudAccountsStatus" role="status"></p>
+    <ul id="cloudAccountsList" aria-label="등록 계정"></ul>
+  </div>
+</dialog>
+<dialog id="cloudPassword" class="cloud-account-dialog" aria-labelledby="cloudPasswordTitle">
+  <h2 id="cloudPasswordTitle"></h2>
+  <form id="cloudPasswordForm">
+    <label data-password-modes="find">이메일 <input type="email" name="email" autocomplete="email" required></label>
+    <label data-password-modes="change">현재 비밀번호 <input type="password" name="current" autocomplete="current-password" required></label>
+    <label data-password-modes="change recovery">새 비밀번호 <input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+    <label data-password-modes="change recovery">새 비밀번호 확인 <input type="password" name="confirmPassword" autocomplete="new-password" minlength="8" required></label>
+    <p id="cloudPasswordStatus" role="status"></p>
+    <div class="cloud-account-confirm-actions">
+      <button id="cloudPasswordCancel" type="button" class="cloud-account-chip is-danger">취소</button>
+      <button id="cloudPasswordSubmit" type="submit" class="cloud-account-chip">확인</button>
+    </div>
+  </form>
 </dialog>
 <dialog id="cloudAccountConfirm" class="cloud-account-dialog" aria-labelledby="cloudAccountConfirmTitle" aria-describedby="cloudAccountConfirmText">
   <h2 id="cloudAccountConfirmTitle">알림</h2>
