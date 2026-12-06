@@ -9752,6 +9752,14 @@ body :is(.app-title, .app-sub) img {
 }
 body .app-title img { height: clamp(44px, 8.4vw, 73.5px); }
 body .app-sub img { height: 15px; }
+body .app-header .app-sub {
+  margin-top: 7px !important;
+  line-height: 1;
+}
+@media (max-width: 600px) {
+  body .app-header .app-sub { margin-top: 6px !important; }
+  body .app-header .app-sub img { height: 12px; }
+}
 body #cloudGate .app-title img { object-position: center; }
 body .rv-scroll-jumps {
   position: absolute;
