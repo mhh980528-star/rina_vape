@@ -10424,6 +10424,8 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   let active;
   let hintTimer;
   let backDeadline = 0;
+  let menuEntry = false;
+  let removingMenuEntry = false;
   let restoringTo;
   let restoreTimer;
   let exiting = false;
@@ -10452,7 +10454,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   }
 
   function trackRoute() {
-    if (!active || !mobile.matches || exiting || document.body.classList.contains("cloud-locked")) return;
+    if (!active || !mobile.matches || exiting || menuEntry || document.body.classList.contains("cloud-locked")) return;
     const route = readRoute();
     if (restoringTo) {
       if (sameRoute(route, restoringTo)) {
@@ -10533,6 +10535,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     // A reload creates a new document. Give it its own same-document back entry.
     history.replaceState({
       ...history.state,
+      rinaMenuEntry: false,
       rinaMobile: { ...main, index: 0 },
       rinaMobileDocument: mobileHistoryId,
     }, "");
@@ -10564,10 +10567,31 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     closeHint();
   }
 
-  // A native dialog cancel can close the menu without generating a popstate.
+  function openMenuButton() {
+    return sideMenu.open
+      ? document.getElementById("cloudMenuClose")
+      : document.querySelector(".rv-context-hamburger.open #rvMenuToggle");
+  }
+
+  const menuObserver = new MutationObserver(() => {
+    if (!menuEntry || removingMenuEntry || openMenuButton() || !history.state?.rinaMenuEntry) return;
+    removingMenuEntry = true;
+    history.back();
+  });
+  menuObserver.observe(sideMenu, { attributes: true, attributeFilter: ["open"] });
+
   sideMenu.addEventListener("cancel", disarmExitForMenu);
   document.addEventListener("click", event => {
-    if (event.target.closest("#cloudMenuToggle, #rvMenuToggle")) disarmExitForMenu();
+    const toggle = event.target.closest("#cloudMenuToggle, #rvMenuToggle");
+    if (!toggle || !mobile.matches || !active || exiting) return;
+    disarmExitForMenu();
+    if (openMenuButton() || menuEntry) return;
+    // Add this entry during the opening tap so the browser can traverse it on Back.
+    if (toggle.id === "rvMenuToggle") {
+      menuObserver.observe(toggle, { attributes: true, attributeFilter: ["aria-expanded"] });
+    }
+    history.pushState({ ...history.state, rinaMenuEntry: true }, "");
+    menuEntry = true;
   }, true);
 
   const observer = new MutationObserver(trackRoute);
@@ -10579,6 +10603,18 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     const next = event.state?.rinaMobile;
     if (!next || event.state.rinaMobileDocument !== mobileHistoryId ||
         !active || !mobile.matches || exiting) return;
+    if (menuEntry && !event.state.rinaMenuEntry) {
+      menuEntry = removingMenuEntry = false;
+      disarmExitForMenu();
+      if (next.index < active.index) pushRoute(active, active.index);
+      openMenuButton()?.click();
+      trackRoute();
+      return;
+    }
+    if (event.state.rinaMenuEntry) {
+      const { rinaMenuEntry, ...routeState } = event.state;
+      history.replaceState(routeState, "");
+    }
     if (next.index >= active.index) {
       backDeadline = 0;
       active = next;
@@ -10587,9 +10623,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       return;
     }
 
-    const menuClose = sideMenu.open
-      ? document.getElementById("cloudMenuClose")
-      : document.querySelector(".rv-context-hamburger.open #rvMenuToggle");
+    const menuClose = openMenuButton();
     if (menuClose) {
       pushRoute(active, active.index);
       disarmExitForMenu();
