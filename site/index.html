@@ -10574,6 +10574,15 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       return;
     }
 
+    if (document.getElementById("cloudSideMenu").open) {
+      // Browsers that deliver a history event instead of dialog cancel consume this back press here.
+      pushRoute(active, active.index);
+      backDeadline = 0;
+      closeHint();
+      document.getElementById("cloudMenuClose").click();
+      return;
+    }
+
     if (next.index === 0) {
       const now = performance.now();
       if (now < backDeadline && hint.classList.contains("is-visible")) {
