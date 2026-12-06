@@ -10263,7 +10263,7 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   visibility: hidden;
   word-break: keep-all;
   overflow-wrap: anywhere;
-  letter-spacing: -.025em;
+  letter-spacing: -.04em;
 }
 .cloud-permission-scope.is-current { visibility: visible; }
 .cloud-permission-scope span { display: block; }
@@ -10355,6 +10355,12 @@ body .custom-dialog-message,
   color: #405450;
   font-size: 14px;
   line-height: 1.55;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+#cloudImportStopMessage span { display: block; }
+:is(.cloud-account-dialog h2, #cloudPasswordStatus, #cloudAccountsStatus, #cloudProgressStage, #cloudPermissionsStatus) {
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
 body :is(.custom-dialog-btn, .cloud-account-confirm-actions button) {
@@ -10646,7 +10652,10 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
 </dialog>
 <dialog id="cloudImportStopDialog" class="cloud-account-dialog" aria-labelledby="cloudImportStopTitle" aria-describedby="cloudImportStopMessage">
   <h2 id="cloudImportStopTitle">불러오기를 중단할까요?</h2>
-  <p id="cloudImportStopMessage">확인하면 저장된 데이터까지만 남기고 페이지를 새로고침합니다. 취소하면 이어서 불러옵니다.</p>
+  <p id="cloudImportStopMessage">
+    <span>확인하면 저장된 데이터까지만 남기고 페이지를 새로고침합니다.</span>
+    <span>취소하면 이어서 불러옵니다.</span>
+  </p>
   <form method="dialog" class="cloud-account-confirm-actions">
     <button class="cloud-account-chip" value="resume" autofocus>취소</button>
     <button class="cloud-account-chip" value="stop">확인</button>
@@ -10707,6 +10716,8 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   let backDeadline = 0;
   let menuEntry = false;
   let removingMenuEntry = false;
+  let removingPopupEntry = false;
+  const openDialogs = [];
   let restoringTo;
   let restoreTimer;
   let exiting = false;
@@ -10757,7 +10768,8 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   }
 
   function trackRoute() {
-    if (!active || exiting || menuEntry || document.body.classList.contains("cloud-locked")) return;
+    if (!active || exiting || menuEntry || history.state?.rinaPopupEntry || removingPopupEntry ||
+        document.body.classList.contains("cloud-locked")) return;
     const route = readRoute();
     if (restoringTo) {
       if (route.screen === restoringTo.screen) {
@@ -10834,7 +10846,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     if (!mobile.matches) {
       active = { ...entryRoute, index: 1 };
       history.replaceState({
-        ...history.state, rinaMenuEntry: false, rinaMobile: active, rinaMobileDocument: mobileHistoryId,
+        ...history.state, rinaMenuEntry: false, rinaPopupEntry: false, rinaMobile: active, rinaMobileDocument: mobileHistoryId,
       }, "", routeUrl(active));
       return;
     }
@@ -10843,6 +10855,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     history.replaceState({
       ...history.state,
       rinaMenuEntry: false,
+      rinaPopupEntry: false,
       rinaMobile: { ...main, index: 0 },
       rinaMobileDocument: mobileHistoryId,
     }, "");
@@ -10853,7 +10866,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     if (!mobile.matches || !active || !navigator.userActivation?.hasBeenActive) return;
     window.removeEventListener("pointerup", armBrowserBack, true);
     window.removeEventListener("click", armBrowserBack, true);
-    if (active.index !== 1) return;
+    if (active.index !== 1 || history.state?.rinaPopupEntry) return;
     // Chromium can skip entries created before the page receives a gesture.
     // Make the current entry the boundary and add a new entry after activation.
     history.replaceState({
@@ -10886,17 +10899,20 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       : document.querySelector(".rv-context-hamburger.open #rvMenuToggle");
   }
 
-  const menuObserver = new MutationObserver(() => {
-    if (!menuEntry || removingMenuEntry || openMenuButton() || !history.state?.rinaMenuEntry) return;
+  function syncMenuEntry() {
+    if (!menuEntry || removingMenuEntry || removingPopupEntry || topPopup() || openMenuButton() ||
+        history.state?.rinaPopupEntry || !history.state?.rinaMenuEntry) return;
     removingMenuEntry = true;
     history.back();
-  });
+  }
+
+  const menuObserver = new MutationObserver(syncMenuEntry);
   menuObserver.observe(sideMenu, { attributes: true, attributeFilter: ["open"] });
 
   sideMenu.addEventListener("cancel", disarmExitForMenu);
   document.addEventListener("click", event => {
     const toggle = event.target.closest("#cloudMenuToggle, #rvMenuToggle");
-    if (!toggle || !mobile.matches || !active || exiting) return;
+    if (!toggle || !active || exiting) return;
     disarmExitForMenu();
     if (openMenuButton() || menuEntry) return;
     // Add this entry during the opening tap so the browser can traverse it on Back.
@@ -10906,6 +10922,61 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     history.pushState({ ...history.state, rinaMenuEntry: true }, "");
     menuEntry = true;
   }, true);
+
+  function topPopup() {
+    return openDialogs.at(-1) || document.querySelector(".custom-dialog-overlay:is(.show, .closing)");
+  }
+
+  function pushPopupEntry() {
+    disarmExitForMenu();
+    history.pushState({ ...history.state, rinaPopupEntry: true }, "");
+  }
+
+  function syncPopupEntry() {
+    if (exiting || removingMenuEntry || removingPopupEntry) return;
+    const popup = topPopup();
+    if (popup && !history.state?.rinaPopupEntry) {
+      pushPopupEntry();
+    } else if (!popup && history.state?.rinaPopupEntry) {
+      removingPopupEntry = true;
+      history.back();
+    }
+  }
+
+  // Dialogs enter the browser's top layer in opening order, independently of DOM order.
+  const dialogObserver = new MutationObserver(records => {
+    for (const { target } of records) {
+      const index = openDialogs.indexOf(target);
+      if (index !== -1) openDialogs.splice(index, 1);
+      if (target.open) openDialogs.push(target);
+    }
+    syncPopupEntry();
+  });
+  for (const dialog of document.querySelectorAll("dialog")) {
+    if (dialog !== sideMenu) dialogObserver.observe(dialog, { attributes: true, attributeFilter: ["open"] });
+  }
+  new MutationObserver(syncPopupEntry).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
+  function dismissTopPopup(popup) {
+    if (popup.classList.contains("is-closing") || popup.classList.contains("closing")) return;
+    if (!(popup instanceof HTMLDialogElement)) {
+      popup.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
+      return;
+    }
+    if (popup.id === "cloudPermissions" && !document.getElementById("cloudPermissionsRoleMenu").hidden) {
+      const roleToggle = document.getElementById("cloudPermissionsRole");
+      roleToggle.click();
+      roleToggle.focus({ preventScroll: true });
+      return;
+    }
+    if (popup.id === "cloudProgress") {
+      // Use the existing import pause and confirmation flow for a running import.
+      const stop = document.getElementById("cloudImportStop");
+      if (!stop.hidden) stop.click();
+      return;
+    }
+    if (popup.dispatchEvent(new Event("cancel", { cancelable: true }))) popup.close();
+  }
 
   const observer = new MutationObserver(trackRoute);
   observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
@@ -10920,11 +10991,37 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     }
     if (!next || event.state.rinaMobileDocument !== mobileHistoryId ||
         !active || exiting) return;
+    if (removingPopupEntry) {
+      removingPopupEntry = false;
+      syncPopupEntry();
+      syncMenuEntry();
+      trackRoute();
+      return;
+    }
+
+    const popup = topPopup();
+    if (popup && !removingMenuEntry) {
+      if (!event.state.rinaPopupEntry) {
+        if (next.index !== active.index) pushRoute(active, active.index);
+        if (menuEntry && openMenuButton() && !history.state.rinaMenuEntry) {
+          history.pushState({ ...history.state, rinaMenuEntry: true }, "");
+        }
+        pushPopupEntry();
+        dismissTopPopup(popup);
+      }
+      return;
+    }
+    if (event.state.rinaPopupEntry) {
+      const { rinaPopupEntry, ...routeState } = history.state;
+      history.replaceState(routeState, "");
+    }
     if (menuEntry && !event.state.rinaMenuEntry) {
+      const wasRemoving = removingMenuEntry;
       menuEntry = removingMenuEntry = false;
       disarmExitForMenu();
       if (next.index < active.index) pushRoute(active, active.index);
-      openMenuButton()?.click();
+      if (!wasRemoving) openMenuButton()?.click();
+      syncPopupEntry();
       trackRoute();
       return;
     }
