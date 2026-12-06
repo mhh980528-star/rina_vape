@@ -1,14 +1,20 @@
 begin;
 
+-- Deployment must never grant permissions or silently change an existing staff account.
+lock table rina_private.customer_staff in access exclusive mode;
+do $$
+begin
+  if exists (select 1 from rina_private.customer_staff) then
+    raise exception 'Review existing approved staff before installing the permission switches';
+  end if;
+end;
+$$;
+
 alter table rina_private.customer_staff
-  add column db_access boolean not null default true,
-  add column create_users boolean not null default true,
-  add column edit_users boolean not null default true,
+  add column db_access boolean not null default false,
+  add column create_users boolean not null default false,
+  add column edit_users boolean not null default false,
   add column delete_users boolean not null default false;
-alter table rina_private.customer_staff
-  alter column db_access set default false,
-  alter column create_users set default false,
-  alter column edit_users set default false;
 
 create or replace function rina_private.customer_role() returns text
 language sql stable security definer set search_path = '' as $$
