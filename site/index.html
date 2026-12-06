@@ -10263,6 +10263,7 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   visibility: hidden;
   word-break: keep-all;
   overflow-wrap: anywhere;
+  letter-spacing: -.025em;
 }
 .cloud-permission-scope.is-current { visibility: visible; }
 .cloud-permission-scope span { display: block; }
@@ -10369,7 +10370,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button) {
   box-shadow: inset 0 1px 1px #fff9, 0 2px 7px #264b4217;
   transition: transform .2s var(--rv-settle), filter .18s ease;
 }
-body :is(.custom-dialog-btn.ok, .cloud-account-confirm-actions button[value="confirm"], .cloud-account-confirm-actions button[value="export"]) {
+body :is(.custom-dialog-btn.ok, .cloud-account-confirm-actions button:is([value="confirm"], [value="export"], [value="stop"])) {
   color: #fff;
   border-color: #ffffff8c;
   background: linear-gradient(150deg, #2e6f61, #22504c);
@@ -10408,7 +10409,35 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
 #cloudProgress[open].is-closing::backdrop { animation: cloud-progress-backdrop-in .17s ease reverse both; }
 #cloudProgressTitle { margin: 0; font-size: 19px; letter-spacing: -.03em; }
 #cloudProgressStage { margin: 7px 0 13px; color: var(--rv-muted); font-size: 13px; }
-#cloudProgressBar { display: block; width: 100%; height: 8px; accent-color: #3e8577; }
+#cloudProgressBar {
+  --progress-track: #244c4419;
+  --progress-fill: linear-gradient(90deg, #3c8a7b, #63b09d);
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--progress-track);
+}
+#cloudProgressBar::-webkit-progress-bar { background: transparent; }
+#cloudProgressBar::-webkit-progress-value { border-radius: 999px; background: var(--progress-fill); }
+#cloudProgressBar::-moz-progress-bar { border-radius: 999px; background: var(--progress-fill); }
+#cloudProgressBar:indeterminate {
+  background: var(--progress-fill) 50% 0 / 32% 100% no-repeat, var(--progress-track);
+}
+#cloudProgressBar:indeterminate::-moz-progress-bar { background: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  #cloudProgressBar:indeterminate { animation: cloud-progress-sweep 1.35s ease-in-out infinite alternate; }
+}
+@keyframes cloud-progress-sweep {
+  from { background-position: 0 0; }
+  to { background-position: 100% 0; }
+}
+@media (forced-colors: active) {
+  #cloudProgressBar { appearance: auto; }
+}
 #cloudImportStop { display: block; margin: 12px auto 0; font: inherit; cursor: pointer;
   background: var(--rv-danger-gradient); color: #fff; }
 #cloudImportStop[hidden] { display: none; }
@@ -10620,7 +10649,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   <p id="cloudImportStopMessage">확인하면 저장된 데이터까지만 남기고 페이지를 새로고침합니다. 취소하면 이어서 불러옵니다.</p>
   <form method="dialog" class="cloud-account-confirm-actions">
     <button class="cloud-account-chip" value="resume" autofocus>취소</button>
-    <button class="cloud-account-chip is-danger" value="stop">확인</button>
+    <button class="cloud-account-chip" value="stop">확인</button>
   </form>
 </dialog>
 <div id="rvBackHint" role="status"></div>
