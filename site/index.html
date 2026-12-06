@@ -79,8 +79,23 @@ if (matchMedia("(display-mode: standalone), (display-mode: fullscreen), (display
     #cloudAutoLogin::before { transition:none; }
   }
   #cloudGate .cloud-auth-layout > .cloud-auth-switch { display:none; justify-self:center; }
-  #cloudGate .cloud-auth-layout:has(#cloudLogin:not([hidden])) #cloudShowSignup:not([hidden]),
+  #cloudGate .cloud-login-links {
+    display:none; justify-self:center; box-sizing:border-box; max-width:100%;
+    align-items:center; justify-content:center; gap:8px;
+  }
+  #cloudGate .cloud-auth-layout:has(#cloudLogin:not([hidden])) .cloud-login-links { display:flex; }
   #cloudGate .cloud-auth-layout:has(#cloudSignup:not([hidden])) #cloudShowLogin { display:block; }
+  #cloudGate .cloud-login-links:has(#cloudShowSignup:not([hidden])) {
+    padding:6px; border:1px solid var(--rv-edge); border-radius:999px;
+    background:linear-gradient(155deg, #ffffff8c, #ffffff24);
+    box-shadow:inset 0 1px 1px #fffd, 0 6px 18px #51314714;
+  }
+  #cloudGate .cloud-login-links .cloud-auth-switch {
+    flex:1 1 0; min-width:0; min-height:44px; padding:8px clamp(10px, 4vw, 20px);
+    white-space:nowrap; font-size:14px; font-weight:600;
+    color:var(--rv-ink); background:var(--rv-glass);
+    border-color:var(--rv-edge); box-shadow:var(--rv-glass-shadow);
+  }
   #cloudGateMessage:empty { display:none; }
   #cloudGateMessage:has(.cloud-connection-dots) {
     text-align:center;
@@ -4683,7 +4698,6 @@ body.coupon-view-active #mainHeaderBanner:hover{
           <label class="cloud-auto-login"><input id="cloudAutoLogin" type="checkbox" role="switch">자동 로그인</label>
           <button class="search-btn cloud-auth-primary" type="submit">로그인</button>
         </div>
-        <button id="cloudFindPassword" class="cloud-account-chip" type="button">비밀번호 찾기</button>
       </form>
       <form id="cloudSignup" hidden>
         <label>이메일 <input required name="email" type="email" autocomplete="email"></label>
@@ -4694,7 +4708,10 @@ body.coupon-view-active #mainHeaderBanner:hover{
         </div>
       </form>
     </div>
-    <button class="cloud-auth-switch" id="cloudShowSignup" type="button" hidden>회원가입</button>
+    <div class="cloud-login-links">
+      <button class="cloud-auth-switch" id="cloudFindPassword" type="button">비밀번호 찾기</button>
+      <button class="cloud-auth-switch" id="cloudShowSignup" type="button" hidden>회원가입</button>
+    </div>
     <button class="cloud-auth-switch" id="cloudShowLogin" type="button">로그인으로 돌아가기</button>
   </div>
 </section>
@@ -10035,7 +10052,6 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   background: #ffffff80;
 }
 .cloud-account-setting { margin-top: 14px; }
-#cloudFindPassword { justify-self: start; }
 #cloudPasswordForm { display: grid; gap: 12px; margin-top: 14px; }
 #cloudPasswordForm label:not([hidden]) { display: grid; gap: 6px; }
 #cloudPasswordForm input {
