@@ -10541,7 +10541,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       backDeadline = now + hintDuration;
       const main = { screen: "main" };
       pushRoute(main, 1);
-      hint.textContent = "한 번 더 뒤로 가면 종료를 시도합니다.";
+      hint.textContent = "종료하려면 다시 누르세요.";
       hint.classList.add("is-visible");
       hintTimer = setTimeout(closeHint, hintDuration);
       restoreRoute(main);
