@@ -2,6 +2,7 @@ import { supabaseUrl, supabasePublishableKey } from "./config.js";
 
 const gate = document.getElementById("cloudGate");
 const form = document.getElementById("cloudLogin");
+const autoLogin = document.getElementById("cloudAutoLogin");
 const signupForm = document.getElementById("cloudSignup");
 const signupButton = document.getElementById("cloudShowSignup");
 const loginButton = document.getElementById("cloudShowLogin");
@@ -652,7 +653,41 @@ async function start() {
   }
 
   const { createClient } = await import("./vendor/supabase.js");
-  client = createClient(supabaseUrl, supabasePublishableKey);
+  const preferenceKey = "rina-auto-login";
+  const memoryStorage = new Map();
+  let rememberSession = false;
+  let storageAvailable = true;
+  try {
+    rememberSession = localStorage.getItem(preferenceKey) === "on";
+  } catch {
+    storageAvailable = false;
+  }
+  autoLogin.defaultChecked = autoLogin.checked = rememberSession;
+
+  const storage = {
+    getItem(key) {
+      if (rememberSession && storageAvailable) {
+        try { return localStorage.getItem(key); } catch { storageAvailable = false; }
+      }
+      return memoryStorage.get(key) ?? null;
+    },
+    setItem(key, value) {
+      memoryStorage.set(key, value);
+      if (rememberSession && storageAvailable) {
+        try { localStorage.setItem(key, value); } catch { storageAvailable = false; }
+      }
+    },
+    removeItem(key) {
+      memoryStorage.delete(key);
+      if (rememberSession && storageAvailable) {
+        try { localStorage.removeItem(key); } catch { storageAvailable = false; }
+      }
+    },
+  };
+  const sessionKey = "rina-auth-session";
+  client = createClient(supabaseUrl, supabasePublishableKey, {
+    auth: { storageKey: sessionKey, storage },
+  });
   const refreshAccountAccess = setupAccountManagement();
 
   async function openWorkspace() {
@@ -751,6 +786,12 @@ async function start() {
     try {
       await progress.paint();
       const fields = new FormData(form);
+      rememberSession = autoLogin.checked;
+      autoLogin.defaultChecked = rememberSession;
+      try {
+        localStorage.setItem(preferenceKey, rememberSession ? "on" : "off");
+        if (!rememberSession) localStorage.removeItem(sessionKey);
+      } catch { storageAvailable = false; }
       requireData(await client.auth.signInWithPassword({
         email: String(fields.get("email")).trim(),
         password: String(fields.get("password")),
