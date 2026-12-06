@@ -10202,13 +10202,13 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
 @media (hover: hover) {
   #cloudPermissionsRoleMenu button:hover { background: #dcefe8; }
 }
-#cloudPermissions {
-  --permission-island-top: max(10px, env(safe-area-inset-top));
-  max-height: calc(100dvh - 2 * (var(--permission-island-top) + 44px));
+.cloud-account-dialog:has(.cloud-dialog-loading) {
+  --dialog-island-top: max(10px, env(safe-area-inset-top));
+  max-height: calc(100dvh - 2 * (var(--dialog-island-top) + 44px));
 }
-#cloudPermissionsLoading {
+.cloud-dialog-loading {
   position: fixed;
-  inset: var(--permission-island-top) auto auto 50%;
+  inset: var(--dialog-island-top) auto auto 50%;
   translate: -50% 0;
   margin: 0;
   display: flex;
@@ -10232,13 +10232,13 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   transform-origin: center top;
   transition: transform .28s var(--rv-settle), opacity .18s ease, visibility 0s .28s;
 }
-#cloudPermissions[open]:not(.is-closing) #cloudPermissionsLoading[data-loading] {
+.cloud-account-dialog[open]:not(.is-closing) .cloud-dialog-loading[data-loading] {
   visibility: visible;
   opacity: 1;
   transform: none;
   transition-delay: .12s;
 }
-#cloudPermissionsLoading::before {
+.cloud-dialog-loading::before {
   content: "";
   width: 10px;
   height: 10px;
@@ -10248,15 +10248,12 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   border-radius: 50%;
 }
 @supports selector(:popover-open) {
-  #cloudPermissionsLoading:not(:popover-open) { display: none; }
+  .cloud-dialog-loading:not(:popover-open) { display: none; }
 }
-#cloudPermissionsLoading[data-loading]::before { animation: cloud-sync-spin .8s linear infinite; }
+.cloud-dialog-loading[data-loading]::before { animation: cloud-sync-spin .8s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
-  #cloudPermissionsLoading, #cloudPermissions[open] #cloudPermissionsLoading[data-loading] { transition: none; }
-  @supports selector(:popover-open) {
-  #cloudPermissionsLoading:not(:popover-open) { display: none; }
-}
-#cloudPermissionsLoading[data-loading]::before { animation: none; }
+  .cloud-dialog-loading, .cloud-account-dialog[open] .cloud-dialog-loading[data-loading] { transition: none; }
+  .cloud-dialog-loading[data-loading]::before { animation: none; }
 }
 #cloudPermissionsScope, #cloudPermissionsStatus { font-size: 13px; color: var(--rv-muted); }
 #cloudPermissionsScope { display: grid; margin: 12px 0; line-height: 1.5; }
@@ -10512,6 +10509,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   </form>
 </dialog>
 <dialog id="cloudAccounts" class="cloud-account-dialog" aria-labelledby="cloudAccountsTitle">
+  <div id="cloudAccountsLoading" class="cloud-dialog-loading" popover="manual" role="status">계정 정보를 확인하는 중<span class="cloud-connection-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></div>
   <header>
     <h2 id="cloudAccountsTitle">계정 관리</h2>
     <button id="cloudAccountsClose" class="cloud-account-chip rv-text-close" type="button" aria-label="닫기" autofocus><span aria-hidden="true">닫기</span></button>
@@ -10530,7 +10528,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   </div>
 </dialog>
 <dialog id="cloudPermissions" class="cloud-account-dialog" aria-labelledby="cloudPermissionsTitle">
-  <div id="cloudPermissionsLoading" popover="manual" role="status">권한을 불러오는 중<span class="cloud-connection-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></div>
+  <div id="cloudPermissionsLoading" class="cloud-dialog-loading" popover="manual" role="status">권한을 불러오는 중<span class="cloud-connection-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></div>
   <h2 id="cloudPermissionsTitle">권한 부여</h2>
   <div class="cloud-permission-account">
     <p id="cloudPermissionsTarget"></p>

@@ -545,6 +545,7 @@ function setupAccountManagement() {
   const openButton = document.getElementById("cloudAccountManage");
   const dialog = document.getElementById("cloudAccounts");
   const list = document.getElementById("cloudAccountsList");
+  const accountsLoading = document.getElementById("cloudAccountsLoading");
   const notice = document.getElementById("cloudAccountsStatus");
   const toggle = document.getElementById("cloudSignupToggle");
   const confirmation = document.getElementById("cloudAccountConfirm");
@@ -557,6 +558,7 @@ function setupAccountManagement() {
   let signupEnabled;
   let accounts = [];
   let accessCheck = 0;
+  let accountsRequest;
   const adminTools = document.getElementById("cloudAccountAdminTools");
 
   async function manage(action, fields = {}) {
@@ -852,6 +854,10 @@ function setupAccountManagement() {
     }
   });
   dialog.addEventListener("close", () => {
+    if (dialog.open) return;
+    accountsRequest = undefined;
+    accountsLoading.removeAttribute("data-loading");
+    accountsLoading.hidePopover?.();
     const focusTarget = sideMenu.open
       ? (openButton.hidden ? document.getElementById("cloudMenuClose") : openButton)
       : menuToggle;
@@ -859,14 +865,27 @@ function setupAccountManagement() {
   });
   openButton.addEventListener("click", async () => {
     if (!owner) return;
+    const currentOwner = owner;
+    const request = Symbol();
+    accountsRequest = request;
+    const isCurrent = () => accountsRequest === request && currentOwner === owner && dialog.open &&
+      !dialog.classList.contains("is-closing");
     dialog.showModal();
-    await refreshAccess();
-    if (!dialog.open || adminTools.hidden) return;
-    if (signupEnabled === undefined) notice.textContent = "등록 계정을 불러오는 중…";
-    await run("계정 정보를 불러오지 못했습니다. 닫은 뒤 다시 시도해 주세요.", async () => {
-      [accounts, signupEnabled] = await Promise.all([manage("list"), signupAvailability()]);
-      notice.textContent = `등록 계정 ${accounts.length}개`;
-    });
+    accountsLoading.showPopover?.();
+    accountsLoading.setAttribute("data-loading", "");
+    try {
+      await refreshAccess();
+      if (!isCurrent() || adminTools.hidden) return;
+      await run("계정 정보를 불러오지 못했습니다. 닫은 뒤 다시 시도해 주세요.", async () => {
+        const [loadedAccounts, loadedSignup] = await Promise.all([manage("list"), signupAvailability()]);
+        if (!isCurrent()) return;
+        accounts = loadedAccounts;
+        signupEnabled = loadedSignup;
+        notice.textContent = `등록 계정 ${accounts.length}개`;
+      });
+    } finally {
+      if (accountsRequest === request) accountsLoading.removeAttribute("data-loading");
+    }
   });
   toggle.addEventListener("click", async () => {
     const next = !signupEnabled;
