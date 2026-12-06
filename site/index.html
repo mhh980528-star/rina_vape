@@ -4775,38 +4775,38 @@ body.coupon-view-active #mainHeaderBanner:hover{
 
   
   
-  <div class="main-userlist-wrapper" style="text-align:center;">
-    <button id="mainUserListBtn" style="
-      padding:10px 18px;
-      font-size:16px;
-      font-weight:700;
-      background:#d98073;
-      color:#fff;
-      border:0;
-      border-radius:14px;
-      cursor:pointer;
-      box-shadow:0 4px 12px rgba(0,0,0,0.15);
-      transition:transform .3.5s ease, box-shadow .3.5s ease;
-    ">유저 리스트</button>
-
-    <button id="mainCouponListBtn" style="
-      padding:10px 18px;
-      font-size:16px;
-      font-weight:700;
-      background:#d98073;
-      color:#fff;
-      border:0;
-      border-radius:14px;
-      cursor:pointer;
-      box-shadow:0 4px 12px rgba(0,0,0,0.15);
-      transition:transform .18s ease, box-shadow .18s ease;
-      margin-top:18px;
-    ">쿠폰 리스트</button>
-  </div>
-
-<div class="footer-static">
+  <div class="footer-static">
     Made for MHH<br>개인용으로 사용 허용<br>무단 재배포 금지
   </div>
+</div>
+
+<div class="main-userlist-wrapper" style="text-align:center;">
+  <button id="mainUserListBtn" style="
+    padding:10px 18px;
+    font-size:16px;
+    font-weight:700;
+    background:#d98073;
+    color:#fff;
+    border:0;
+    border-radius:14px;
+    cursor:pointer;
+    box-shadow:0 4px 12px rgba(0,0,0,0.15);
+    transition:transform .3.5s ease, box-shadow .3.5s ease;
+  ">유저 리스트</button>
+
+  <button id="mainCouponListBtn" style="
+    padding:10px 18px;
+    font-size:16px;
+    font-weight:700;
+    background:#d98073;
+    color:#fff;
+    border:0;
+    border-radius:14px;
+    cursor:pointer;
+    box-shadow:0 4px 12px rgba(0,0,0,0.15);
+    transition:transform .18s ease, box-shadow .18s ease;
+    margin-top:18px;
+  ">쿠폰 리스트</button>
 </div>
 
 <script>
@@ -8715,9 +8715,20 @@ body .wrap,
 body .user-list-inner {
   max-width: 680px !important;
 }
+:root {
+  --main-nav-bottom: calc(16px + env(safe-area-inset-bottom));
+  --main-nav-clearance: calc(var(--main-nav-bottom) + 76px);
+}
 body .wrap {
   min-height: calc(100svh - 48px);
   padding-bottom: 38px;
+}
+body:not(.coupon-view-active, :has(#userListScreen.active)) #wrap:not(.top-align) {
+  padding-bottom: var(--main-nav-clearance);
+}
+body:not(.custom-dialog-open, .coupon-view-active, :has(#userListScreen.active)):has(#wrap:not(.top-align)) {
+  height: auto;
+  overflow-y: auto;
 }
 
 /* Center only the installed app's home screen inside the usable viewport. */
@@ -8725,14 +8736,10 @@ html.installed-launch body:not(.coupon-view-active, :has(#userListScreen.active)
   height: auto;
   padding-block: 0 !important;
 }
-html.installed-launch body:not(.custom-dialog-open, .coupon-view-active, :has(#userListScreen.active)):has(#wrap:not(.top-align)) {
-  overflow-y: auto;
-}
 html.installed-launch body:not(.coupon-view-active, :has(#userListScreen.active)) #wrap:not(.top-align) {
   --main-viewport-gap: 18px;
   min-height: 100dvh;
-  padding-block: calc(var(--main-viewport-gap) + env(safe-area-inset-top))
-    calc(var(--main-viewport-gap) + env(safe-area-inset-bottom));
+  padding-block: calc(var(--main-viewport-gap) + env(safe-area-inset-top)) var(--main-nav-clearance);
 }
 html.installed-launch body:not(.coupon-view-active, :has(#userListScreen.active)) #wrap:not(.top-align) > .footer-static {
   margin-bottom: 0;
@@ -8855,18 +8862,26 @@ body #userListSearchBtn:focus-visible {
 }
 
 body .main-userlist-wrapper {
+  position: fixed;
+  z-index: 8;
+  inset: auto auto var(--main-nav-bottom) 50%;
+  translate: -50% 0;
   flex-direction: row !important;
   justify-content: center;
   flex-wrap: nowrap;
   gap: 8px !important;
   width: fit-content;
-  max-width: 100%;
-  margin: 28px auto 14px !important;
+  max-width: calc(100vw - 2 * max(12px, env(safe-area-inset-left), env(safe-area-inset-right)));
+  margin: 0 !important;
   padding: 6px;
   border: 1px solid var(--rv-edge);
   border-radius: 999px;
   background: linear-gradient(155deg, #ffffff8c, #ffffff24);
   box-shadow: inset 0 1px 1px #fffd, 0 6px 18px #51314714;
+}
+body:is(.cloud-locked, .coupon-view-active, :has(#userListScreen.active),
+    :has(#wrap:is(.top-align, .userlist-opening-out, .couponlist-opening-out))) .main-userlist-wrapper {
+  display: none !important;
 }
 body #mainUserListBtn,
 body #mainCouponListBtn,
