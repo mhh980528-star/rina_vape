@@ -67,6 +67,11 @@ if (matchMedia("(display-mode: standalone), (display-mode: fullscreen), (display
   .customer-access-denied :is(.search-section, .main-userlist-wrapper, #sheetImportArea, #cloudImportSection) {
     display:none !important;
   }
+  .customer-no-create #mainAddUserArea,
+  .customer-no-edit :is(.coupon-add-btn, .coupon-edit-bottom),
+  body:is(.customer-no-create, .customer-no-edit) :is(#cloudImportSection, #sheetImportArea) {
+    display:none !important;
+  }
   #cloudCustomerAccessNotice { margin: 20px 0; text-align:center; }
   #cloudExportSection[hidden] { display:none; }
   #cloudGate[hidden], #cloudGate [hidden], #cloudRetry[hidden] { display:none; }
@@ -4913,6 +4918,7 @@ function setCouponOpenState(set, wrap, label, arrow, isOpen){
       유저 추가
 ====================== */
 async function addUser(name, shouldRender=true){
+  if(!window.rinaCloud?.canCreateCustomers()) return "";
   if(!name) return "";
   name=name.trim();
   if(!name) return "";
@@ -5276,7 +5282,7 @@ function renderCouponSet(container,name,user,setIdx){
     slot.onclick=(e)=>{
       e.preventDefault();
       e.stopPropagation();
-      if(isAllChecked(set) && !set.editing) return;
+      if(!window.rinaCloud?.canEditCustomers() || (isAllChecked(set) && !set.editing)) return;
 
       setCouponChecked(c, !c.bought);
       slot.classList.toggle("checked", c.bought);
@@ -5610,6 +5616,9 @@ function renderCouponSet(container,name,user,setIdx){
 
   content.appendChild(mem);
   wrap.appendChild(content);
+  if(!window.rinaCloud?.canEditCustomers()){
+    content.querySelectorAll("textarea").forEach(field=>{ field.readOnly = true; });
+  }
   cc.appendChild(wrap);
   container.appendChild(cc);
 
@@ -5988,7 +5997,8 @@ function renderUserListNames(body, users){
 }
 
 function refreshUserListEditButton(){
-  const hasUsers = Object.keys(db).length > 0;
+  const hasUsers = Object.keys(db).length > 0 &&
+    (window.rinaCloud?.canEditCustomers() || window.rinaCloud?.canDeleteCustomers());
   if(!hasUsers) userListEditMode = false;
   for(const id of ["userListEditBtn", "rvMenuEdit"]){
     const editBtn = document.getElementById(id);
@@ -6065,7 +6075,7 @@ function addEditActionsToUserRow(row){
     void deleteUserFromList(getUserNameFromRow(row));
   };
 
-  editWrap.appendChild(renameBtn);
+  if(window.rinaCloud?.canEditCustomers()) editWrap.appendChild(renameBtn);
   if(window.rinaCloud?.canDeleteCustomers()) editWrap.appendChild(deleteBtn);
   row.appendChild(editWrap);
 }
@@ -6113,6 +6123,7 @@ function refreshUserListAfterChange(){
 }
 
 async function renameUserFromList(oldName){
+  if(!window.rinaCloud?.canEditCustomers()) return;
   const activeRow = document.activeElement ? document.activeElement.closest(".user-list-name-row") : null;
   const currentName = oldName || getUserNameFromRow(activeRow);
   const nextName = await showCustomPrompt("변경할 유저명을 입력하세요.", currentName);
@@ -7202,7 +7213,7 @@ function ensureCouponAddButtonForUserCard(userCard, user){
 
     if(matched.length === 0){
       await showCustomAlert("존재하지 않는 유저입니다.");
-      if(await showCustomConfirm("유저를 추가하시겠습니까?")){
+      if(window.rinaCloud?.canCreateCustomers() && await showCustomConfirm("유저를 추가하시겠습니까?")){
         if(!Object.hasOwn(db, q)) await addUser(q, false);
         prepareUserForCouponEntry(q);
         renderExactUser(q, true);
@@ -7306,7 +7317,7 @@ function ensureCouponAddButtonForUserCard(userCard, user){
       empty.appendChild(message);
       result.appendChild(empty);
 
-      if(q){
+      if(q && (needsCoupon ? window.rinaCloud?.canEditCustomers() : window.rinaCloud?.canCreateCustomers())){
         const add = document.createElement("button");
         add.type = "button";
         add.className = "search-btn coupon-search-add";
@@ -10094,6 +10105,10 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   background: #ffffff80;
 }
 .cloud-account-setting { margin-top: 14px; }
+#cloudPermissionsTarget { overflow-wrap:anywhere; font-weight:700; }
+.cloud-permission-scope, #cloudPermissionsStatus { font-size:13px; color:var(--rv-muted); }
+#cloudPermissionsStatus:empty { display:none; }
+#cloudPermissionsForm .cloud-account-confirm-actions { margin-top:14px; }
 #cloudPasswordForm { display: grid; gap: 12px; margin-top: 14px; }
 #cloudPasswordForm label:not([hidden]) { display: grid; gap: 6px; }
 #cloudPasswordForm input {
@@ -10110,27 +10125,27 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   color: #234b47; background: #edf8f4; flex: none;
 }
 .cloud-account-chip.is-danger { color: #fff; background: #91434c; }
-#cloudSignupToggle {
+:is(#cloudSignupToggle, .cloud-permission-switch) {
   display: flex; align-items: center; flex: none; width: 46px; height: 28px;
   padding: 3px; border: 1px solid #fffe; border-radius: 99px; background: #78727e;
 }
-#cloudSignupToggle[hidden] { display:none; }
-#cloudSignupToggle:disabled { opacity:1; }
-#cloudSignupToggle[aria-checked="true"] { background: #397f6c; }
-#cloudSignupToggle::before {
+:is(#cloudSignupToggle, .cloud-permission-switch)[hidden] { display:none; }
+:is(#cloudSignupToggle, .cloud-permission-switch):disabled { opacity:1; }
+:is(#cloudSignupToggle, .cloud-permission-switch)[aria-checked="true"] { background: #397f6c; }
+:is(#cloudSignupToggle, .cloud-permission-switch)::before {
   content: ""; width: 20px; height: 20px; background: white; border-radius: 50%;
   box-shadow: 0 1px 4px #0002; transition: transform .22s var(--rv-settle);
 }
-#cloudSignupToggle[aria-checked="true"]::before { transform: translateX(17px); }
-.cloud-account-dialog :is(.cloud-account-chip, #cloudSignupToggle) {
+:is(#cloudSignupToggle, .cloud-permission-switch)[aria-checked="true"]::before { transform: translateX(17px); }
+.cloud-account-dialog :is(.cloud-account-chip, :is(#cloudSignupToggle, .cloud-permission-switch)) {
   transition: transform .22s var(--rv-settle), box-shadow .22s ease, background .2s ease;
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .cloud-account-dialog :is(.cloud-account-chip, #cloudSignupToggle):enabled:hover {
+  .cloud-account-dialog :is(.cloud-account-chip, :is(#cloudSignupToggle, .cloud-permission-switch)):enabled:hover {
     transform: scale(1.035);
     box-shadow: 0 3px 8px #344e4620;
   }
-  .cloud-account-dialog :is(.cloud-account-chip, #cloudSignupToggle):enabled:active {
+  .cloud-account-dialog :is(.cloud-account-chip, :is(#cloudSignupToggle, .cloud-permission-switch)):enabled:active {
     transform: scale(.98);
   }
 }
@@ -10140,8 +10155,8 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
 .cloud-account-confirm-actions { justify-content: flex-end; }
 @media (prefers-reduced-motion: reduce) {
   .cloud-account-dialog[open], .cloud-account-dialog[open]::backdrop { animation: none; }
-  .cloud-account-dialog :is(.cloud-account-chip, #cloudSignupToggle),
-  #cloudSignupToggle::before { transition: none; }
+  .cloud-account-dialog :is(.cloud-account-chip, :is(#cloudSignupToggle, .cloud-permission-switch)),
+  :is(#cloudSignupToggle, .cloud-permission-switch)::before { transition: none; }
 }
 
 #cloudProgress {
@@ -10349,6 +10364,34 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     <p id="cloudAccountsStatus" role="status"></p>
     <ul id="cloudAccountsList" aria-label="등록 계정"></ul>
   </div>
+</dialog>
+<dialog id="cloudPermissions" class="cloud-account-dialog" aria-labelledby="cloudPermissionsTitle">
+  <h2 id="cloudPermissionsTitle">권한 부여</h2>
+  <p id="cloudPermissionsTarget"></p>
+  <p class="cloud-permission-scope">DB 접근은 본인이 등록했거나 배정받은 유저에 적용됩니다.</p>
+  <form id="cloudPermissionsForm">
+    <div class="cloud-account-setting">
+      <span id="permission-db_access">DB 접근 권한</span>
+      <button type="button" class="cloud-permission-switch" data-permission="db_access" role="switch" aria-checked="false" aria-labelledby="permission-db_access" disabled></button>
+    </div>
+    <div class="cloud-account-setting">
+      <span id="permission-create_users">유저 등록 권한</span>
+      <button type="button" class="cloud-permission-switch" data-permission="create_users" role="switch" aria-checked="false" aria-labelledby="permission-create_users" disabled></button>
+    </div>
+    <div class="cloud-account-setting">
+      <span id="permission-edit_users">유저 편집 권한</span>
+      <button type="button" class="cloud-permission-switch" data-permission="edit_users" role="switch" aria-checked="false" aria-labelledby="permission-edit_users" disabled></button>
+    </div>
+    <div class="cloud-account-setting">
+      <span id="permission-delete_users">유저 삭제 권한</span>
+      <button type="button" class="cloud-permission-switch" data-permission="delete_users" role="switch" aria-checked="false" aria-labelledby="permission-delete_users" disabled></button>
+    </div>
+    <p id="cloudPermissionsStatus" role="status"></p>
+    <div class="cloud-account-confirm-actions">
+      <button id="cloudPermissionsCancel" type="button" value="cancel">취소</button>
+      <button id="cloudPermissionsSave" type="submit" value="confirm" disabled>저장</button>
+    </div>
+  </form>
 </dialog>
 <dialog id="cloudPassword" class="cloud-account-dialog" aria-labelledby="cloudPasswordTitle">
   <h2 id="cloudPasswordTitle"></h2>

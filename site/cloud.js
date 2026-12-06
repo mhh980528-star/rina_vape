@@ -233,6 +233,7 @@ const pageSize = 250;
 let client;
 let owner;
 let customerAccess = "none";
+let customerPermissions = {};
 let queued = false;
 let flushing;
 let resetting = false;
@@ -515,7 +516,9 @@ window.rinaCloud = {
     return entry?.revision != null ? entry.firstDate : firstCouponDate(user);
   },
   save: scheduleSave,
-  canDeleteCustomers: () => customerAccess === "admin",
+  canCreateCustomers: () => customerPermissions.create_users === true,
+  canEditCustomers: () => customerPermissions.edit_users === true,
+  canDeleteCustomers: () => customerPermissions.delete_users === true,
   flush,
   report: (error) => showStatus(error.message || "데이터를 불러오지 못했습니다."),
 };
@@ -586,6 +589,81 @@ function setupAccountManagement() {
     });
   }
 
+  const permissionDialog = document.getElementById("cloudPermissions");
+  const permissionTarget = document.getElementById("cloudPermissionsTarget");
+  const permissionNote = document.getElementById("cloudPermissionsStatus");
+  const permissionForm = document.getElementById("cloudPermissionsForm");
+  const permissionSave = document.getElementById("cloudPermissionsSave");
+  const permissionCancel = document.getElementById("cloudPermissionsCancel");
+  const permissionSwitches = [...permissionForm.querySelectorAll("[data-permission]")];
+  let permissionAccount;
+  let draftPermissions;
+  let permissionSaving = false;
+
+  function renderPermissions() {
+    for (const button of permissionSwitches) {
+      const key = button.dataset.permission;
+      button.setAttribute("aria-checked", String(draftPermissions?.[key] === true));
+      button.disabled = permissionSaving || !draftPermissions || (key !== "db_access" && !draftPermissions.db_access);
+    }
+    permissionSave.disabled = permissionSaving || !draftPermissions;
+    permissionCancel.disabled = permissionSaving;
+  }
+
+  async function openPermissions(account) {
+    permissionAccount = account;
+    draftPermissions = null;
+    permissionTarget.textContent = account.email || account.id;
+    permissionNote.textContent = "권한을 불러오는 중…";
+    renderPermissions();
+    permissionDialog.showModal();
+    try {
+      const permissions = requireData(await client.rpc("rina_staff_permissions", { target_id: account.id }));
+      if (!permissionDialog.open || permissionAccount !== account) return;
+      draftPermissions = permissions;
+      permissionNote.textContent = "";
+    } catch {
+      if (permissionAccount === account) permissionNote.textContent = "권한을 불러오지 못했습니다. 닫고 다시 열어 주세요.";
+    } finally {
+      if (permissionAccount === account) renderPermissions();
+    }
+  }
+  for (const button of permissionSwitches) {
+    button.addEventListener("click", () => {
+      const key = button.dataset.permission;
+      draftPermissions[key] = !draftPermissions[key];
+      if (!draftPermissions.db_access) {
+        for (const { dataset } of permissionSwitches) draftPermissions[dataset.permission] = false;
+      }
+      renderPermissions();
+    });
+  }
+  permissionCancel.addEventListener("click", () => { void dismissPopup(permissionDialog); });
+  permissionDialog.addEventListener("cancel", event => {
+    event.preventDefault();
+    if (!permissionSaving) void dismissPopup(permissionDialog);
+  });
+  permissionForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!draftPermissions || permissionSaving) return;
+    permissionSaving = true;
+    permissionNote.textContent = "저장 중…";
+    renderPermissions();
+    try {
+      requireData(await client.rpc("rina_staff_permissions", {
+        target_id: permissionAccount.id,
+        permissions: draftPermissions,
+      }));
+      notice.textContent = `${permissionTarget.textContent} 계정의 권한을 저장했습니다.`;
+      await dismissPopup(permissionDialog);
+    } catch {
+      permissionNote.textContent = "권한을 저장하지 못했습니다. 다시 시도해 주세요.";
+    } finally {
+      permissionSaving = false;
+      renderPermissions();
+    }
+  });
+
   function render() {
     toggle.hidden = signupEnabled === undefined;
     toggle.disabled = busy || toggle.hidden;
@@ -621,25 +699,14 @@ function setupAccountManagement() {
         const actions = document.createElement("div");
         actions.className = "cloud-account-row-actions";
         if (account.can_receive_admin) {
-          const transfer = document.createElement("button");
-          transfer.type = "button";
-          transfer.className = "cloud-account-chip";
-          transfer.textContent = "권한 양도";
-          transfer.disabled = busy;
-          transfer.setAttribute("aria-label", `${label} 계정에 관리자 권한 양도`);
-          transfer.addEventListener("click", async () => {
-            if (!await confirmAction(`${label} 계정에 관리자 권한을 양도하시겠습니까? 확인하면 이 계정의 관리자 권한이 즉시 해제됩니다. 공유 유저와 쿠폰 데이터는 그대로 보관됩니다.`)) return;
-            await run("관리자 권한을 양도하지 못했습니다. 대상 계정과 권한을 다시 확인해 주세요.", async () => {
-              await manage("transfer", { target_id: account.id });
-              accessCheck++;
-              setAdminVisibility(false);
-              accounts = [];
-              signupEnabled = undefined;
-              await dismissPopup(dialog);
-              showStatus("관리자 권한을 양도했습니다.");
-            });
-          });
-          actions.append(transfer);
+          const grant = document.createElement("button");
+          grant.type = "button";
+          grant.className = "cloud-account-chip";
+          grant.textContent = "권한 부여";
+          grant.disabled = busy;
+          grant.setAttribute("aria-label", `${label} 계정 권한 부여`);
+          grant.addEventListener("click", () => { void openPermissions(account); });
+          actions.append(grant);
         }
         actions.append(remove);
         row.append(actions);
@@ -900,8 +967,11 @@ async function start() {
   async function openWorkspace() {
     const { user } = requireData(await client.auth.getUser());
     owner = user.id;
-    customerAccess = requireData(await client.rpc("rina_customer_access"));
-    const canAccessCustomers = customerAccess === "admin" || customerAccess === "staff";
+    customerPermissions = requireData(await client.rpc("rina_staff_permissions"));
+    customerAccess = customerPermissions.role;
+    const canAccessCustomers = customerPermissions.db_access === true;
+    document.body.classList.toggle("customer-no-create", !customerPermissions.create_users);
+    document.body.classList.toggle("customer-no-edit", !customerPermissions.edit_users);
     db = canAccessCustomers ? await roster() : Object.create(null);
     document.body.classList.toggle("customer-access-denied", !canAccessCustomers);
     document.getElementById("cloudCustomerAccessNotice").hidden = canAccessCustomers;
@@ -1145,6 +1215,7 @@ async function start() {
     if (event === "SIGNED_OUT" && owner) {
       owner = null;
       customerAccess = "none";
+      customerPermissions = {};
       endSyncPull();
       clearTimeout(dismissPullTimer);
       syncIsland.removeAttribute("data-pull");
