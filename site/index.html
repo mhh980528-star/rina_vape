@@ -1327,7 +1327,7 @@ body.custom-dialog-open{
         closeWith(closeBtn.hidden ? "cancel" : "dismiss");
         return;
       }
-      if(e.key === "Enter" && e.target !== closeBtn){
+      if(e.key === "Enter" && e.target !== closeBtn && e.target !== cancelBtn && e.target !== okBtn){
         if(activeType === "prompt" && e.target === input){
           e.preventDefault();
           closeWith("ok");
@@ -1382,7 +1382,7 @@ body.custom-dialog-open{
           ui.input.focus({ preventScroll: true });
           ui.input.select();
         }else{
-          ui.okBtn.focus({ preventScroll: true });
+          (opts.focusCancel && !isAlert ? ui.cancelBtn : ui.okBtn).focus({ preventScroll: true });
         }
       });
     }));
@@ -5085,10 +5085,15 @@ function renderUserCard(container,name,user){
       load.disabled = true;
       load.textContent = "불러오는 중…";
       try{
-        await window.rinaCloud.hydrate(user);
-        if(!card.isConnected || db[name] !== user) return;
+        const latestName = await window.rinaCloud.hydrate(user);
+        if(!card.isConnected || db[latestName] !== user) return;
+        if(latestName !== name && currentFilter === name){
+          currentFilter = latestName;
+          const search = document.getElementById("searchInput");
+          if(search.value.trim() === name) search.value = latestName;
+        }
         const content = document.createDocumentFragment();
-        renderUserCard(content, name, user);
+        renderUserCard(content, latestName, user);
         card.replaceWith(content);
       }catch(error){
         window.rinaCloud.report(error);
@@ -5869,14 +5874,16 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
     const card = document.createElement("div");
     card.className = "user-list-group-card";
 
-    const header = document.createElement("div");
+    const header = document.createElement("button");
+    header.type = "button";
     header.className = "user-list-group-header";
+    header.setAttribute("aria-expanded", String(initiallyOpen));
 
-    const badge = document.createElement("div");
+    const badge = document.createElement("span");
     badge.className = "user-list-surname-badge";
     badge.textContent = surname;
 
-    const arrow = document.createElement("div");
+    const arrow = document.createElement("span");
     arrow.className = "user-list-toggle-arrow";
     arrow.textContent = "▶";
 
@@ -5889,6 +5896,10 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
 
     const body = document.createElement("div");
     body.className = "user-list-group-body";
+    body.id = `user-list-group-body-${index}`;
+    header.setAttribute("aria-controls", body.id);
+    body.inert = !initiallyOpen;
+    arrow.classList.toggle("arrow-open", initiallyOpen);
 
     if(initiallyOpen){
       renderUserListNames(body, users);
@@ -5991,6 +6002,8 @@ function setUserListGroupOpen(card, isOpen){
   if(!body) return;
 
   card.dataset.open = isOpen ? "true" : "false";
+  card.querySelector(".user-list-group-header").setAttribute("aria-expanded", String(isOpen));
+  body.inert = !isOpen;
   card.classList.toggle("is-open", isOpen);
   card.classList.toggle("is-closed", !isOpen);
   if(arrow) arrow.classList.toggle("arrow-open", isOpen);
@@ -9939,6 +9952,21 @@ body.coupon-view-active #userContainer > .user-card:hover { transform: none; }
   }
 }
 
+#userListScreen button.user-list-group-header {
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+#userListScreen button.user-list-group-header:focus-visible {
+  outline: 2px solid #588e81;
+  outline-offset: 4px;
+  border-radius: 12px;
+}
 #userListScreen #initialFilterWrap .initial-filter-btn {
   border-radius: 13px !important;
   background: linear-gradient(145deg, #ffffffe0, #edf6f2b5) !important;

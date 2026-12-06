@@ -263,7 +263,11 @@ function serialized(user) {
 
 function firstCouponDate(user) {
   if (user.firstCouponOn) return user.firstCouponOn;
-  const first = user.history.reduce((earliest, set) => {
+  return earliestCouponDate(user.history);
+}
+
+function earliestCouponDate(history) {
+  const first = history.reduce((earliest, set) => {
     const value = set.originalCreatedAt ?? set.createdAt;
     const timestamp = value ? Date.parse(value) : NaN;
     return Number.isFinite(timestamp) ? Math.min(earliest, timestamp) : earliest;
@@ -297,22 +301,67 @@ function needsDetails(user) {
 
 async function hydrate(user) {
   const entry = byUser.get(user);
-  if (!entry || entry.body !== null) return;
+  if (!entry || entry.body !== null) return entry?.name;
+  // Serialize full hydration with in-flight writes so an old summary cannot replace the baseline.
+  if (flushing) await flushing;
+  if (entry.body !== null) return entry.name;
   entry.loading ??= (async () => {
+    const revision = entry.revision;
     const row = requireData(await client.from("rina_customers")
-      .select("history,total_memo,first_coupon_on,revision").eq("id", entry.id).single());
+      .select("name,history,total_memo,first_coupon_on,revision").eq("id", entry.id).single());
+    let localName = db[entry.name] === user ? entry.name : Object.keys(db).find(name => db[name] === user);
+    if (!localName) return;
+    if (entry.revision !== revision || (localName !== entry.name && row.revision !== revision)) {
+      throw new Error("다른 곳에서 변경된 유저입니다. 최신 목록을 다시 불러와 주세요.");
+    }
+    if (localName === entry.name && row.name !== localName) {
+      if (Object.hasOwn(db, row.name)) throw new Error("이름이 변경된 유저가 있습니다. 최신 목록을 다시 불러와 주세요.");
+      delete db[localName];
+      db[row.name] = user;
+      localName = row.name;
+    }
+    entry.name = row.name;
     user.history = row.history;
     user.totalMemo = row.total_memo;
     entry.firstDate = row.first_coupon_on;
     entry.revision = row.revision;
     entry.body = serialized(user);
+    return localName;
   })().finally(() => { entry.loading = null; });
-  await entry.loading;
+  return entry.loading;
+}
+
+function canonicalJson(value) {
+  return JSON.stringify(value, (_key, item) =>
+    item && typeof item === "object" && !Array.isArray(item)
+      ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]]))
+      : item
+  );
+}
+
+async function recoverPendingInsert(entry) {
+  const pending = entry.pendingInsert;
+  if (!pending) return false;
+  const row = requireData(await client.from("rina_customers")
+    .select("name,history,total_memo,first_coupon_on,revision").eq("id", entry.id).maybeSingle());
+  if (!row) return false;
+  if (row.name !== pending.name || row.first_coupon_on !== pending.firstDate ||
+      canonicalJson({ history: row.history, total_memo: row.total_memo }) !== canonicalJson(JSON.parse(pending.body))) {
+    throw new Error("서버에 저장된 유저 내용이 다릅니다. 최신 목록을 확인해 주세요.");
+  }
+  entry.name = pending.name;
+  entry.body = pending.body;
+  entry.firstDate = pending.firstDate;
+  entry.revision = row.revision;
+  entry.pendingInsert = null;
+  return true;
 }
 
 const saveObservers = new Set();
 
 async function writeChanges() {
+  const loading = [...loadedUsers.values()].flatMap(entry => entry.loading ? [entry.loading] : []);
+  if (loading.length) await Promise.allSettled(loading);
   const existing = new Set();
   const changes = [];
   for (const [name, user] of Object.entries(db)) {
@@ -326,11 +375,30 @@ async function writeChanges() {
     const body = entry.body === null ? null : serialized(user);
     if (entry.revision !== null && entry.name === name && entry.body === body) continue;
 
-    const change = { name };
+    const isNew = entry.revision === null;
+    const change = {};
+    let firstDate = entry.firstDate;
+    if (isNew || entry.name !== name) change.name = name;
     if (body !== null && body !== entry.body) {
-      Object.assign(change, JSON.parse(body), { first_coupon_on: firstCouponDate(user) });
+      const next = JSON.parse(body);
+      if (isNew) {
+        firstDate = firstCouponDate(user);
+        Object.assign(change, next, { first_coupon_on: firstDate });
+      } else {
+        const previous = JSON.parse(entry.body);
+        if (next.total_memo !== previous.total_memo) change.total_memo = next.total_memo;
+        if (JSON.stringify(next.history) !== JSON.stringify(previous.history)) {
+          change.history = next.history;
+          const earliest = earliestCouponDate(next.history);
+          if (earliest && earliest !== earliestCouponDate(previous.history) &&
+              (!firstDate || earliest < firstDate)) {
+            firstDate = earliest;
+            change.first_coupon_on = earliest;
+          }
+        }
+      }
     }
-    changes.push({ entry, name, change, body });
+    if (Object.keys(change).length) changes.push({ entry, name, change, body, firstDate });
   }
 
   const removals = [...loadedUsers].filter(([id]) => !existing.has(id));
@@ -340,10 +408,18 @@ async function writeChanges() {
     for (const observer of saveObservers) observer("Supabase에 저장 중", done, total);
   };
   report();
-  for (const { entry, name, change, body } of changes) {
+  for (const { entry, name, change, body, firstDate } of changes) {
     if (activeImport) await importCheckpoint();
     let row;
     if (entry.revision === null) {
+      if (await recoverPendingInsert(entry)) {
+        // Re-evaluate edits made after the original request against the recovered baseline.
+        queued = true;
+        done++;
+        report();
+        continue;
+      }
+      entry.pendingInsert = { name, body, firstDate };
       row = requireData(await client.from("rina_customers").insert({ id: entry.id, ...change }).select("revision").single());
     } else {
       row = requireData(await client.from("rina_customers").update(change)
@@ -353,13 +429,15 @@ async function writeChanges() {
     entry.name = name;
     entry.revision = row.revision;
     entry.body = body;
+    entry.firstDate = firstDate;
+    entry.pendingInsert = null;
     done++;
     report();
   }
 
   for (const [id, entry] of removals) {
     if (activeImport) await importCheckpoint();
-    if (entry.revision !== null) {
+    if (entry.revision !== null || await recoverPendingInsert(entry)) {
       const result = requireData(await client.rpc("rina_remove_shared_customers", {
         target_id: id, expected_revision: entry.revision,
       }));
@@ -432,7 +510,10 @@ window.rinaCloud = {
   restoreBackup,
   needsDetails,
   hydrate,
-  dateFor: (user) => needsDetails(user) ? byUser.get(user).firstDate : firstCouponDate(user),
+  dateFor: (user) => {
+    const entry = byUser.get(user);
+    return entry?.revision != null ? entry.firstDate : firstCouponDate(user);
+  },
   save: scheduleSave,
   canDeleteCustomers: () => customerAccess === "admin",
   flush,
@@ -1031,12 +1112,32 @@ async function start() {
     }
   });
 
-  document.getElementById("cloudLogout").addEventListener("click", async () => {
+  const logout = document.getElementById("cloudLogout");
+  logout.addEventListener("click", async () => {
+    if (logout.disabled) return;
+    logout.disabled = true;
     sideMenu.close();
-    if (!await flush()) return;
-    const { error } = await client.auth.signOut();
-    if (error) showStatus(error.message);
-    else location.reload();
+    try {
+      while (!await flush().catch(() => false)) {
+        const discard = await showCustomConfirm(
+          "저장하지 못한 변경이 있습니다. 다시 저장하거나, 변경을 버리고 로그아웃할 수 있습니다.",
+          { cancelText: "다시 저장", okText: "변경을 버리고 로그아웃", danger: true, focusCancel: true },
+        );
+        if (discard) break;
+      }
+      clearTimeout(timer);
+      queued = false;
+      document.body.classList.add("cloud-locked");
+      const { error } = await client.auth.signOut().catch(error => ({ error }));
+      if (error) {
+        // Revoke the device's remembered session even when the auth server is unavailable.
+        storage.removeItem(sessionKey);
+        try { localStorage.removeItem(sessionKey); } catch {}
+      }
+      location.reload();
+    } finally {
+      logout.disabled = false;
+    }
   });
 
   client.auth.onAuthStateChange((event) => {
