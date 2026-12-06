@@ -6,10 +6,33 @@
 <title>Rina Vape</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="preload" href="./vendor/playfair-brand.woff2" as="font" type="font/woff2" crossorigin media="(max-width: 600px)">
-<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png?v=launch-appearance">
 <meta name="rina-release" content="__RINA_RELEASE__">
-<meta name="theme-color" content="#f8f2ee">
+<meta name="theme-color" content="#f7eee6">
+<script>
+if (matchMedia("(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)").matches ||
+    navigator.standalone === true) {
+  document.documentElement.classList.add("installed-launch");
+}
+</script>
 <style>
+  html { background-color: #f7eee6; }
+  .installed-launch #cloudGate:has(.cloud-connection-dots) .cloud-panel {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    text-align: center;
+  }
+  .installed-launch #cloudGate:has(.cloud-connection-dots) .cloud-panel::before {
+    content: "";
+    display: block;
+    width: 82px;
+    height: 82px;
+    margin: 0 auto 16px;
+    border-radius: 22px;
+    background: url("./icon-192.png?v=launch-appearance") center / cover;
+    box-shadow: 0 8px 24px #51314720;
+  }
   #rvAppUpdate {
     position: fixed;
     inset: calc(12px + env(safe-area-inset-top)) auto auto 50%;
