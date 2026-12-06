@@ -9,7 +9,9 @@
 3. Connect 화면에서 프로젝트 URL과 `sb_publishable_`로 시작하는 브라우저용 키를 확인합니다.
 4. Supabase **Authentication → URL Configuration**의 **Site URL**과 **Redirect URLs**에 GitHub Pages 운영 주소를 설정합니다. 현재 운영 주소는 `https://mhh980528-star.github.io/rina_vape/`입니다. 비밀번호 재설정 메일이 `localhost`로 이동한다면 이 설정을 확인한 뒤 새 메일을 요청합니다.
 
-유저·쿠폰·등록 상태는 로그인한 모든 계정에서 같은 데이터를 사용합니다. 공유 데이터 전체 초기화는 관리자만 할 수 있습니다. 계정을 삭제해도 공유 데이터는 보관됩니다. 브라우저에는 공개 키만 설정합니다. 데이터베이스 비밀번호, access token, service role 키, 실제 고객 데이터는 저장소에 넣지 않습니다.
+고객 데이터는 관리자와 승인 직원만 사용할 수 있습니다. 관리자는 전체 고객에 접근할 수 있으며 승인 직원은 자신이 등록했거나 배정받은 고객만 조회·수정할 수 있습니다. 개별 고객 삭제, 전체 초기화, 전체 백업은 관리자에게만 허용됩니다. 계정을 삭제해도 고객 데이터는 보관됩니다.
+
+승인 직원은 운영자가 확인한 계정 UUID를 `rina_private.customer_staff`에 등록합니다. 기존 고객을 배정할 때는 `rina_private.customer_assignments`에 해당 직원과 고객 UUID를 등록합니다. 회원가입을 열어도 새 계정에 고객 데이터 권한은 부여되지 않습니다. 브라우저에는 공개 키만 설정합니다. 데이터베이스 비밀번호, access token, service role 키, 실제 고객 데이터는 저장소에 넣지 않습니다.
 
 ## 2. GitHub Pages
 

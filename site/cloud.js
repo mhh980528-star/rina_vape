@@ -232,6 +232,7 @@ const byUser = new WeakMap();
 const pageSize = 250;
 let client;
 let owner;
+let customerAccess = "none";
 let queued = false;
 let flushing;
 let resetting = false;
@@ -433,6 +434,7 @@ window.rinaCloud = {
   hydrate,
   dateFor: (user) => needsDetails(user) ? byUser.get(user).firstDate : firstCouponDate(user),
   save: scheduleSave,
+  canDeleteCustomers: () => customerAccess === "admin",
   flush,
   report: (error) => showStatus(error.message || "데이터를 불러오지 못했습니다."),
 };
@@ -635,6 +637,7 @@ function setupAccountManagement() {
     adminBadge.hidden = !visible;
     adminTools.hidden = !visible;
     document.getElementById("cloudDataManagement").hidden = !visible;
+    document.getElementById("cloudExportSection").hidden = !visible || customerAccess !== "admin";
   }
 
   async function refreshAccess() {
@@ -816,7 +819,11 @@ async function start() {
   async function openWorkspace() {
     const { user } = requireData(await client.auth.getUser());
     owner = user.id;
-    db = await roster();
+    customerAccess = requireData(await client.rpc("rina_customer_access"));
+    const canAccessCustomers = customerAccess === "admin" || customerAccess === "staff";
+    db = canAccessCustomers ? await roster() : Object.create(null);
+    document.body.classList.toggle("customer-access-denied", !canAccessCustomers);
+    document.getElementById("cloudCustomerAccessNotice").hidden = canAccessCustomers;
     refreshUserListEditButton();
     signedInEmail.textContent = user.email || user.phone || user.id;
     document.getElementById("cloudAccountManage").hidden = false;
@@ -1035,6 +1042,7 @@ async function start() {
   client.auth.onAuthStateChange((event) => {
     if (event === "SIGNED_OUT" && owner) {
       owner = null;
+      customerAccess = "none";
       endSyncPull();
       clearTimeout(dismissPullTimer);
       syncIsland.removeAttribute("data-pull");
@@ -1155,7 +1163,7 @@ async function restoreBackup(backup, progress) {
 }
 
 async function exportData(extension) {
-  if (!owner) return;
+  if (!owner || customerAccess !== "admin") return;
   const exportOwner = owner;
   const progress = beginProgress("데이터 내보내는 중…", "저장된 데이터 확인 중");
   try {
@@ -1165,10 +1173,9 @@ async function exportData(extension) {
     let cursor;
     let count = 0;
     for (;;) {
-      let query = client.from("rina_customers").select("id,name,history,total_memo,first_coupon_on")
-        .order("id").limit(pageSize);
-      if (cursor) query = query.gt("id", cursor);
-      const rows = requireData(await query);
+      if (owner !== exportOwner) throw new Error("로그인 상태가 변경되었습니다.");
+      const rows = requireData(await client.rpc("rina_export_customers", { after_id: cursor ?? null }));
+      if (!rows.length) break;
       for (const row of rows) {
         backup[row.name] = {
           history: row.history,
@@ -1178,7 +1185,6 @@ async function exportData(extension) {
       }
       count += rows.length;
       progress.update(`유저 ${count.toLocaleString()}명 읽음`);
-      if (rows.length < pageSize) break;
       cursor = rows.at(-1).id;
     }
     progress.update("백업 파일 만드는 중");

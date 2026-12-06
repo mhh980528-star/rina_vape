@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Rina Vape</title>
+<link rel="icon" href="./icon-192.png" type="image/png">
 <link rel="manifest" href="./manifest.webmanifest?v=launcher-glass">
 <link rel="preload" href="./brand-wordmark.svg" as="image">
 <link rel="modulepreload" href="./vendor/supabase.js">
@@ -52,6 +53,11 @@ if (matchMedia("(display-mode: standalone), (display-mode: fullscreen), (display
   }
   #cloudGate { position:fixed; inset:0; z-index:20000; overflow:auto; display:grid; place-items:center;
     padding:20px; align-items:safe center; background:var(--rv-canvas); }
+  .customer-access-denied :is(.search-section, .main-userlist-wrapper, #sheetImportArea, #cloudImportSection) {
+    display:none !important;
+  }
+  #cloudCustomerAccessNotice { margin: 20px 0; text-align:center; }
+  #cloudExportSection[hidden] { display:none; }
   #cloudGate[hidden], #cloudGate [hidden], #cloudRetry[hidden] { display:none; }
   #cloudGate .cloud-auth-layout { width:min(100%,400px); display:grid; gap:12px; }
   #cloudGate .cloud-panel { border-radius:28px; padding:24px;
@@ -1919,11 +1925,16 @@ body.custom-dialog-open{
       const script = document.createElement("script");
       script.src = SHEETJS_CDN;
       script.async = true;
+      const fail = message => {
+        sheetJSImportLoader = null;
+        script.remove();
+        reject(new Error(message));
+      };
       script.onload = ()=>{
         if(window.XLSX) resolve(window.XLSX);
-        else reject(new Error("XLSX library not found after load"));
+        else fail("XLSX library not found after load");
       };
-      script.onerror = ()=>reject(new Error("Failed to load XLSX library"));
+      script.onerror = ()=>fail("Failed to load XLSX library");
       document.head.appendChild(script);
     });
     return sheetJSImportLoader;
@@ -4717,6 +4728,7 @@ body.coupon-view-active #mainHeaderBanner:hover{
     <div class="app-sub"><img src="./brand-tagline.svg" alt="당신에게 더 나은 '선택'을 제공합니다."></div>
   </div>
   <div class="header-main-hint" id="mainHeaderHint">배너 클릭시 메인 화면으로 이동됩니다.</div>
+  <p id="cloudCustomerAccessNotice" role="status" hidden>고객 데이터 접근 권한이 없습니다. 관리자에게 문의해 주세요.</p>
 
   <div class="search-section">
     <div class="search-box">
@@ -6030,7 +6042,7 @@ function addEditActionsToUserRow(row){
   };
 
   editWrap.appendChild(renameBtn);
-  editWrap.appendChild(deleteBtn);
+  if(window.rinaCloud?.canDeleteCustomers()) editWrap.appendChild(deleteBtn);
   row.appendChild(editWrap);
 }
 
@@ -6101,6 +6113,7 @@ async function renameUserFromList(oldName){
 }
 
 async function deleteUserFromList(name){
+  if(!window.rinaCloud?.canDeleteCustomers()) return;
   const activeRow = document.activeElement ? document.activeElement.closest(".user-list-name-row") : null;
   const targetName = name || getUserNameFromRow(activeRow);
   if(!await showCustomConfirm("'" + targetName + "' 유저를 삭제할까요?\n쿠폰 데이터도 함께 삭제됩니다.")) return;
@@ -10237,13 +10250,13 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       <span class="cloud-menu-line" aria-hidden="true"></span>
     </button>
   </div>
-  <section class="cloud-side-category" aria-labelledby="cloudImportTitle">
+  <section id="cloudImportSection" class="cloud-side-category" aria-labelledby="cloudImportTitle">
     <h3 id="cloudImportTitle">데이터 불러오기</h3>
     <div id="cloudSheetImportSlot"></div>
     <button id="cloudImport" class="cloud-side-action" type="button">JSON 백업 데이터</button>
     <input id="cloudImportFile" type="file" accept=".json,application/json" hidden>
   </section>
-  <section class="cloud-side-category" aria-labelledby="cloudExportTitle">
+  <section id="cloudExportSection" class="cloud-side-category" aria-labelledby="cloudExportTitle" hidden>
     <h3 id="cloudExportTitle">데이터 내보내기</h3>
     <button id="cloudExportFile" class="cloud-side-action" type="button">파일로 내보내기</button>
     <button id="cloudExportJson" class="cloud-side-action" type="button">JSON 파일로 내보내기</button>
