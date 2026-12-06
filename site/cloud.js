@@ -859,7 +859,7 @@ async function start() {
     try {
       if (mode === "find") {
         requireData(await client.auth.resetPasswordForEmail(fields.email.value.trim(), {
-          redirectTo: new URL("./", location.href).href,
+          redirectTo: document.baseURI,
         }));
         passwordStatus.textContent = "등록된 이메일이라면 비밀번호 재설정 링크가 발송됩니다.";
       } else {
@@ -909,6 +909,7 @@ async function start() {
     signedInEmail.textContent = user.email || user.phone || user.id;
     document.getElementById("cloudAccountManage").hidden = false;
     document.body.classList.remove("cloud-locked");
+    document.dispatchEvent(new Event("rina:workspace-ready"));
     gate.inert = true;
     reconnect.hidden = true;
     if (reducedAuthMotion.matches || !gate.animate) {
@@ -1086,7 +1087,7 @@ async function start() {
       const { session } = requireData(await client.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: new URL("./", location.href).href },
+        options: { emailRedirectTo: document.baseURI },
       }));
       signupForm.reset();
       if (session) {

@@ -55,7 +55,12 @@ jobs:
 
           version = os.environ["GITHUB_SHA"]
           page = Path("site/index.html")
-          page.write_text(page.read_text(encoding="utf-8").replace("__RINA_RELEASE__", version), encoding="utf-8")
+          html = page.read_text(encoding="utf-8").replace("__RINA_RELEASE__", version)
+          page.write_text(html, encoding="utf-8")
+          for route in ("users", "coupons"):
+              directory = Path("site") / route
+              directory.mkdir(exist_ok=True)
+              (directory / "index.html").write_text(html, encoding="utf-8")
           Path("site/release.json").write_text(json.dumps({"version": version}), encoding="utf-8")
           PY
       - uses: actions/upload-pages-artifact@v3

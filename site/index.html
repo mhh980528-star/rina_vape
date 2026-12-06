@@ -4,6 +4,17 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Rina Vape</title>
+<base id="rinaAppBase">
+<script>
+{
+  // Every published route loads the same app and resolves its assets from a fixed root.
+  const base = new URL(location.href);
+  base.pathname = base.pathname.replace(/\/(?:users|coupons)(?:\/index\.html)?\/?$/, "/")
+    .replace(/index\.html$/, "");
+  base.search = base.hash = "";
+  document.getElementById("rinaAppBase").href = base.href;
+}
+</script>
 <link rel="icon" href="./icon-192.png" type="image/png">
 <link rel="manifest" href="./manifest.webmanifest?v=launcher-glass">
 <link rel="preload" href="./brand-wordmark.svg" as="image">
@@ -10419,6 +10430,14 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   const hintDuration = 2400;
   const sideMenu = document.getElementById("cloudSideMenu");
   const mobileHistoryId = crypto.randomUUID();
+  const routePaths = { main: "./", list: "users/", coupon: "coupons/" };
+  const entryPath = location.pathname.replace(/index\.html$/, "").replace(/\/$/, "");
+  const entryScreen = Object.keys(routePaths).find(screen =>
+    new URL(routePaths[screen], document.baseURI).pathname.replace(/\/$/, "") === entryPath
+  ) || "main";
+  const entryRoute = entryScreen === "coupon"
+    ? { screen: "coupon", filter: history.state?.rinaMobile?.filter || "" }
+    : { screen: entryScreen };
   let active;
   let hintTimer;
   let backDeadline = 0;
@@ -10440,9 +10459,16 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     return first.screen === second.screen && first.filter === second.filter;
   }
 
+  function routeUrl(route) {
+    const url = new URL(routePaths[route.screen], document.baseURI);
+    url.search = location.search;
+    url.hash = location.hash;
+    return url;
+  }
+
   function pushRoute(route, index) {
     active = { ...route, index };
-    history.pushState({ ...history.state, rinaMobile: active, rinaMobileDocument: mobileHistoryId }, "");
+    history.pushState({ ...history.state, rinaMobile: active, rinaMobileDocument: mobileHistoryId }, "", routeUrl(active));
   }
 
   function closeHint() {
@@ -10452,7 +10478,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   }
 
   function trackRoute() {
-    if (!active || !mobile.matches || exiting || menuEntry || document.body.classList.contains("cloud-locked")) return;
+    if (!active || exiting || menuEntry || document.body.classList.contains("cloud-locked")) return;
     const route = readRoute();
     if (restoringTo) {
       if (sameRoute(route, restoringTo)) {
@@ -10527,8 +10553,14 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     }, 300);
   }
 
-  function initializeMobileHistory() {
-    if (active || !mobile.matches) return;
+  function initializeHistory() {
+    if (!mobile.matches) {
+      active = { ...entryRoute, index: 1 };
+      history.replaceState({
+        ...history.state, rinaMenuEntry: false, rinaMobile: active, rinaMobileDocument: mobileHistoryId,
+      }, "", routeUrl(active));
+      return;
+    }
     const main = { screen: "main" };
     // A reload creates a new document. Give it its own same-document back entry.
     history.replaceState({
@@ -10537,7 +10569,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       rinaMobile: { ...main, index: 0 },
       rinaMobileDocument: mobileHistoryId,
     }, "");
-    pushRoute(readRoute(), 1);
+    pushRoute(entryRoute, 1);
   }
 
   function armBrowserBack() {
@@ -10554,8 +10586,14 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     pushRoute(active, 1);
   }
 
-  initializeMobileHistory();
-  mobile.addEventListener("change", initializeMobileHistory);
+  initializeHistory();
+  document.addEventListener("rina:workspace-ready", () => {
+    if (document.body.classList.contains("customer-access-denied")) {
+      active = { screen: "main", index: active.index };
+      history.replaceState({ ...history.state, rinaMobile: active }, "", routeUrl(active));
+    }
+    restoreRoute(active);
+  });
   window.addEventListener("pointerup", armBrowserBack, true);
   window.addEventListener("click", armBrowserBack, true);
 
@@ -10600,7 +10638,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   window.addEventListener("popstate", event => {
     const next = event.state?.rinaMobile;
     if (!next || event.state.rinaMobileDocument !== mobileHistoryId ||
-        !active || !mobile.matches || exiting) return;
+        !active || exiting) return;
     if (menuEntry && !event.state.rinaMenuEntry) {
       menuEntry = removingMenuEntry = false;
       disarmExitForMenu();
@@ -10629,7 +10667,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       return;
     }
 
-    if (next.index === 0) {
+    if (mobile.matches && next.index === 0) {
       const now = performance.now();
       if (now < backDeadline && hint.classList.contains("is-visible")) {
         void leavePage(next.index);
