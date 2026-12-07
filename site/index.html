@@ -5819,9 +5819,10 @@ function hideUserPagination(dock, groupsWrap, screen){
     );
 }
 
-function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0){
+function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0, animate=true){
   const screen = document.getElementById("userListScreen");
   const groupsWrap = document.getElementById("userListGroups");
+  groupsWrap.classList.toggle("route-entry", !animate);
   const dock = document.getElementById("userPaginationDock");
   userPaginationObserver?.disconnect();
   const wasFloating = dock.classList.contains("is-visible");
@@ -6227,9 +6228,12 @@ async function deleteUserFromList(name){
   }, 360);
 }
 
-function openUserListScreen(){
+function openUserListScreen(immediate=false){
+  if(immediate !== true && window.navigateRinaPage){
+    window.navigateRinaPage("list");
+    return;
+  }
   const screen = document.getElementById("userListScreen");
-  const wrap = document.getElementById("wrap");
   const userListSearchInput = document.getElementById("userListSearchInput");
 
   // Keep only one browser-native scrollbar while the user list overlay is open.
@@ -6241,30 +6245,11 @@ function openUserListScreen(){
   refreshUserListEditButton();
   if(userListSearchInput) userListSearchInput.value = "";
 
-  if(wrap){
-    wrap.classList.remove("main-returned", "main-returning");
-    wrap.classList.add("userlist-opening-out");
-  }
-
-  setTimeout(()=>{
-    renderUserListGroups("");
-
-    if(screen){
-      screen.classList.remove("closing", "main-returning", "userlist-opening-in", "userlist-opened");
-      screen.classList.add("active", "userlist-opening-in");
-      document.getElementById("initialFilterWrap").scrollTo({left: 0, behavior: "instant"});
-      void screen.offsetWidth;
-
-      requestAnimationFrame(()=>{
-        screen.classList.add("userlist-opened");
-      });
-
-      setTimeout(()=>{
-        screen.classList.remove("userlist-opening-in", "userlist-opened");
-        if(wrap) wrap.classList.remove("userlist-opening-out");
-      }, 520);
-    }
-  }, 160);
+  renderUserListGroups("", false, 0, false);
+  screen.classList.remove("closing", "main-returning", "userlist-opening-in", "userlist-opened");
+  screen.classList.add("active");
+  screen.scrollTop = 0;
+  document.getElementById("initialFilterWrap").scrollTo({left: 0, behavior: "instant"});
 }
 function closeUserListScreen(){
   const screen = document.getElementById("userListScreen");
@@ -7994,15 +7979,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
 <script>
 /* ===== Final runtime override: stable main return + unified header tap + fast coupon cards ===== */
 (function(){
-  function tapHeader(el){
-    if(!el) return;
-    el.classList.remove("header-tap");
-    void el.offsetWidth;
-    el.classList.add("header-tap");
-    setTimeout(()=>el.classList.remove("header-tap"), 180);
-  }
-
-  function restoreMainStable(withFadeIn){
+  function restoreMainStable(){
     const wrap = document.getElementById("wrap");
     const cont = document.getElementById("userContainer");
     const mainAdd = document.getElementById("mainAddUserArea");
@@ -8058,16 +8035,6 @@ document.addEventListener("DOMContentLoaded", ()=>{
         "main-return-fade-in"
       );
 
-      requestAnimationFrame(()=>{
-        wrap.style.opacity = "1";
-        wrap.style.transform = "translateY(0)";
-
-        if(withFadeIn){
-          void wrap.offsetWidth;
-          wrap.classList.add("main-return-fade-in");
-          setTimeout(()=>wrap.classList.remove("main-return-fade-in"), 320);
-        }
-      });
     }
 
     if(typeof updateMainHeaderBackState === "function"){
@@ -8075,28 +8042,19 @@ document.addEventListener("DOMContentLoaded", ()=>{
     }
   }
 
-  window.returnToMainUnified = function(){
-    const wrap = document.getElementById("wrap");
-    const userListScreen = document.getElementById("userListScreen");
-    const isUserList = userListScreen && userListScreen.classList.contains("active");
-    const header = isUserList
-      ? document.getElementById("userListHeaderBanner")
-      : document.getElementById("mainHeaderBanner");
-
-    tapHeader(header);
-
-    if(wrap){
-      wrap.classList.remove("main-return-fade-in", "main-return-fade-out");
-      void wrap.offsetWidth;
-      wrap.classList.add("main-return-fade-out");
+  window.returnToMainUnified = function(immediate=false){
+    if(immediate !== true && window.navigateRinaPage){
+      window.navigateRinaPage("main");
+      return;
     }
-
-    setTimeout(()=>{
-      restoreMainStable(true);
-    }, 190);
+    restoreMainStable();
   };
 
-  window.openMainCouponList = function(){
+  window.openMainCouponList = function(immediate=false){
+    if(immediate !== true && window.navigateRinaPage){
+      window.navigateRinaPage("coupon");
+      return;
+    }
     const wrap = document.getElementById("wrap");
     const cont = document.getElementById("userContainer");
     const mainAdd = document.getElementById("mainAddUserArea");
@@ -8114,7 +8072,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
       currentFilter = "";
 
       cont.innerHTML = "";
-      cont.classList.add("coupon-list-entry");
+      cont.classList.remove("coupon-list-entry");
 
       if(mainAdd) mainAdd.style.display = "none";
 
@@ -8138,7 +8096,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
         cont.appendChild(empty);
       }else{
         document.body.classList.remove("lock-scroll");
-        names.forEach((name, idx)=>{
+        names.forEach(name=>{
           const user = db[name];
           if(user && Array.isArray(user.history)){
             user.history.forEach(set=>{
@@ -8147,15 +8105,10 @@ document.addEventListener("DOMContentLoaded", ()=>{
             });
           }
           renderUserCard(cont, name, user);
-          const last = cont.lastElementChild;
-          if(last){
-            last.style.animationDelay = (idx * 0.035) + "s";
-          }
         });
         save();
       }
 
-      /* 긴 slide-in 대신 유저 리스트 박스와 동일한 개별 카드 애니메이션만 사용 */
       cont.classList.remove("slide-in", "coupon-live-refresh");
 
       if(typeof updateMainHeaderBackState === "function"){
@@ -8163,15 +8116,8 @@ document.addEventListener("DOMContentLoaded", ()=>{
       }
     };
 
-    /* 진입도 유저 리스트처럼 짧게 */
     wrap.classList.remove("couponlist-opening-out", "userlist-opening-out", "fade-in");
-    void wrap.offsetWidth;
-    wrap.classList.add("couponlist-opening-out");
-
-    setTimeout(()=>{
-      renderAllCoupons();
-      wrap.classList.remove("couponlist-opening-out");
-    }, 180);
+    renderAllCoupons();
   };
 
   document.addEventListener("DOMContentLoaded", ()=>{
@@ -8888,10 +8834,38 @@ body:is(.cloud-locked, .coupon-view-active, .swipe-navigation, :has(#userListScr
   html:has(body:not(.cloud-locked)), #userListScreen, #initialFilterWrap {
     overscroll-behavior-x: contain;
   }
+  /* Reserve horizontal drags on the page while keeping scrolling and zoom native. */
+  #wrap, #userListScreen { touch-action: pan-y pinch-zoom; }
 }
 body.swipe-navigation .rv-context-hamburger {
   visibility: hidden;
   pointer-events: none;
+}
+body #userListGroups.route-entry :is(.user-list-group, .user-list-empty) {
+  animation: none !important;
+}
+body #userListScreen .user-list-inner { transition: none; }
+html.rina-route-moving :is(body:not(:has(#userListScreen.active)) #wrap, #userListScreen.active .user-list-inner) {
+  view-transition-name: rina-page;
+}
+html.rina-route-moving::view-transition { pointer-events: none; }
+html.rina-route-moving::view-transition-old(root) { display: none; }
+html.rina-route-moving::view-transition-group(root),
+html.rina-route-moving::view-transition-new(root),
+html.rina-route-moving::view-transition-group(rina-page) { animation: none; }
+html.rina-route-moving::view-transition-old(rina-page) {
+  mix-blend-mode: normal;
+  animation: rina-page-out .19s ease-out both;
+}
+html.rina-route-moving::view-transition-new(rina-page) {
+  mix-blend-mode: normal;
+  animation: rina-page-in .28s cubic-bezier(.22, .8, .25, 1) both;
+}
+@keyframes rina-page-out {
+  to { opacity: 0; translate: var(--rina-page-exit) 0; }
+}
+@keyframes rina-page-in {
+  from { opacity: 0; translate: var(--rina-page-enter) 0; }
 }
 body #mainUserListBtn,
 body #mainCouponListBtn,
@@ -9671,17 +9645,57 @@ body #cloudSideMenu[open] {
 body :is(.cloud-menu-icon, .rv-hamburger-btn):active,
 #cloudSideMenu .cloud-side-action:enabled:active { transform: scale(.98); }
 #cloudSideMenu .cloud-side-action:disabled { opacity: .6; cursor: wait; }
+.cloud-side-bottom {
+  display: grid;
+  flex: none;
+  gap: 12px;
+  margin-top: auto;
+}
+#cloudSideMenu :is(.cloud-side-update, .cloud-side-footer) {
+  border: 1px solid #ffffffbd;
+  background: linear-gradient(145deg, #ffffffb0, #eef5f350);
+  box-shadow: inset 0 1px 2px #fff9, 0 5px 16px #444b5a12;
+}
+.cloud-side-update {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 2px 5px 2px 10px;
+  border-radius: 16px;
+  color: #415b57;
+  font-size: 12px;
+  font-weight: 650;
+}
+#rvAppVersion { margin-inline-start: 4px; font-variant-numeric: tabular-nums; }
+#cloudSideMenu #rvUpdateCheck {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: auto;
+  min-height: 34px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.cloud-update-dot {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: #a44751;
+  box-shadow: 0 0 0 2px #f6dfe1;
+}
+#rvUpdateMessage { margin: 14px 0 18px; line-height: 1.6; overflow-wrap: anywhere; word-break: keep-all; }
 #cloudSideMenu .cloud-side-footer {
   display: grid;
   flex: none;
   grid-template-columns: minmax(0, 1fr);
   gap: 9px;
-  margin-top: auto;
   padding: 12px;
-  border: 1px solid #ffffffbd;
   border-radius: 23px;
-  background: linear-gradient(145deg, #ffffffb0, #eef5f350);
-  box-shadow: inset 0 1px 2px #fff9, 0 5px 16px #444b5a12;
 }
 .cloud-side-account { padding: 3px 4px 7px; }
 .cloud-side-account h3 {
@@ -10611,19 +10625,35 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     <h3 id="cloudDataTitle">데이터 관리</h3>
     <button id="cloudDataReset" class="cloud-side-action" type="button">데이터 초기화</button>
   </section>
-  <section class="cloud-side-footer" aria-labelledby="cloudSignedInTitle">
-    <div class="cloud-side-account">
-      <h3 id="cloudSignedInTitle">로그인 계정</h3>
-      <div class="cloud-side-account-identity">
-        <p id="cloudSignedInEmail"></p>
-        <span id="cloudAdminBadge" class="cloud-role-badge" data-role="admin" hidden>관리자</span>
-        <span class="cloud-role-badge" data-role="deputy" hidden>부관리자</span>
-        <span class="cloud-role-badge" data-role="none" hidden>일반</span>
-      </div>
+  <div class="cloud-side-bottom">
+    <div class="cloud-side-update">
+      <div>앱 버전 <strong id="rvAppVersion"></strong></div>
+      <button id="rvUpdateCheck" class="cloud-side-action" type="button" aria-haspopup="dialog">
+        업데이트 확인<span id="rvUpdateDot" class="cloud-update-dot" aria-hidden="true" hidden></span>
+      </button>
     </div>
-    <button id="cloudAccountManage" class="cloud-side-action" type="button" hidden>계정 관리</button>
-    <button id="cloudLogout" class="cloud-side-action" type="button">로그아웃</button>
-  </section>
+    <section class="cloud-side-footer" aria-labelledby="cloudSignedInTitle">
+      <div class="cloud-side-account">
+        <h3 id="cloudSignedInTitle">로그인 계정</h3>
+        <div class="cloud-side-account-identity">
+          <p id="cloudSignedInEmail"></p>
+          <span id="cloudAdminBadge" class="cloud-role-badge" data-role="admin" hidden>관리자</span>
+          <span class="cloud-role-badge" data-role="deputy" hidden>부관리자</span>
+          <span class="cloud-role-badge" data-role="none" hidden>일반</span>
+        </div>
+      </div>
+      <button id="cloudAccountManage" class="cloud-side-action" type="button" hidden>계정 관리</button>
+      <button id="cloudLogout" class="cloud-side-action" type="button">로그아웃</button>
+    </section>
+  </div>
+</dialog>
+<dialog id="rvUpdateDialog" class="cloud-account-dialog" aria-labelledby="rvUpdateTitle">
+  <h2 id="rvUpdateTitle">업데이트 안내</h2>
+  <p id="rvUpdateMessage" role="status"></p>
+  <form method="dialog" class="cloud-account-confirm-actions">
+    <button id="rvUpdateCancel" class="cloud-account-chip" value="cancel" autofocus>닫기</button>
+    <button id="rvUpdateApply" class="cloud-account-chip" type="button" value="confirm" hidden>확인</button>
+  </form>
 </dialog>
 <dialog id="cloudExportFormat" class="cloud-account-dialog" aria-labelledby="cloudExportFormatTitle">
   <h2 id="cloudExportFormatTitle">파일로 내보내기</h2>
@@ -10819,6 +10849,77 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   let restoringTo;
   let restoreTimer;
   let exiting = false;
+  let pageTransition;
+  let pageAnimation;
+  let pendingPage;
+
+  const pageOrder = { coupon: 0, main: 1, list: 2 };
+  const showPage = {
+    main: () => window.returnToMainUnified(true),
+    list: () => openUserListScreen(true),
+    coupon: () => window.openMainCouponList(true),
+  };
+
+  function transitionPage(destination, apply, { animate = true, swipe = false } = {}) {
+    const root = document.documentElement;
+    const direction = Math.sign(pageOrder[destination] - pageOrder[readRoute().screen]);
+    const previous = pageTransition;
+    pageTransition = pendingPage = undefined;
+    previous?.skipTransition();
+    pageAnimation?.cancel();
+    pageAnimation = undefined;
+    root.classList.remove("rina-route-moving");
+    document.body.classList.toggle("swipe-navigation", swipe && animate && !reduceMotion.matches);
+
+    if (!animate || !direction || reduceMotion.matches || document.hidden) {
+      apply();
+      document.body.classList.remove("swipe-navigation");
+      return;
+    }
+
+    if (!document.startViewTransition) {
+      apply();
+      const surface = destination === "list" ? list.querySelector(".user-list-inner") : workspace;
+      const animation = surface.animate?.(
+        [{ opacity: .68, translate: `${direction * 20}px 0` }, { opacity: 1, translate: "0 0" }],
+        { duration: 240, easing: "cubic-bezier(.22, .8, .25, 1)" },
+      );
+      pageAnimation = animation;
+      const finish = () => {
+        if (pageAnimation !== animation) return;
+        pageAnimation = undefined;
+        document.body.classList.remove("swipe-navigation");
+      };
+      if (animation) void animation.finished.then(finish, finish);
+      else finish();
+      return;
+    }
+
+    pendingPage = destination;
+    root.style.setProperty("--rina-page-enter", `${direction * 24}px`);
+    root.style.setProperty("--rina-page-exit", `${direction * -14}px`);
+    root.classList.add("rina-route-moving");
+    const transition = document.startViewTransition(() => {
+      if (pageTransition !== transition) return;
+      pendingPage = undefined;
+      apply();
+    });
+    pageTransition = transition;
+    const finish = () => {
+      if (pageTransition !== transition) return;
+      pageTransition = pendingPage = undefined;
+      root.classList.remove("rina-route-moving");
+      document.body.classList.remove("swipe-navigation");
+    };
+    void transition.ready.catch(() => {});
+    void transition.finished.then(finish, finish);
+  }
+
+  window.navigateRinaPage = (destination, options) => {
+    if (pendingPage || exiting || !Object.hasOwn(showPage, destination) ||
+        document.body.matches(".cloud-locked, .customer-access-denied")) return;
+    transitionPage(destination, showPage[destination], options);
+  };
 
   function readRoute() {
     if (list.classList.contains("active")) return { screen: "list" };
@@ -10885,7 +10986,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     pushRoute(route, active.index + 1);
   }
 
-  function restoreRoute(route) {
+  function restoreRoute(route, animate = true) {
     if (document.body.classList.contains("cloud-locked")) return;
     const filter = couponFilters.get(route.index) || "";
     if (readRoute().screen === route.screen &&
@@ -10893,19 +10994,17 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     clearTimeout(restoreTimer);
     restoringTo = route;
     restoreTimer = setTimeout(() => { restoringTo = undefined; }, 900);
-    if (route.screen === "list") {
-      openUserListScreen();
-    } else if (route.screen === "main") {
-      window.returnToMainUnified();
-    } else if (filter) {
-      closeUserListScreen();
-      document.body.classList.add("coupon-view-active");
-      const search = document.getElementById("searchInput");
-      search.value = filter;
-      search.dispatchEvent(new Event("input", { bubbles: true }));
-    } else {
-      window.openMainCouponList();
-    }
+    transitionPage(route.screen, () => {
+      if (route.screen === "coupon" && filter) {
+        closeUserListScreen();
+        document.body.classList.add("coupon-view-active");
+        const search = document.getElementById("searchInput");
+        search.value = filter;
+        search.dispatchEvent(new Event("input", { bubbles: true }));
+      } else {
+        showPage[route.screen]();
+      }
+    }, { animate });
   }
 
   async function leavePage(index) {
@@ -10980,7 +11079,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       active = { screen: "main", index: active.index };
       history.replaceState({ ...history.state, rinaMobile: active }, "", routeUrl(active));
     }
-    restoreRoute(active);
+    restoreRoute(active, false);
   });
   window.addEventListener("pointerup", armBrowserBack, true);
   window.addEventListener("click", armBrowserBack, true);
@@ -11004,7 +11103,10 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     history.back();
   }
 
-  const menuObserver = new MutationObserver(syncMenuEntry);
+  const menuObserver = new MutationObserver(() => {
+    if (sideMenu.open) pageTransition?.skipTransition();
+    syncMenuEntry();
+  });
   menuObserver.observe(sideMenu, { attributes: true, attributeFilter: ["open"] });
 
   sideMenu.addEventListener("cancel", disarmExitForMenu);
@@ -11046,7 +11148,10 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     for (const { target } of records) {
       const index = openDialogs.indexOf(target);
       if (index !== -1) openDialogs.splice(index, 1);
-      if (target.open) openDialogs.push(target);
+      if (target.open) {
+        pageTransition?.skipTransition();
+        openDialogs.push(target);
+      }
     }
     syncPopupEntry();
   });
@@ -11081,19 +11186,11 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     list: { right: "main" },
     coupon: { left: "main" },
   };
-  const swipeActions = {
-    main: () => window.returnToMainUnified(),
-    list: () => openUserListScreen(),
-    coupon: () => window.openMainCouponList(),
-  };
   let swipe;
-  let swipeDestination;
-  let swipeTimer;
 
   function canNavigateBySwipe() {
-    return !exiting && !restoringTo && !swipeDestination && !sideMenu.open && !topPopup() &&
-      !document.body.matches(".cloud-locked, .customer-access-denied") &&
-      !workspace.matches(".userlist-opening-out, .couponlist-opening-out, .main-return-fade-out");
+    return !exiting && !restoringTo && !pendingPage && !sideMenu.open && !topPopup() &&
+      !document.body.matches(".cloud-locked, .customer-access-denied");
   }
 
   document.addEventListener("touchstart", event => {
@@ -11103,7 +11200,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     const { clientX, clientY, identifier } = event.touches[0];
     // Leave system Back gestures at either screen edge available.
     if (clientX < 24 || clientX > document.documentElement.clientWidth - 24) return;
-    swipe = { x: clientX, y: clientY, identifier, screen: readRoute().screen };
+    swipe = { x: clientX, y: clientY, identifier, screen: readRoute().screen, time: event.timeStamp };
   }, { passive: true });
 
   document.addEventListener("touchmove", event => {
@@ -11113,16 +11210,15 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       swipe = undefined;
       return;
     }
-    if (Math.abs(touch.clientY - swipe.y) > 18 &&
-        Math.abs(touch.clientY - swipe.y) > Math.abs(touch.clientX - swipe.x)) swipe = undefined;
+    const dx = Math.abs(touch.clientX - swipe.x);
+    const dy = Math.abs(touch.clientY - swipe.y);
+    if (!swipe.horizontal && dy > 12 && dy > dx * 1.12) {
+      swipe = undefined;
+    } else if (dx > 12 && dx > dy * 1.15) {
+      swipe.horizontal = true;
+    }
   }, { passive: true });
   document.addEventListener("touchcancel", () => { swipe = undefined; }, { passive: true });
-
-  function finishSwipeNavigation() {
-    clearTimeout(swipeTimer);
-    swipeDestination = undefined;
-    document.body.classList.remove("swipe-navigation");
-  }
 
   document.addEventListener("touchend", event => {
     const start = swipe;
@@ -11132,22 +11228,17 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     if (!touch) return;
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
-    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const minDistance = event.timeStamp - start.time <= 240 ? 26 : 34;
+    if (Math.abs(dx) < minDistance || Math.abs(dx) < Math.abs(dy) * 1.18) return;
     const destination = swipeRoutes[start.screen][dx < 0 ? "left" : "right"];
     if (!destination) return;
     if (event.cancelable) event.preventDefault();
     armBrowserBack();
     openMenuButton()?.click();
-    swipeDestination = destination;
-    document.body.classList.add("swipe-navigation");
-    swipeTimer = setTimeout(finishSwipeNavigation, 1000);
-    swipeActions[destination]();
+    window.navigateRinaPage(destination, { swipe: true });
   }, { passive: false });
 
-  const observer = new MutationObserver(() => {
-    if (swipeDestination && readRoute().screen === swipeDestination) finishSwipeNavigation();
-    trackRoute();
-  });
+  const observer = new MutationObserver(trackRoute);
   observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
   observer.observe(list, { attributes: true, attributeFilter: ["class"] });
   observer.observe(coupons, { childList: true });
