@@ -92,7 +92,7 @@ async function checkInBackground() {
   if (!installed || !latest || latest === version ||
       (postponedVersion === latest && Date.now() < postponedUntil) || recentlyTried(latest) ||
       document.hidden || document.querySelector(
-        "dialog[open], .custom-dialog-overlay:is(.show, .closing), .rv-context-hamburger.open, html:is(.rina-route-moving, .rina-swipe-dragging)"
+        "dialog[open], .custom-dialog-overlay:is(.show, .closing), .rv-context-hamburger.open, html:is(.rina-route-moving, .rina-swipe-dragging), body.swipe-navigation"
       )) return;
   offerUpdate(latest);
 }

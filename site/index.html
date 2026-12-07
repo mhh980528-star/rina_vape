@@ -8902,7 +8902,7 @@ html body :is(#userListGroups, #userContainer) > :is(.rina-stack-entering, .rina
   word-break: keep-all;
 }
 body #userListScreen .user-list-inner { transition: none; }
-body .rina-swipe-source { translate: var(--rina-drag-offset, 0px) 0; }
+body .rina-swipe-source { will-change: transform, opacity; }
 #rinaSwipePreview {
   --swipe-preview-fade: to right;
   position: fixed;
@@ -8917,8 +8917,6 @@ body .rina-swipe-source { translate: var(--rina-drag-offset, 0px) 0; }
   display: grid;
   align-content: start;
   padding: max(18px, env(safe-area-inset-top)) 16px 0;
-  background: var(--rv-canvas);
-  mask-image: linear-gradient(var(--swipe-preview-fade), transparent, #000 48%);
 }
 #rinaSwipePreview[data-side="left"] { --swipe-preview-fade: to left; }
 #rinaSwipePreview[hidden] { display: none; }
@@ -8926,6 +8924,8 @@ body .rina-swipe-source { translate: var(--rina-drag-offset, 0px) 0; }
   width: min(100%, 680px);
   margin-inline: auto;
   color: var(--rv-ink);
+  mask-image: linear-gradient(var(--swipe-preview-fade), transparent, #000 46%);
+  will-change: transform, opacity;
 }
 #rinaSwipePreview .app-header { margin-bottom: 24px !important; }
 .swipe-preview-search,
@@ -8956,7 +8956,7 @@ body .rina-swipe-source { translate: var(--rina-drag-offset, 0px) 0; }
 .swipe-preview-row { min-height: 58px; margin-bottom: 12px; border-radius: 21px; }
 #rinaSwipePreview[data-destination="main"] .swipe-preview-page {
   align-content: center;
-  padding-bottom: var(--main-nav-clearance);
+  padding-bottom: calc(var(--main-nav-clearance) + 52px);
 }
 #rinaSwipePreview[data-destination="main"] :is(.swipe-preview-title, .swipe-preview-row),
 #rinaSwipePreview:not([data-destination="main"]) .swipe-preview-add { display: none; }
@@ -8965,9 +8965,6 @@ html.rina-route-moving:not(.rina-route-entering) :is(body:not(:has(#userListScre
 }
 html.rina-route-moving.rina-route-entering :is(body:not(:has(#userListScreen.active)) #wrap, #userListScreen.active .user-list-inner) {
   view-transition-name: rina-page-to;
-}
-html.rina-route-moving #rinaSwipePreview:not([hidden]) {
-  view-transition-name: rina-page-preview;
 }
 html.rina-route-moving body:not(.coupon-view-active, .swipe-navigation, :has(#userListScreen.active), :has(#wrap.top-align)) .main-userlist-wrapper {
   view-transition-name: rina-home-dock;
@@ -8986,9 +8983,7 @@ html.rina-route-moving::view-transition-new(root),
 html.rina-route-moving::view-transition-group(rina-home-dock),
 html.rina-route-moving::view-transition-group(rina-list-dock),
 html.rina-route-moving::view-transition-group(rina-page-from),
-html.rina-route-moving::view-transition-group(rina-page-to),
-html.rina-route-moving::view-transition-group(rina-page-preview) { animation: none; }
-html.rina-route-moving::view-transition-group(rina-page-preview) { z-index: 1; }
+html.rina-route-moving::view-transition-group(rina-page-to) { animation: none; }
 html.rina-route-moving::view-transition-group(rina-page-to) { z-index: 2; }
 html.rina-route-moving::view-transition-group(rina-home-dock),
 html.rina-route-moving::view-transition-group(rina-list-dock) { z-index: 3; }
@@ -9000,19 +8995,12 @@ html.rina-route-moving::view-transition-new(rina-page-to) {
   mix-blend-mode: normal;
   animation: rina-page-in var(--rina-route-in-time) cubic-bezier(.21, .82, .24, 1) both;
 }
-html.rina-route-moving::view-transition-old(rina-page-preview) {
-  mix-blend-mode: normal;
-  animation: rina-page-preview-out .25s cubic-bezier(.21, .82, .24, 1) both;
-}
 @keyframes rina-page-out {
   70% { opacity: .10; }
   to { opacity: 0; translate: var(--rina-page-exit) 0; scale: .988; }
 }
 @keyframes rina-page-in {
   from { opacity: .32; translate: var(--rina-page-enter) 0; scale: .988; }
-}
-@keyframes rina-page-preview-out {
-  to { opacity: 0; translate: calc(-.78 * var(--rina-page-enter)) 0; }
 }
 html.rina-route-moving::view-transition-old(rina-home-dock),
 html.rina-route-moving::view-transition-old(rina-list-dock) {
@@ -9026,14 +9014,6 @@ html.rina-route-moving::view-transition-new(rina-list-dock) {
 }
 @keyframes rina-dock-out {
   to { opacity: 0; transform: translateY(9px) scale(.96); }
-}
-html.rina-route-swipe::view-transition-old(rina-home-dock),
-html.rina-route-swipe::view-transition-old(rina-list-dock) {
-  animation: rina-swipe-dock-out var(--rina-route-in-time) cubic-bezier(.21, .82, .24, 1) both;
-}
-@keyframes rina-swipe-dock-out {
-  58% { opacity: .7; transform: translateY(calc(var(--rina-dock-exit) * .55)) scale(.99); }
-  to { opacity: 0; transform: translateY(var(--rina-dock-exit)) scale(.98); }
 }
 @media (prefers-reduced-motion: reduce) {
   body .main-userlist-wrapper { transition: none; }
@@ -9840,7 +9820,7 @@ body :is(.cloud-menu-icon, .rv-hamburger-btn):active,
   gap: 12px;
   margin-top: auto;
 }
-#cloudSideMenu :is(.cloud-side-update, .cloud-side-footer) {
+#cloudSideMenu :is(.cloud-side-version, .cloud-side-footer) {
   border: 1px solid #ffffffbd;
   background: linear-gradient(145deg, #ffffffb0, #eef5f350);
   box-shadow: inset 0 1px 2px #fff9, 0 5px 16px #444b5a12;
@@ -9848,10 +9828,15 @@ body :is(.cloud-menu-icon, .rv-hamburger-btn):active,
 .cloud-side-update {
   display: flex;
   flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+.cloud-side-version {
+  display: flex;
+  flex: 1 1 auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 4px 8px;
-  padding: 2px 5px 2px 10px;
+  min-height: 34px;
+  padding: 4px 10px;
   border-radius: 16px;
   color: #415b57;
   font-size: 12px;
@@ -9860,11 +9845,13 @@ body :is(.cloud-menu-icon, .rv-hamburger-btn):active,
 #rvAppVersion { margin-inline-start: 4px; font-variant-numeric: tabular-nums; }
 #cloudSideMenu #rvUpdateCheck {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   gap: 5px;
   width: auto;
   min-height: 34px;
+  margin-inline-start: auto;
   padding: 5px 9px;
   border-radius: 999px;
   font-size: 11px;
@@ -10297,11 +10284,17 @@ body.coupon-view-active #userContainer > .user-card:hover { transform: none; }
   border: 1px solid #ffffffd9 !important;
   color: #3c5b54 !important;
   box-shadow: inset 0 1px 1px #fff9, 0 2px 7px #405d5010 !important;
+  transition: transform .24s var(--rv-spring), box-shadow .2s var(--rv-settle), color .18s ease !important;
 }
+#userListScreen #initialFilterWrap { padding-block-start: 7px !important; }
 #userListScreen #initialFilterWrap .initial-filter-btn.active {
   background: linear-gradient(145deg, #d9f0e8, #b7dfd4) !important;
   color: #193f36 !important;
-  box-shadow: inset 0 1px 1px #fffd, 0 3px 8px #2d64512b !important;
+  box-shadow: inset 0 1px 1px #fffd, 0 5px 9px #2d645130 !important;
+  transform: translateY(-4px) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #userListScreen #initialFilterWrap .initial-filter-btn { transition: none !important; }
 }
 #userListScreen #initialFilterWrap .initial-filter-btn:focus-visible {
   outline: 2px solid #538477;
@@ -10816,7 +10809,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   </section>
   <div class="cloud-side-bottom">
     <div class="cloud-side-update">
-      <div>앱 버전 <strong id="rvAppVersion"></strong></div>
+      <div class="cloud-side-version">앱 버전 <strong id="rvAppVersion"></strong></div>
       <button id="rvUpdateCheck" class="cloud-side-action" type="button" aria-haspopup="dialog">
         업데이트 확인<span id="rvUpdateDot" class="cloud-update-dot" aria-hidden="true" hidden></span>
       </button>
@@ -11034,7 +11027,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   const coupons = document.getElementById("userContainer");
   const hint = document.getElementById("rvBackHint");
   const swipePreview = document.getElementById("rinaSwipePreview");
-  const swipePreviewPage = swipePreview.querySelector(".swipe-preview-page");
+  const swipePreviewContent = swipePreview.querySelector(".swipe-preview-inner");
   const swipePreviewTitle = swipePreview.querySelector(".swipe-preview-title");
   const pageEasing = "cubic-bezier(.21, .82, .24, 1)";
   const hintDuration = 2400;
@@ -11096,7 +11089,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     swipeFrame = undefined;
     if (!swipeMotion) return;
     for (const animation of swipeMotion.animations) animation.cancel();
-    swipeMotion.surface.style.removeProperty("--rina-drag-offset");
+    swipeMotion.surface.style.translate = swipeMotion.initialTranslate;
     swipeMotion.surface.classList.remove("rina-swipe-source");
     if (exitingDock?.dock !== swipeMotion.dock) clearSwipeDock(swipeMotion.dock);
     swipeMotion = undefined;
@@ -11111,7 +11104,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       pageAnimation?.finish();
       const surface = routeSurface(screen);
       const dock = document.querySelector(screen === "main" ? ".main-userlist-wrapper" : ".rv-context-hamburger");
-      swipeMotion = { surface, dock, animations: [] };
+      swipeMotion = { surface, dock, initialTranslate: surface.style.translate, animations: [] };
       surface.classList.add("rina-swipe-source");
       dock?.classList.add("rina-swipe-dock");
       document.documentElement.classList.add("rina-swipe-dragging");
@@ -11129,13 +11122,14 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     swipeMotion.opacity = .18 + progress * .52;
     swipeMotion.dockDrop = progress * 14;
     swipeMotion.dockOpacity = 1 - progress * .19;
-    swipeMotion.surface.style.setProperty("--rina-drag-offset", `${swipeMotion.offset}px`);
+    swipeMotion.surface.style.translate = `${swipeMotion.offset}px 0`;
     swipeMotion.dock?.style.setProperty("--rina-dock-drop", `${swipeMotion.dockDrop}px`);
     swipeMotion.dock?.style.setProperty("--rina-dock-opacity", swipeMotion.dockOpacity);
-    swipePreview.dataset.side = sign > 0 ? "left" : "right";
-    swipePreviewPage.style.translate = `${swipeMotion.previewOffset}px 0`;
-    swipePreviewPage.style.opacity = swipeMotion.opacity;
-    swipePreview.hidden = false;
+    const side = sign > 0 ? "left" : "right";
+    if (swipePreview.dataset.side !== side) swipePreview.dataset.side = side;
+    swipePreviewContent.style.translate = `${swipeMotion.previewOffset}px 0`;
+    swipePreviewContent.style.opacity = swipeMotion.opacity;
+    if (swipePreview.hidden) swipePreview.hidden = false;
   }
 
   function retractSwipe() {
@@ -11150,7 +11144,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     const timing = { duration: 220, easing: pageEasing, fill: "forwards" };
     motion.animations.push(
       motion.surface.animate([{ translate: `${motion.offset}px 0` }, { translate: "0 0" }], timing),
-      swipePreviewPage.animate([
+      swipePreviewContent.animate([
         { opacity: motion.opacity, translate: `${motion.previewOffset}px 0` },
         { opacity: 0, translate: `${motion.previewOffset * 1.25}px 0` },
       ], timing),
@@ -11172,7 +11166,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     pageAnimation?.cancel();
     finishDockExit();
     pageTransition = pageAnimation = pendingPage = undefined;
-    document.documentElement.classList.remove("rina-route-moving", "rina-route-entering", "rina-route-swipe");
+    document.documentElement.classList.remove("rina-route-moving", "rina-route-entering");
     if (!keepSwipe) clearSwipeMotion();
   }
 
@@ -11203,7 +11197,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       if (signal.aborted) return;
       finishDockExit();
       pageTransition = pageAnimation = pendingPage = undefined;
-      root.classList.remove("rina-route-moving", "rina-route-entering", "rina-route-swipe");
+      root.classList.remove("rina-route-moving", "rina-route-entering");
       document.body.classList.remove("swipe-navigation");
       if (load) afterPagePaint(() => { if (!signal.aborted) load(signal); });
     }
@@ -11215,16 +11209,18 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     }
 
     pendingPage = destination;
-    if (!document.startViewTransition) {
+    // Keep touch release on the live layers instead of recapturing the viewport.
+    if (swipe || !document.startViewTransition) {
       const outgoing = routeSurface(source);
-      const exitTime = 130;
-      const enterTime = 320;
+      const exitTime = gesture ? 95 : 130;
+      const enterTime = gesture ? 255 : 320;
+      const incomingOffset = gesture ? enterOffset * .72 : enterOffset;
+      const incomingOpacity = gesture ? .6 : .42;
       const incoming = () => {
         if (signal.aborted) return;
-        const offset = gesture ? enterOffset * .72 : enterOffset;
         commit();
         pageAnimation = routeSurface(destination).animate?.(
-          [{ opacity: .42, translate: `${offset}px 0` }, { opacity: 1, translate: "0 0" }],
+          [{ opacity: incomingOpacity, translate: `${incomingOffset}px 0` }, { opacity: 1, translate: "0 0" }],
           { duration: enterTime, easing: pageEasing },
         );
         if (pageAnimation) void pageAnimation.finished.then(finish, finish);
@@ -11236,10 +11232,10 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
         { opacity: 1, translate: `${startOffset}px 0` },
         { opacity: .22, translate: `${startOffset + exitOffset * .66}px 0` },
       ], timing);
-      if (gesture && swipePreviewPage.animate) {
-        gesture.animations.push(swipePreviewPage.animate([
+      if (gesture && swipePreviewContent.animate) {
+        gesture.animations.push(swipePreviewContent.animate([
           { opacity: gesture.opacity, translate: `${enterOffset}px 0` },
-          { opacity: .55, translate: `${enterOffset * .72}px 0` },
+          { opacity: incomingOpacity, translate: `${incomingOffset}px 0` },
         ], timing));
       }
       const dock = gesture?.dock;
@@ -11264,8 +11260,6 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
 
     root.style.setProperty("--rina-page-enter", `${enterOffset}px`);
     root.style.setProperty("--rina-page-exit", `${exitOffset}px`);
-    root.style.setProperty("--rina-dock-exit", `${dockEnd - (gesture?.dockDrop ?? 0)}px`);
-    root.classList.toggle("rina-route-swipe", swipe);
     root.classList.add("rina-route-moving");
     pageTransition = document.startViewTransition(commit);
     void pageTransition.ready.catch(() => {});
@@ -11550,6 +11544,15 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     return pageOrder[pageOrder.indexOf(screen) - Math.sign(delta)];
   }
 
+  function paintSwipeFrame() {
+    swipeFrame = undefined;
+    if (!swipe) return;
+    const { screen, width, delta } = swipe;
+    const destination = swipeDestination(screen, delta);
+    if (destination) previewSwipe(screen, destination, delta, width);
+    else clearSwipeMotion();
+  }
+
   function canNavigateBySwipe() {
     return !exiting && !restoringTo && !pendingPage && !sideMenu.open && !topPopup() &&
       !document.body.matches(".cloud-locked, .customer-access-denied");
@@ -11584,13 +11587,8 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       swipe.horizontal = true;
     }
     if (!swipe?.horizontal) return;
-    const { screen, width } = swipe;
-    const destination = swipeDestination(screen, delta);
-    cancelAnimationFrame(swipeFrame);
-    swipeFrame = requestAnimationFrame(() => {
-      if (destination) previewSwipe(screen, destination, delta, width);
-      else clearSwipeMotion();
-    });
+    swipe.delta = delta;
+    swipeFrame ??= requestAnimationFrame(paintSwipeFrame);
   }, { passive: true });
   document.addEventListener("touchcancel", () => {
     if (!swipe) return;
