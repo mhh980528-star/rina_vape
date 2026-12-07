@@ -5987,6 +5987,7 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0, anima
       setUserListGroupOpen(card, !isOpen);
     };
   });
+  if(!animate) stageRouteStack(rows);
   if(inlineNav) rows.appendChild(inlineNav);
   groupsWrap.appendChild(rows);
   if(inlineNav) userPaginationObserver.observe(inlineNav);
@@ -6263,6 +6264,21 @@ function pageLoadingNote(label){
   note.setAttribute("role", "status");
   note.textContent = label;
   return note;
+}
+
+function stageRouteStack(rows, index=0){
+  // Stagger the first viewport of cards and keep the rest ready for scrolling.
+  for(const row of rows.children){
+    if(!row.matches(".user-list-group, .user-card")) continue;
+    if(index < 7){
+      row.classList.add("rina-stack-entering");
+      row.style.setProperty("--rina-stack-delay", `${index * 36}ms`);
+    }else{
+      row.classList.add("rina-stack-ready");
+    }
+    index++;
+  }
+  return index;
 }
 
 function afterPagePaint(work){
@@ -8093,11 +8109,14 @@ document.addEventListener("DOMContentLoaded", ()=>{
       const query = searchInput.value.trim();
       if(exact && query === filter && Object.hasOwn(db, filter)){
         renderExactUser(filter, false);
+        stageRouteStack(cont);
         return;
       }
       if(query || filter){
         loading.remove();
         searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+        cont.classList.remove("coupon-live-refresh");
+        stageRouteStack(cont);
         return;
       }
 
@@ -8110,6 +8129,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
       }
 
       let index = 0;
+      let staged = 0;
       function appendCards(){
         if(signal?.aborted || title.parentElement !== cont) return;
         const rows = document.createDocumentFragment();
@@ -8124,6 +8144,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
           }
         } while(index < end && performance.now() < deadline);
 
+        staged = stageRouteStack(rows, staged);
         loading.remove();
         cont.append(rows);
         if(index < names.length) afterPagePaint(appendCards);
@@ -8859,8 +8880,18 @@ body:is(.coupon-view-active, .swipe-navigation, :has(#userListScreen.active),
   /* Reserve horizontal drags on the page while keeping scrolling and zoom native. */
   #wrap, #userListScreen { touch-action: pan-y pinch-zoom; }
 }
-body #userListGroups.route-entry :is(.user-list-group, .user-list-empty) {
+body #userListGroups.route-entry :is(.user-list-group:not(.rina-stack-entering), .user-list-empty),
+html body :is(#userListGroups, #userContainer) > :is(.rina-stack-entering, .rina-stack-ready) {
   animation: none !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html body :is(#userListGroups, #userContainer) > .rina-stack-entering {
+    animation: rina-stack-in .29s var(--rv-settle) var(--rina-stack-delay) backwards !important;
+  }
+}
+@keyframes rina-stack-in {
+  from { opacity: 0; translate: 0 13px; scale: .985; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
 }
 .route-loading-note {
   margin: 0;
@@ -8967,7 +8998,7 @@ html.rina-route-moving::view-transition-old(rina-page-from) {
 }
 html.rina-route-moving::view-transition-new(rina-page-to) {
   mix-blend-mode: normal;
-  animation: rina-page-in .37s cubic-bezier(.21, .82, .24, 1) both;
+  animation: rina-page-in var(--rina-route-in-time) cubic-bezier(.21, .82, .24, 1) both;
 }
 html.rina-route-moving::view-transition-old(rina-page-preview) {
   mix-blend-mode: normal;
@@ -8995,6 +9026,14 @@ html.rina-route-moving::view-transition-new(rina-list-dock) {
 }
 @keyframes rina-dock-out {
   to { opacity: 0; transform: translateY(9px) scale(.96); }
+}
+html.rina-route-swipe::view-transition-old(rina-home-dock),
+html.rina-route-swipe::view-transition-old(rina-list-dock) {
+  animation: rina-swipe-dock-out var(--rina-route-in-time) cubic-bezier(.21, .82, .24, 1) both;
+}
+@keyframes rina-swipe-dock-out {
+  58% { opacity: .7; transform: translateY(calc(var(--rina-dock-exit) * .55)) scale(.99); }
+  to { opacity: 0; transform: translateY(var(--rina-dock-exit)) scale(.98); }
 }
 @media (prefers-reduced-motion: reduce) {
   body .main-userlist-wrapper { transition: none; }
@@ -9054,6 +9093,7 @@ body :focus {
   --rv-spring: cubic-bezier(.22, 1.28, .36, 1);
   --rv-settle: cubic-bezier(.22, .85, .3, 1);
   --rv-press: .32s var(--rv-spring);
+  --rina-route-in-time: 370ms;
   --rv-list-hover-scale: 1.03;
   --rv-teal-ink: #214d48;
 }
@@ -9082,6 +9122,13 @@ body.rv-hamburger-visible.swipe-navigation .rv-context-hamburger {
 }
 html.rina-route-moving body.rv-hamburger-visible.swipe-navigation .rv-context-hamburger {
   transition: none;
+}
+html body :is(.main-userlist-wrapper, .rv-context-hamburger).rina-swipe-dock {
+  visibility: visible !important;
+  pointer-events: none !important;
+  transition: none !important;
+  opacity: var(--rina-dock-opacity, 1);
+  transform: translateY(var(--rina-dock-drop, 0px));
 }
 body .rv-hamburger-btn .line {
   transition: transform var(--rv-press), opacity .16s ease;
@@ -11014,6 +11061,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   let pageAnimation;
   let pendingPage;
   let pageLoad;
+  let exitingDock;
   let swipeFrame;
   let swipeMotion;
 
@@ -11028,6 +11076,21 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     return screen === "list" ? list.querySelector(".user-list-inner") : workspace;
   }
 
+  function clearSwipeDock(dock) {
+    if (!dock) return;
+    dock.classList.remove("rina-swipe-dock");
+    dock.style.removeProperty("--rina-dock-drop");
+    dock.style.removeProperty("--rina-dock-opacity");
+  }
+
+  function finishDockExit() {
+    if (!exitingDock) return;
+    const { dock, animation } = exitingDock;
+    exitingDock = undefined;
+    animation.cancel();
+    clearSwipeDock(dock);
+  }
+
   function clearSwipeMotion() {
     cancelAnimationFrame(swipeFrame);
     swipeFrame = undefined;
@@ -11035,6 +11098,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     for (const animation of swipeMotion.animations) animation.cancel();
     swipeMotion.surface.style.removeProperty("--rina-drag-offset");
     swipeMotion.surface.classList.remove("rina-swipe-source");
+    if (exitingDock?.dock !== swipeMotion.dock) clearSwipeDock(swipeMotion.dock);
     swipeMotion = undefined;
     swipePreview.hidden = true;
     document.documentElement.classList.remove("rina-swipe-dragging");
@@ -11046,8 +11110,10 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       pageTransition?.skipTransition();
       pageAnimation?.finish();
       const surface = routeSurface(screen);
-      swipeMotion = { surface, animations: [] };
+      const dock = document.querySelector(screen === "main" ? ".main-userlist-wrapper" : ".rv-context-hamburger");
+      swipeMotion = { surface, dock, animations: [] };
       surface.classList.add("rina-swipe-source");
+      dock?.classList.add("rina-swipe-dock");
       document.documentElement.classList.add("rina-swipe-dragging");
     }
     if (swipePreview.dataset.destination !== destination) {
@@ -11056,11 +11122,16 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     }
     const range = Math.min(width * .34, 160);
     const travel = range * (1 - Math.exp(-Math.abs(delta) / (width * .4)));
+    const progress = travel / range;
     const sign = Math.sign(delta);
     swipeMotion.offset = sign * travel;
     swipeMotion.previewOffset = -sign * (range - travel * .85);
-    swipeMotion.opacity = .18 + travel / range * .52;
+    swipeMotion.opacity = .18 + progress * .52;
+    swipeMotion.dockDrop = progress * 14;
+    swipeMotion.dockOpacity = 1 - progress * .19;
     swipeMotion.surface.style.setProperty("--rina-drag-offset", `${swipeMotion.offset}px`);
+    swipeMotion.dock?.style.setProperty("--rina-dock-drop", `${swipeMotion.dockDrop}px`);
+    swipeMotion.dock?.style.setProperty("--rina-dock-opacity", swipeMotion.dockOpacity);
     swipePreview.dataset.side = sign > 0 ? "left" : "right";
     swipePreviewPage.style.translate = `${swipeMotion.previewOffset}px 0`;
     swipePreviewPage.style.opacity = swipeMotion.opacity;
@@ -11084,6 +11155,12 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
         { opacity: 0, translate: `${motion.previewOffset * 1.25}px 0` },
       ], timing),
     );
+    if (motion.dock) {
+      motion.animations.push(motion.dock.animate([
+        { opacity: motion.dockOpacity, transform: `translateY(${motion.dockDrop}px)` },
+        { opacity: 1, transform: "translateY(0)" },
+      ], timing));
+    }
     void Promise.allSettled(motion.animations.map(animation => animation.finished)).then(() => {
       if (swipeMotion === motion) clearSwipeMotion();
     });
@@ -11093,8 +11170,9 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     pageLoad?.abort();
     pageTransition?.skipTransition();
     pageAnimation?.cancel();
+    finishDockExit();
     pageTransition = pageAnimation = pendingPage = undefined;
-    document.documentElement.classList.remove("rina-route-moving", "rina-route-entering");
+    document.documentElement.classList.remove("rina-route-moving", "rina-route-entering", "rina-route-swipe");
     if (!keepSwipe) clearSwipeMotion();
   }
 
@@ -11109,6 +11187,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     const distance = Math.min(root.clientWidth * .24, 138);
     const enterOffset = gesture?.previewOffset ?? direction * distance;
     const exitOffset = -direction * Math.max(28, distance - Math.abs(gesture?.offset ?? 0));
+    const dockEnd = 27;
     let load;
 
     function commit() {
@@ -11122,8 +11201,9 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
 
     function finish() {
       if (signal.aborted) return;
+      finishDockExit();
       pageTransition = pageAnimation = pendingPage = undefined;
-      root.classList.remove("rina-route-moving", "rina-route-entering");
+      root.classList.remove("rina-route-moving", "rina-route-entering", "rina-route-swipe");
       document.body.classList.remove("swipe-navigation");
       if (load) afterPagePaint(() => { if (!signal.aborted) load(signal); });
     }
@@ -11137,19 +11217,21 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     pendingPage = destination;
     if (!document.startViewTransition) {
       const outgoing = routeSurface(source);
+      const exitTime = 130;
+      const enterTime = 320;
       const incoming = () => {
         if (signal.aborted) return;
         const offset = gesture ? enterOffset * .72 : enterOffset;
         commit();
         pageAnimation = routeSurface(destination).animate?.(
           [{ opacity: .42, translate: `${offset}px 0` }, { opacity: 1, translate: "0 0" }],
-          { duration: 320, easing: pageEasing },
+          { duration: enterTime, easing: pageEasing },
         );
         if (pageAnimation) void pageAnimation.finished.then(finish, finish);
         else finish();
       };
       const startOffset = gesture?.offset ?? 0;
-      const timing = { duration: 130, easing: pageEasing, fill: "forwards" };
+      const timing = { duration: exitTime, easing: pageEasing, fill: "forwards" };
       pageAnimation = outgoing.animate?.([
         { opacity: 1, translate: `${startOffset}px 0` },
         { opacity: .22, translate: `${startOffset + exitOffset * .66}px 0` },
@@ -11159,6 +11241,16 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
           { opacity: gesture.opacity, translate: `${enterOffset}px 0` },
           { opacity: .55, translate: `${enterOffset * .72}px 0` },
         ], timing));
+      }
+      const dock = gesture?.dock;
+      if (dock?.animate) {
+        const midDrop = gesture.dockDrop + (dockEnd - gesture.dockDrop) * .55;
+        const animation = dock.animate([
+          { opacity: gesture.dockOpacity, transform: `translateY(${gesture.dockDrop}px)`, easing: pageEasing },
+          { opacity: gesture.dockOpacity * .7, transform: `translateY(${midDrop}px) scale(.99)`, offset: .58, easing: pageEasing },
+          { opacity: 0, transform: `translateY(${dockEnd}px) scale(.98)` },
+        ], { duration: exitTime + enterTime, fill: "forwards" });
+        exitingDock = { dock, animation };
       }
       if (pageAnimation) {
         const leaving = pageAnimation;
@@ -11172,6 +11264,8 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
 
     root.style.setProperty("--rina-page-enter", `${enterOffset}px`);
     root.style.setProperty("--rina-page-exit", `${exitOffset}px`);
+    root.style.setProperty("--rina-dock-exit", `${dockEnd - (gesture?.dockDrop ?? 0)}px`);
+    root.classList.toggle("rina-route-swipe", swipe);
     root.classList.add("rina-route-moving");
     pageTransition = document.startViewTransition(commit);
     void pageTransition.ready.catch(() => {});
