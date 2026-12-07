@@ -11176,13 +11176,13 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     if (!keepSwipe) clearSwipeMotion();
   }
 
-  function transitionPage(destination, apply, { animate = true, swipe = false, gesture } = {}) {
+  function transitionPage(destination, apply, { animate = true, swipe = false, gesture, reverseDirection = false } = {}) {
     cancelPageTransition(Boolean(gesture));
     pageLoad = new AbortController();
     const signal = pageLoad.signal;
     const root = document.documentElement;
     const source = readRoute().screen;
-    const direction = Math.sign(pageOrder[destination] - pageOrder[source]);
+    const direction = Math.sign(pageOrder[destination] - pageOrder[source]) * (reverseDirection ? -1 : 1);
     const moving = animate && direction !== 0 && !reduceMotion.matches && !document.hidden;
     const distance = Math.min(root.clientWidth * .24, 138);
     const enterOffset = gesture?.previewOffset ?? direction * distance;
@@ -11279,7 +11279,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     const apply = destination === "coupon" && customerName
       ? () => window.openMainCouponList(true, customerName, true)
       : showPage[destination];
-    transitionPage(destination, apply, options);
+    transitionPage(destination, apply, { ...options, reverseDirection: !options?.swipe });
   };
 
   function readRoute() {
