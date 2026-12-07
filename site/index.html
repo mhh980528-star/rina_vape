@@ -751,9 +751,6 @@ input, textarea, [contenteditable="true"], [contenteditable="plaintext-only"] {
 
 <style>
 /* ===== Final override: contextual hamburger rollback ===== */
-body.coupon-view-active .main-userlist-wrapper{
-  display:none !important;
-}
 .user-list-screen.active .user-list-coupon-bottom{
   display:none !important;
 }
@@ -6011,14 +6008,7 @@ function renderUserListNames(body, users){
     nameBtn.onclick = (e)=>{
       e.stopPropagation();
       if(userListEditMode) return;
-
-      const searchInput = document.getElementById("searchInput");
-      const name = getUserNameFromRow(li);
-      if(searchInput) searchInput.value = name;
-      renderExactUser(name, true);
-      closeUserListScreen();
-      document.body.classList.remove('lock-scroll');
-      document.getElementById('wrap').classList.add('top-align');
+      window.navigateRinaPage("coupon", { customerName: getUserNameFromRow(li) });
     };
     li.appendChild(nameBtn);
     const day = window.rinaCloud?.dateFor(db[u]);
@@ -6235,6 +6225,9 @@ function openUserListScreen(immediate=false){
   }
   const screen = document.getElementById("userListScreen");
   const userListSearchInput = document.getElementById("userListSearchInput");
+  const groups = document.getElementById("userListGroups");
+  const dock = document.getElementById("userPaginationDock");
+  const loading = pageLoadingNote("유저 목록을 불러오는 중…");
 
   // Keep only one browser-native scrollbar while the user list overlay is open.
   document.body.classList.add("lock-scroll");
@@ -6245,11 +6238,36 @@ function openUserListScreen(immediate=false){
   refreshUserListEditButton();
   if(userListSearchInput) userListSearchInput.value = "";
 
-  renderUserListGroups("", false, 0, false);
-  screen.classList.remove("closing", "main-returning", "userlist-opening-in", "userlist-opened");
+  userPaginationObserver?.disconnect();
+  dock.classList.remove("is-visible");
+  dock.inert = true;
+  groups.replaceChildren(loading);
+  screen.classList.remove("closing", "main-returning", "userlist-opening-in", "userlist-opened",
+    "has-user-pagination", "keep-list-scrollbar");
   screen.classList.add("active");
   screen.scrollTop = 0;
   document.getElementById("initialFilterWrap").scrollTo({left: 0, behavior: "instant"});
+
+  const loadList = signal => {
+    if(signal?.aborted || loading.parentElement !== groups) return;
+    const keyword = userListSearchInput?.value.trim() ?? "";
+    renderUserListGroups(keyword, Boolean(keyword), 0, false);
+  };
+  if(immediate === true) return loadList;
+  loadList();
+}
+
+function pageLoadingNote(label){
+  const note = document.createElement("p");
+  note.className = "route-loading-note";
+  note.setAttribute("role", "status");
+  note.textContent = label;
+  return note;
+}
+
+function afterPagePaint(work){
+  if(document.hidden) setTimeout(work, 0);
+  else requestAnimationFrame(() => setTimeout(work, 0));
 }
 function closeUserListScreen(){
   const screen = document.getElementById("userListScreen");
@@ -6440,6 +6458,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
   let searchFrame;
   const runUserListSearch = ()=>{
     cancelAnimationFrame(searchFrame);
+    if(document.querySelector("#userListGroups .route-loading-note")) return;
     renderUserListGroups(userListSearchInput ? userListSearchInput.value : "", true);
   };
   if(userListSearchBtn){
@@ -7193,7 +7212,7 @@ function ensureCouponAddButtonForUserCard(userCard, user){
   let couponSearchBusy = false;
 
   window.executeSearch = async function(){
-    if(couponSearchBusy) return;
+    if(couponSearchBusy || document.querySelector("#userContainer .route-loading-note")) return;
     couponSearchBusy = true;
 
     try{
@@ -7278,7 +7297,7 @@ function ensureCouponAddButtonForUserCard(userCard, user){
     const wrap = document.getElementById("wrap");
     const mainAdd = document.getElementById("mainAddUserArea");
 
-    if(!searchInput || !cont) return;
+    if(!searchInput || !cont || cont.querySelector(".route-loading-note")) return;
 
     const q = searchInput.value.trim();
 
@@ -7448,12 +7467,6 @@ function openMainCouponList(){
   }, 260);
 }
 
-document.addEventListener("DOMContentLoaded", ()=>{
-  const couponListBtn = document.getElementById("mainCouponListBtn");
-  if(couponListBtn){
-    couponListBtn.addEventListener("click", openMainCouponList);
-  }
-});
 </script>
 
 
@@ -7575,19 +7588,6 @@ document.addEventListener("DOMContentLoaded", ()=>{
   }
 
   document.addEventListener("DOMContentLoaded", ()=>{
-    const mainCouponBtn = document.getElementById("mainCouponListBtn");
-    const userListCouponBtn = document.getElementById("userListCouponBtn");
-
-    if(mainCouponBtn){
-      mainCouponBtn.onclick = window.openMainCouponList;
-    }
-
-    if(userListCouponBtn){
-      userListCouponBtn.addEventListener("click", ()=>{
-        window.openMainCouponList();
-      });
-    }
-
     const mainHeader = document.getElementById("mainHeaderBanner");
     if(mainHeader){
       mainHeader.addEventListener("click", ()=>{
@@ -8050,7 +8050,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
     restoreMainStable();
   };
 
-  window.openMainCouponList = function(immediate=false){
+  window.openMainCouponList = function(immediate=false, filter="", exact=false){
     if(immediate !== true && window.navigateRinaPage){
       window.navigateRinaPage("coupon");
       return;
@@ -8063,61 +8063,69 @@ document.addEventListener("DOMContentLoaded", ()=>{
 
     if(!wrap || !cont) return;
 
-    const renderAllCoupons = ()=>{
-      if(userListScreen){
-        userListScreen.classList.remove("active", "main-returning", "closing");
+    userListScreen.classList.remove("active", "main-returning", "closing");
+    searchInput.value = currentFilter = filter;
+    if(mainAdd) mainAdd.style.display = "none";
+
+    document.body.classList.remove("lock-scroll");
+    document.body.classList.add("coupon-view-active");
+    wrap.classList.remove("couponlist-opening-out", "userlist-opening-out", "fade-in");
+    wrap.classList.add("top-align");
+    window.scrollTo({top: 0, behavior: "instant"});
+
+    const title = document.createElement("div");
+    title.className = "coupon-list-title";
+    title.textContent = "쿠폰 리스트";
+    const loading = pageLoadingNote("쿠폰 목록을 불러오는 중…");
+    cont.classList.remove("coupon-list-entry", "slide-in", "coupon-live-refresh");
+    cont.replaceChildren(title, loading);
+    updateMainHeaderBackState();
+
+    const loadCoupons = signal => {
+      if(signal?.aborted || loading.parentElement !== cont) return;
+      const query = searchInput.value.trim();
+      if(exact && query === filter && Object.hasOwn(db, filter)){
+        renderExactUser(filter, false);
+        return;
+      }
+      if(query || filter){
+        loading.remove();
+        searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+        return;
       }
 
-      if(searchInput) searchInput.value = "";
-      currentFilter = "";
-
-      cont.innerHTML = "";
-      cont.classList.remove("coupon-list-entry");
-
-      if(mainAdd) mainAdd.style.display = "none";
-
-      document.body.classList.remove("lock-scroll");
-      document.body.classList.add("coupon-view-active");
-
-      wrap.classList.add("top-align");
-
-      const title = document.createElement("div");
-      title.className = "coupon-list-title";
-      title.textContent = "쿠폰 리스트";
-      cont.appendChild(title);
-
-      const names = Object.keys(db).sort((a,b)=>a.localeCompare(b, "ko-KR"));
-
-      if(names.length === 0){
+      const names = Object.keys(db).sort(userListNameOrder.compare);
+      if(!names.length){
         document.body.classList.add("lock-scroll");
-        const empty = document.createElement("div");
-        empty.className = "user-list-empty";
-        empty.textContent = "등록된 쿠폰이 없습니다.";
-        cont.appendChild(empty);
-      }else{
-        document.body.classList.remove("lock-scroll");
-        names.forEach(name=>{
+        loading.className = "user-list-empty";
+        loading.textContent = "등록된 쿠폰이 없습니다.";
+        return;
+      }
+
+      let index = 0;
+      function appendCards(){
+        if(signal?.aborted || title.parentElement !== cont) return;
+        const rows = document.createDocumentFragment();
+        const end = Math.min(names.length, index + 24);
+        const deadline = performance.now() + 5;
+        do {
+          const name = names[index++];
           const user = db[name];
-          if(user && Array.isArray(user.history)){
-            user.history.forEach(set=>{
-              set.collapsed = true;
-              set.editing = false;
-            });
+          if(user){
+            prepareUserForCouponEntry(name);
+            renderUserCard(rows, name, user);
           }
-          renderUserCard(cont, name, user);
-        });
-        save();
-      }
+        } while(index < end && performance.now() < deadline);
 
-      cont.classList.remove("slide-in", "coupon-live-refresh");
-
-      if(typeof updateMainHeaderBackState === "function"){
-        updateMainHeaderBackState();
+        loading.remove();
+        cont.append(rows);
+        if(index < names.length) afterPagePaint(appendCards);
       }
+      appendCards();
     };
 
-    wrap.classList.remove("couponlist-opening-out", "userlist-opening-out", "fade-in");
-    renderAllCoupons();
+    if(immediate === true) return loadCoupons;
+    loadCoupons();
   };
 
   document.addEventListener("DOMContentLoaded", ()=>{
@@ -8824,10 +8832,16 @@ body .main-userlist-wrapper {
   border-radius: 999px;
   background: linear-gradient(155deg, #ffffff8c, #ffffff24);
   box-shadow: inset 0 1px 1px #fffd, 0 6px 18px #51314714;
+  transition: opacity .18s ease, transform .22s var(--rv-settle), visibility 0s;
 }
-body:is(.cloud-locked, .coupon-view-active, .swipe-navigation, :has(#userListScreen.active),
+body.cloud-locked .main-userlist-wrapper { display: none !important; }
+body:is(.coupon-view-active, .swipe-navigation, :has(#userListScreen.active),
     :has(#wrap:is(.top-align, .userlist-opening-out, .couponlist-opening-out))) .main-userlist-wrapper {
-  display: none !important;
+  opacity: 0;
+  transform: translateY(9px) scale(.96);
+  visibility: hidden;
+  transition-delay: 0s, 0s, .22s;
+  pointer-events: none;
 }
 @media (any-pointer: coarse) {
   /* Horizontal app navigation must not chain into the browser's history gesture. */
@@ -8837,21 +8851,37 @@ body:is(.cloud-locked, .coupon-view-active, .swipe-navigation, :has(#userListScr
   /* Reserve horizontal drags on the page while keeping scrolling and zoom native. */
   #wrap, #userListScreen { touch-action: pan-y pinch-zoom; }
 }
-body.swipe-navigation .rv-context-hamburger {
-  visibility: hidden;
-  pointer-events: none;
-}
 body #userListGroups.route-entry :is(.user-list-group, .user-list-empty) {
   animation: none !important;
+}
+.route-loading-note {
+  margin: 0;
+  padding: 22px 12px;
+  color: #526763;
+  text-align: center;
+  font-size: 14px;
+  word-break: keep-all;
 }
 body #userListScreen .user-list-inner { transition: none; }
 html.rina-route-moving :is(body:not(:has(#userListScreen.active)) #wrap, #userListScreen.active .user-list-inner) {
   view-transition-name: rina-page;
 }
+html.rina-route-moving body:not(.coupon-view-active, .swipe-navigation, :has(#userListScreen.active), :has(#wrap.top-align)) .main-userlist-wrapper {
+  view-transition-name: rina-home-dock;
+}
+html.rina-route-moving body.rv-hamburger-visible:not(.swipe-navigation) .rv-context-hamburger {
+  view-transition-name: rina-list-dock;
+}
+html.rina-route-moving body :is(.main-userlist-wrapper, .rv-context-hamburger) {
+  transition: none;
+  pointer-events: none;
+}
 html.rina-route-moving::view-transition { pointer-events: none; }
 html.rina-route-moving::view-transition-old(root) { display: none; }
 html.rina-route-moving::view-transition-group(root),
 html.rina-route-moving::view-transition-new(root),
+html.rina-route-moving::view-transition-group(rina-home-dock),
+html.rina-route-moving::view-transition-group(rina-list-dock),
 html.rina-route-moving::view-transition-group(rina-page) { animation: none; }
 html.rina-route-moving::view-transition-old(rina-page) {
   mix-blend-mode: normal;
@@ -8866,6 +8896,22 @@ html.rina-route-moving::view-transition-new(rina-page) {
 }
 @keyframes rina-page-in {
   from { opacity: 0; translate: var(--rina-page-enter) 0; }
+}
+html.rina-route-moving::view-transition-old(rina-home-dock),
+html.rina-route-moving::view-transition-old(rina-list-dock) {
+  mix-blend-mode: normal;
+  animation: rina-dock-out .21s ease-out both;
+}
+html.rina-route-moving::view-transition-new(rina-home-dock),
+html.rina-route-moving::view-transition-new(rina-list-dock) {
+  mix-blend-mode: normal;
+  animation: rina-dock-out .21s ease-out reverse both;
+}
+@keyframes rina-dock-out {
+  to { opacity: 0; transform: translateY(9px) scale(.96); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body .main-userlist-wrapper { transition: none; }
 }
 body #mainUserListBtn,
 body #mainCouponListBtn,
@@ -8940,6 +8986,16 @@ body .rv-context-hamburger {
 body.rv-hamburger-visible .rv-context-hamburger {
   visibility: visible;
   transition-delay: 0s;
+}
+body.rv-hamburger-visible.swipe-navigation .rv-context-hamburger {
+  opacity: 0;
+  transform: translateY(9px) scale(.96);
+  visibility: hidden;
+  transition-delay: 0s, 0s, .22s;
+  pointer-events: none;
+}
+html.rina-route-moving body.rv-hamburger-visible.swipe-navigation .rv-context-hamburger {
+  transition: none;
 }
 body .rv-hamburger-btn .line {
   transition: transform var(--rv-press), opacity .16s ease;
@@ -10852,6 +10908,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   let pageTransition;
   let pageAnimation;
   let pendingPage;
+  let pageLoad;
 
   const pageOrder = { coupon: 0, main: 1, list: 2 };
   const showPage = {
@@ -10860,37 +10917,52 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     coupon: () => window.openMainCouponList(true),
   };
 
+  function cancelPageTransition() {
+    pageLoad?.abort();
+    pageTransition?.skipTransition();
+    pageAnimation?.cancel();
+    pageTransition = pageAnimation = pendingPage = undefined;
+    document.documentElement.classList.remove("rina-route-moving");
+  }
+
   function transitionPage(destination, apply, { animate = true, swipe = false } = {}) {
+    cancelPageTransition();
+    pageLoad = new AbortController();
+    const signal = pageLoad.signal;
     const root = document.documentElement;
     const direction = Math.sign(pageOrder[destination] - pageOrder[readRoute().screen]);
-    const previous = pageTransition;
-    pageTransition = pendingPage = undefined;
-    previous?.skipTransition();
-    pageAnimation?.cancel();
-    pageAnimation = undefined;
-    root.classList.remove("rina-route-moving");
-    document.body.classList.toggle("swipe-navigation", swipe && animate && !reduceMotion.matches);
+    const moving = animate && direction !== 0 && !reduceMotion.matches && !document.hidden;
+    let load;
 
-    if (!animate || !direction || reduceMotion.matches || document.hidden) {
-      apply();
+    function commit() {
+      if (signal.aborted) return;
+      pendingPage = undefined;
+      document.body.classList.toggle("swipe-navigation", swipe && moving);
+      load = apply();
+    }
+
+    function finish() {
+      if (signal.aborted) return;
+      pageTransition = pageAnimation = pendingPage = undefined;
+      root.classList.remove("rina-route-moving");
       document.body.classList.remove("swipe-navigation");
+      if (load) afterPagePaint(() => { if (!signal.aborted) load(signal); });
+    }
+
+    if (!moving) {
+      commit();
+      finish();
       return;
     }
 
     if (!document.startViewTransition) {
-      apply();
+      commit();
       const surface = destination === "list" ? list.querySelector(".user-list-inner") : workspace;
-      const animation = surface.animate?.(
+      pageAnimation = surface.animate?.(
         [{ opacity: .68, translate: `${direction * 20}px 0` }, { opacity: 1, translate: "0 0" }],
         { duration: 240, easing: "cubic-bezier(.22, .8, .25, 1)" },
       );
-      pageAnimation = animation;
-      const finish = () => {
-        if (pageAnimation !== animation) return;
-        pageAnimation = undefined;
-        document.body.classList.remove("swipe-navigation");
-      };
-      if (animation) void animation.finished.then(finish, finish);
+      if (pageAnimation) void pageAnimation.finished.then(finish, finish);
       else finish();
       return;
     }
@@ -10899,26 +10971,19 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     root.style.setProperty("--rina-page-enter", `${direction * 24}px`);
     root.style.setProperty("--rina-page-exit", `${direction * -14}px`);
     root.classList.add("rina-route-moving");
-    const transition = document.startViewTransition(() => {
-      if (pageTransition !== transition) return;
-      pendingPage = undefined;
-      apply();
-    });
-    pageTransition = transition;
-    const finish = () => {
-      if (pageTransition !== transition) return;
-      pageTransition = pendingPage = undefined;
-      root.classList.remove("rina-route-moving");
-      document.body.classList.remove("swipe-navigation");
-    };
-    void transition.ready.catch(() => {});
-    void transition.finished.then(finish, finish);
+    pageTransition = document.startViewTransition(commit);
+    void pageTransition.ready.catch(() => {});
+    void pageTransition.finished.then(finish, finish);
   }
 
   window.navigateRinaPage = (destination, options) => {
     if (pendingPage || exiting || !Object.hasOwn(showPage, destination) ||
         document.body.matches(".cloud-locked, .customer-access-denied")) return;
-    transitionPage(destination, showPage[destination], options);
+    const customerName = options?.customerName;
+    const apply = destination === "coupon" && customerName
+      ? () => window.openMainCouponList(true, customerName, true)
+      : showPage[destination];
+    transitionPage(destination, apply, options);
   };
 
   function readRoute() {
@@ -10938,6 +11003,8 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   }
 
   document.addEventListener("rina:workspace-locked", () => {
+    cancelPageTransition();
+    document.body.classList.remove("swipe-navigation");
     couponFilters.clear();
     currentFilter = "";
     document.getElementById("searchInput").value = "";
@@ -10989,22 +11056,15 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   function restoreRoute(route, animate = true) {
     if (document.body.classList.contains("cloud-locked")) return;
     const filter = couponFilters.get(route.index) || "";
-    if (readRoute().screen === route.screen &&
+    if (!pendingPage && readRoute().screen === route.screen &&
         (route.screen !== "coupon" || currentFilter === filter)) return;
     clearTimeout(restoreTimer);
     restoringTo = route;
     restoreTimer = setTimeout(() => { restoringTo = undefined; }, 900);
-    transitionPage(route.screen, () => {
-      if (route.screen === "coupon" && filter) {
-        closeUserListScreen();
-        document.body.classList.add("coupon-view-active");
-        const search = document.getElementById("searchInput");
-        search.value = filter;
-        search.dispatchEvent(new Event("input", { bubbles: true }));
-      } else {
-        showPage[route.screen]();
-      }
-    }, { animate });
+    const apply = route.screen === "coupon" && filter
+      ? () => window.openMainCouponList(true, filter)
+      : showPage[route.screen];
+    transitionPage(route.screen, apply, { animate });
   }
 
   async function leavePage(index) {
