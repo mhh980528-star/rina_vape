@@ -72,7 +72,13 @@ if (matchMedia("(display-mode: standalone), (display-mode: fullscreen), (display
   body:is(.customer-no-create, .customer-no-edit) :is(#cloudImportSection, #sheetImportArea) {
     display:none !important;
   }
-  #cloudCustomerAccessNotice { margin: 20px 0; text-align:center; }
+  #cloudCustomerAccessNotice {
+    margin: 20px 0;
+    text-align: center;
+    line-height: 1.55;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
   #cloudExportSection[hidden] { display:none; }
   #cloudGate[hidden], #cloudGate [hidden], #cloudRetry[hidden] { display:none; }
   #cloudGate .cloud-auth-layout { width:min(100%,400px); display:grid; gap:12px; }
@@ -2221,7 +2227,6 @@ body.custom-dialog-open{
     }
     if(header){
       header.classList.toggle("header-back-enabled", hasCouponView);
-      header.title = hasCouponView ? "메인 화면으로 이동" : "";
     }
     if(hint){
       hint.style.display = hasCouponView ? "block" : "";
@@ -4748,9 +4753,10 @@ body.coupon-view-active #mainHeaderBanner:hover{
     </button>
     <div class="app-title"><img src="./brand-wordmark.svg" alt="Rina Vape"></div>
     <div class="app-sub"><img src="./brand-tagline.svg" alt="당신에게 더 나은 '선택'을 제공합니다."></div>
+    <button class="banner-home-button" type="button" aria-label="메인 화면으로 이동"></button>
   </div>
   <div class="header-main-hint" id="mainHeaderHint">배너 클릭시 메인 화면으로 이동됩니다.</div>
-  <p id="cloudCustomerAccessNotice" role="status" hidden>고객 데이터 접근 권한이 없습니다. 관리자에게 문의해 주세요.</p>
+  <p id="cloudCustomerAccessNotice" role="status" hidden>고객 데이터 접근 권한이 없습니다.<br>관리자에게 문의해 주세요.</p>
 
   <div class="search-section">
     <div class="search-box">
@@ -6376,7 +6382,6 @@ function updateMainHeaderBackState(){
   const isCouponScreen = !!(currentFilter && cont && cont.children.length > 0);
   if(header){
     header.classList.toggle("header-back-enabled", isCouponScreen);
-    header.title = isCouponScreen ? "메인 화면으로 이동" : "";
   }
 }
 
@@ -6448,23 +6453,6 @@ function refreshInitialFilterButtons(){
 
 // 유저 목록 화면 버튼
 document.addEventListener("DOMContentLoaded", ()=>{
-  const mainHeaderBanner = document.getElementById("mainHeaderBanner");
-  if(mainHeaderBanner){
-    mainHeaderBanner.addEventListener("click", ()=>{
-      const cont = document.getElementById("userContainer");
-      const isCouponScreen = !!(currentFilter && cont && cont.children.length > 0);
-      if(!isCouponScreen) return;
-      resetToMainView({animate:true, sourceHeader:mainHeaderBanner});
-    });
-  }
-
-  const userListHeaderBanner = document.getElementById("userListHeaderBanner");
-  if(userListHeaderBanner){
-    userListHeaderBanner.addEventListener("click", ()=>{
-      goMainFromUserList(userListHeaderBanner);
-    });
-  }
-
   const editBtn = document.getElementById("userListEditBtn");
   if(editBtn){
     editBtn.addEventListener("click", ()=>{
@@ -6917,9 +6905,10 @@ document.getElementById("mainUserListBtn").onclick=()=>{ openUserListScreen(); }
 <!-- User List Fullscreen Screen -->
 <div id="userListScreen" class="user-list-screen">
   <div class="user-list-inner">
-    <div class="app-header user-list-main-link" id="userListHeaderBanner" title="메인 화면으로 이동">
+    <div class="app-header user-list-main-link" id="userListHeaderBanner">
       <div class="app-title"><img src="./brand-wordmark.svg" alt="Rina Vape"></div>
       <div class="app-sub"><img src="./brand-tagline.svg" alt="당신에게 더 나은 '선택'을 제공합니다."></div>
+      <button class="banner-home-button" type="button" aria-label="메인 화면으로 이동"></button>
     </div>
     <div class="header-main-hint" id="userListHeaderHint">배너 클릭시 메인 화면으로 이동됩니다.</div>
     <div class="user-list-search-box">
@@ -7610,16 +7599,6 @@ function openMainCouponList(){
     };
   }
 
-  document.addEventListener("DOMContentLoaded", ()=>{
-    const mainHeader = document.getElementById("mainHeaderBanner");
-    if(mainHeader){
-      mainHeader.addEventListener("click", ()=>{
-        if(document.body.classList.contains("coupon-view-active")){
-          goMainFromUserList();
-        }
-      });
-    }
-  });
 })();
 </script>
 
@@ -7792,28 +7771,9 @@ document.addEventListener("DOMContentLoaded", ()=>{
   document.addEventListener("DOMContentLoaded", ()=>{
     const mainCouponBtn = document.getElementById("mainCouponListBtn");
     const userListCouponBtn = document.getElementById("userListCouponBtn");
-    const mainHeader = document.getElementById("mainHeaderBanner");
-    const userListHeader = document.getElementById("userListHeaderBanner");
 
     if(mainCouponBtn) mainCouponBtn.onclick = window.openMainCouponList;
     if(userListCouponBtn) userListCouponBtn.onclick = window.openMainCouponList;
-
-    if(mainHeader){
-      mainHeader.addEventListener("click", (e)=>{
-        if(!document.body.classList.contains("coupon-view-active")) return;
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        window.returnToMainUnified();
-      }, true);
-    }
-
-    if(userListHeader){
-      userListHeader.addEventListener("click", (e)=>{
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        window.returnToMainUnified();
-      }, true);
-    }
   });
 })();
 </script>
@@ -7975,22 +7935,8 @@ document.addEventListener("DOMContentLoaded", ()=>{
   };
 
   document.addEventListener("DOMContentLoaded", ()=>{
-    const mainHeader = document.getElementById("mainHeaderBanner");
-    const userListHeader = document.getElementById("userListHeaderBanner");
     const mainCouponBtn = document.getElementById("mainCouponListBtn");
     const userListCouponBtn = document.getElementById("userListCouponBtn");
-
-    if(mainHeader){
-      mainHeader.onclick = ()=>{
-        if(document.body.classList.contains("coupon-view-active")){
-          window.returnToMainUnified();
-        }
-      };
-    }
-
-    if(userListHeader){
-      userListHeader.onclick = ()=>window.returnToMainUnified();
-    }
 
     if(mainCouponBtn) mainCouponBtn.onclick = window.openMainCouponList;
     if(userListCouponBtn) userListCouponBtn.onclick = window.openMainCouponList;
@@ -8157,27 +8103,8 @@ document.addEventListener("DOMContentLoaded", ()=>{
   };
 
   document.addEventListener("DOMContentLoaded", ()=>{
-    const mainHeader = document.getElementById("mainHeaderBanner");
-    const userListHeader = document.getElementById("userListHeaderBanner");
     const mainCouponBtn = document.getElementById("mainCouponListBtn");
     const userListCouponBtn = document.getElementById("userListCouponBtn");
-
-    if(mainHeader){
-      mainHeader.addEventListener("click", (e)=>{
-        if(!document.body.classList.contains("coupon-view-active")) return;
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        window.returnToMainUnified();
-      }, true);
-    }
-
-    if(userListHeader){
-      userListHeader.addEventListener("click", (e)=>{
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        window.returnToMainUnified();
-      }, true);
-    }
 
     if(mainCouponBtn){
       mainCouponBtn.onclick = window.openMainCouponList;
@@ -8762,6 +8689,29 @@ body #splash .splash-inner::after {
   z-index: -1;
   pointer-events: none;
 }
+
+body .app-header > .banner-home-button {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: none;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+body.coupon-view-active #mainHeaderBanner > .banner-home-button,
+#userListScreen.active #userListHeaderBanner > .banner-home-button {
+  display: block;
+}
+body .app-header > .banner-home-button:focus-visible {
+  outline: 2px solid #538477;
+  outline-offset: -4px;
+}
 body .app-title,
 body #splash .app-title {
   font-size: clamp(42px, 8vw, 70px) !important;
@@ -8954,12 +8904,27 @@ body .rina-swipe-source { will-change: transform, opacity; }
 }
 .swipe-preview-title { margin: 22px 4px 14px; font-weight: 750; }
 .swipe-preview-row { min-height: 58px; margin-bottom: 12px; border-radius: 21px; }
-#rinaSwipePreview[data-destination="main"] .swipe-preview-page {
-  align-content: center;
-  padding-bottom: calc(var(--main-nav-clearance) + 52px);
+#rinaSwipePreview[data-destination="main"] .swipe-preview-inner {
+  position: absolute;
+  inset-inline: 0;
+  top: var(--rina-home-preview-top);
+  width: var(--rina-home-preview-width);
+  height: var(--rina-home-preview-height);
 }
-#rinaSwipePreview[data-destination="main"] :is(.swipe-preview-title, .swipe-preview-row),
-#rinaSwipePreview:not([data-destination="main"]) .swipe-preview-add { display: none; }
+#rinaSwipePreview[data-destination="main"]:not([data-home-layout]) .swipe-preview-inner {
+  visibility: hidden;
+}
+#rinaSwipePreview[data-destination="main"] .swipe-preview-inner >
+  :is(.app-header, .swipe-preview-search, .swipe-preview-footer) {
+  position: absolute;
+  box-sizing: border-box;
+  inset-inline: 0;
+  top: var(--rina-home-preview-part-top);
+  height: var(--rina-home-preview-part-height);
+  margin: 0 !important;
+}
+#rinaSwipePreview[data-destination="main"] :is(.swipe-preview-title, .swipe-preview-row, [data-home-part-hidden]),
+#rinaSwipePreview:not([data-destination="main"]) :is(.swipe-preview-add, .swipe-preview-footer) { display: none; }
 html.rina-route-moving:not(.rina-route-entering) :is(body:not(:has(#userListScreen.active)) #wrap, #userListScreen.active .user-list-inner) {
   view-transition-name: rina-page-from;
 }
@@ -11029,6 +10994,16 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   const swipePreview = document.getElementById("rinaSwipePreview");
   const swipePreviewContent = swipePreview.querySelector(".swipe-preview-inner");
   const swipePreviewTitle = swipePreview.querySelector(".swipe-preview-title");
+  const footer = workspace.querySelector(".footer-static");
+  const previewFooter = footer.cloneNode(true);
+  previewFooter.classList.add("swipe-preview-footer");
+  swipePreviewContent.append(previewFooter);
+  const homePreviewParts = [
+    [workspace.querySelector("#mainHeaderBanner"), swipePreviewContent.querySelector(".app-header")],
+    [workspace.querySelector(".search-box"), swipePreviewContent.querySelector(".swipe-preview-search")],
+    [workspace.querySelector("#mainAddUserArea"), swipePreviewContent.querySelector(".swipe-preview-add")],
+    [footer, previewFooter],
+  ];
   const pageEasing = "cubic-bezier(.21, .82, .24, 1)";
   const hintDuration = 2400;
   const sideMenu = document.getElementById("cloudSideMenu");
@@ -11057,6 +11032,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   let exitingDock;
   let swipeFrame;
   let swipeMotion;
+  let homePreviewViewport;
 
   const pageOrder = ["list", "main", "coupon"];
   const showPage = {
@@ -11067,6 +11043,24 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
 
   function routeSurface(screen) {
     return screen === "list" ? list.querySelector(".user-list-inner") : workspace;
+  }
+
+  function rememberHomePreviewLayout() {
+    // Use the real home bounds so the preview hands off at the same height.
+    const boxes = homePreviewParts.map(([element]) => element.getBoundingClientRect());
+    const [banner] = boxes;
+    if (!banner.height) return;
+    for (const [index, [, preview]] of homePreviewParts.entries()) {
+      const box = boxes[index];
+      preview.toggleAttribute("data-home-part-hidden", !box.height);
+      preview.style.setProperty("--rina-home-preview-part-top", `${box.top - banner.top}px`);
+      preview.style.setProperty("--rina-home-preview-part-height", `${box.height}px`);
+    }
+    const bottom = Math.max(...boxes.map(box => box.bottom));
+    swipePreviewContent.style.setProperty("--rina-home-preview-top", `${banner.top + window.scrollY}px`);
+    swipePreviewContent.style.setProperty("--rina-home-preview-width", `${banner.width}px`);
+    swipePreviewContent.style.setProperty("--rina-home-preview-height", `${bottom - banner.top}px`);
+    homePreviewViewport = { width: document.documentElement.clientWidth, height: window.innerHeight };
   }
 
   function clearSwipeDock(dock) {
@@ -11112,6 +11106,10 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     if (swipePreview.dataset.destination !== destination) {
       swipePreview.dataset.destination = destination;
       swipePreviewTitle.textContent = { list: "유저 리스트", coupon: "쿠폰 리스트", main: "" }[destination];
+    }
+    if (destination === "main") {
+      swipePreview.toggleAttribute("data-home-layout",
+        homePreviewViewport?.width === width && homePreviewViewport.height === window.innerHeight);
     }
     const range = Math.min(width * .34, 160);
     const travel = range * (1 - Math.exp(-Math.abs(delta) / (width * .4)));
@@ -11176,6 +11174,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     const signal = pageLoad.signal;
     const root = document.documentElement;
     const source = readRoute().screen;
+    if (source === "main" && destination !== "main") rememberHomePreviewLayout();
     const direction = Math.sign(pageOrder.indexOf(destination) - pageOrder.indexOf(source));
     const moving = animate && direction !== 0 && !reduceMotion.matches && !document.hidden;
     const distance = Math.min(root.clientWidth * .24, 138);
@@ -11282,6 +11281,32 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       return { screen: "coupon" };
     }
     return { screen: "main" };
+  }
+
+  for (const [id, screen] of [["userListHeaderBanner", "list"], ["mainHeaderBanner", "coupon"]]) {
+    const button = document.querySelector(`#${id} .banner-home-button`);
+    let touchPress;
+
+    function activate() {
+      if (readRoute().screen !== screen || pendingPage === "main" ||
+          exiting || sideMenu.open || topPopup() ||
+          document.body.matches(".cloud-locked, .customer-access-denied")) return;
+      transitionPage("main", showPage.main);
+    }
+
+    button.addEventListener("click", activate);
+    button.addEventListener("pointerdown", event => {
+      if (event.pointerType === "touch" && event.isPrimary) {
+        touchPress = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      }
+    });
+    button.addEventListener("pointerup", event => {
+      if (touchPress?.id !== event.pointerId) return;
+      const tap = Math.hypot(event.clientX - touchPress.x, event.clientY - touchPress.y) < 10;
+      touchPress = undefined;
+      if (tap) activate();
+    });
+    button.addEventListener("pointercancel", () => { touchPress = undefined; });
   }
 
   function rememberCouponFilter(route) {
@@ -11425,6 +11450,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
 
   initializeHistory();
   document.addEventListener("rina:workspace-ready", () => {
+    if (readRoute().screen === "main") rememberHomePreviewLayout();
     if (document.body.classList.contains("customer-access-denied")) {
       active = { screen: "main", index: active.index };
       history.replaceState({ ...history.state, rinaMobile: active }, "", routeUrl(active));
