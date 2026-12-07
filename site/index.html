@@ -6266,8 +6266,15 @@ function pageLoadingNote(label){
 }
 
 function afterPagePaint(work){
-  if(document.hidden) setTimeout(work, 0);
-  else requestAnimationFrame(() => setTimeout(work, 0));
+  const schedule = () => setTimeout(() => {
+    if(!document.hidden && document.documentElement.classList.contains("rina-swipe-dragging")){
+      requestAnimationFrame(schedule);
+      return;
+    }
+    work();
+  }, 0);
+  if(document.hidden) schedule();
+  else requestAnimationFrame(schedule);
 }
 function closeUserListScreen(){
   const screen = document.getElementById("userListScreen");
@@ -8034,9 +8041,9 @@ document.addEventListener("DOMContentLoaded", ()=>{
         "main-return-fade-out",
         "main-return-fade-in"
       );
-
     }
 
+    window.scrollTo({top: 0, left: 0, behavior: "instant"});
     if(typeof updateMainHeaderBackState === "function"){
       updateMainHeaderBackState();
     }
@@ -8848,6 +8855,7 @@ body:is(.coupon-view-active, .swipe-navigation, :has(#userListScreen.active),
   html:has(body:not(.cloud-locked)), #userListScreen, #initialFilterWrap {
     overscroll-behavior-x: contain;
   }
+  html { overflow-x: clip; }
   /* Reserve horizontal drags on the page while keeping scrolling and zoom native. */
   #wrap, #userListScreen { touch-action: pan-y pinch-zoom; }
 }
@@ -8863,8 +8871,72 @@ body #userListGroups.route-entry :is(.user-list-group, .user-list-empty) {
   word-break: keep-all;
 }
 body #userListScreen .user-list-inner { transition: none; }
-html.rina-route-moving :is(body:not(:has(#userListScreen.active)) #wrap, #userListScreen.active .user-list-inner) {
-  view-transition-name: rina-page;
+body .rina-swipe-source { translate: var(--rina-drag-offset, 0px) 0; }
+#rinaSwipePreview {
+  --swipe-preview-fade: to right;
+  position: fixed;
+  z-index: 12000;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.swipe-preview-page {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: start;
+  padding: max(18px, env(safe-area-inset-top)) 16px 0;
+  background: var(--rv-canvas);
+  mask-image: linear-gradient(var(--swipe-preview-fade), transparent, #000 48%);
+}
+#rinaSwipePreview[data-side="left"] { --swipe-preview-fade: to left; }
+#rinaSwipePreview[hidden] { display: none; }
+.swipe-preview-inner {
+  width: min(100%, 680px);
+  margin-inline: auto;
+  color: var(--rv-ink);
+}
+#rinaSwipePreview .app-header { margin-bottom: 24px !important; }
+.swipe-preview-search,
+.swipe-preview-row {
+  border: 1px solid var(--rv-edge);
+  background: var(--rv-glass);
+  box-shadow: var(--rv-glass-shadow);
+}
+.swipe-preview-search {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 8px 10px 8px 19px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+.swipe-preview-search span {
+  padding: 9px 20px;
+  border: 1px solid var(--rv-edge);
+  border-radius: 999px;
+  background: #e9f6f1d9;
+  color: #214d48;
+  font-weight: 700;
+}
+.swipe-preview-title { margin: 22px 4px 14px; font-weight: 750; }
+.swipe-preview-row { min-height: 58px; margin-bottom: 12px; border-radius: 21px; }
+#rinaSwipePreview[data-destination="main"] .swipe-preview-page {
+  align-content: center;
+  padding-bottom: var(--main-nav-clearance);
+}
+#rinaSwipePreview[data-destination="main"] :is(.swipe-preview-title, .swipe-preview-row),
+#rinaSwipePreview:not([data-destination="main"]) .swipe-preview-add { display: none; }
+html.rina-route-moving:not(.rina-route-entering) :is(body:not(:has(#userListScreen.active)) #wrap, #userListScreen.active .user-list-inner) {
+  view-transition-name: rina-page-from;
+}
+html.rina-route-moving.rina-route-entering :is(body:not(:has(#userListScreen.active)) #wrap, #userListScreen.active .user-list-inner) {
+  view-transition-name: rina-page-to;
+}
+html.rina-route-moving #rinaSwipePreview:not([hidden]) {
+  view-transition-name: rina-page-preview;
 }
 html.rina-route-moving body:not(.coupon-view-active, .swipe-navigation, :has(#userListScreen.active), :has(#wrap.top-align)) .main-userlist-wrapper {
   view-transition-name: rina-home-dock;
@@ -8882,20 +8954,34 @@ html.rina-route-moving::view-transition-group(root),
 html.rina-route-moving::view-transition-new(root),
 html.rina-route-moving::view-transition-group(rina-home-dock),
 html.rina-route-moving::view-transition-group(rina-list-dock),
-html.rina-route-moving::view-transition-group(rina-page) { animation: none; }
-html.rina-route-moving::view-transition-old(rina-page) {
+html.rina-route-moving::view-transition-group(rina-page-from),
+html.rina-route-moving::view-transition-group(rina-page-to),
+html.rina-route-moving::view-transition-group(rina-page-preview) { animation: none; }
+html.rina-route-moving::view-transition-group(rina-page-preview) { z-index: 1; }
+html.rina-route-moving::view-transition-group(rina-page-to) { z-index: 2; }
+html.rina-route-moving::view-transition-group(rina-home-dock),
+html.rina-route-moving::view-transition-group(rina-list-dock) { z-index: 3; }
+html.rina-route-moving::view-transition-old(rina-page-from) {
   mix-blend-mode: normal;
-  animation: rina-page-out .19s ease-out both;
+  animation: rina-page-out .32s cubic-bezier(.21, .82, .24, 1) both;
 }
-html.rina-route-moving::view-transition-new(rina-page) {
+html.rina-route-moving::view-transition-new(rina-page-to) {
   mix-blend-mode: normal;
-  animation: rina-page-in .28s cubic-bezier(.22, .8, .25, 1) both;
+  animation: rina-page-in .37s cubic-bezier(.21, .82, .24, 1) both;
+}
+html.rina-route-moving::view-transition-old(rina-page-preview) {
+  mix-blend-mode: normal;
+  animation: rina-page-preview-out .25s cubic-bezier(.21, .82, .24, 1) both;
 }
 @keyframes rina-page-out {
-  to { opacity: 0; translate: var(--rina-page-exit) 0; }
+  70% { opacity: .10; }
+  to { opacity: 0; translate: var(--rina-page-exit) 0; scale: .988; }
 }
 @keyframes rina-page-in {
-  from { opacity: 0; translate: var(--rina-page-enter) 0; }
+  from { opacity: .32; translate: var(--rina-page-enter) 0; scale: .988; }
+}
+@keyframes rina-page-preview-out {
+  to { opacity: 0; translate: calc(-.78 * var(--rina-page-enter)) 0; }
 }
 html.rina-route-moving::view-transition-old(rina-home-dock),
 html.rina-route-moving::view-transition-old(rina-list-dock) {
@@ -10877,6 +10963,21 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   #rvBackHint { transition: none; }
 }
 </style>
+<div id="rinaSwipePreview" aria-hidden="true" hidden>
+  <div class="swipe-preview-page">
+    <div class="swipe-preview-inner">
+      <div class="app-header">
+        <div class="app-title"><img src="./brand-wordmark.svg" alt=""></div>
+        <div class="app-sub"><img src="./brand-tagline.svg" alt=""></div>
+      </div>
+      <div class="swipe-preview-search">유저 이름 검색<span>검색</span></div>
+      <div class="swipe-preview-search swipe-preview-add">추가할 유저 이름<span>유저 추가</span></div>
+      <div class="swipe-preview-title"></div>
+      <div class="swipe-preview-row"></div>
+      <div class="swipe-preview-row"></div>
+    </div>
+  </div>
+</div>
 <script>
 (() => {
   const mobile = matchMedia("(pointer: coarse), (max-width: 600px) and (any-pointer: coarse)");
@@ -10885,6 +10986,10 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   const workspace = document.getElementById("wrap");
   const coupons = document.getElementById("userContainer");
   const hint = document.getElementById("rvBackHint");
+  const swipePreview = document.getElementById("rinaSwipePreview");
+  const swipePreviewPage = swipePreview.querySelector(".swipe-preview-page");
+  const swipePreviewTitle = swipePreview.querySelector(".swipe-preview-title");
+  const pageEasing = "cubic-bezier(.21, .82, .24, 1)";
   const hintDuration = 2400;
   const sideMenu = document.getElementById("cloudSideMenu");
   const mobileHistoryId = crypto.randomUUID();
@@ -10909,6 +11014,8 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   let pageAnimation;
   let pendingPage;
   let pageLoad;
+  let swipeFrame;
+  let swipeMotion;
 
   const pageOrder = { coupon: 0, main: 1, list: 2 };
   const showPage = {
@@ -10917,26 +11024,98 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     coupon: () => window.openMainCouponList(true),
   };
 
-  function cancelPageTransition() {
+  function routeSurface(screen) {
+    return screen === "list" ? list.querySelector(".user-list-inner") : workspace;
+  }
+
+  function clearSwipeMotion() {
+    cancelAnimationFrame(swipeFrame);
+    swipeFrame = undefined;
+    if (!swipeMotion) return;
+    for (const animation of swipeMotion.animations) animation.cancel();
+    swipeMotion.surface.style.removeProperty("--rina-drag-offset");
+    swipeMotion.surface.classList.remove("rina-swipe-source");
+    swipeMotion = undefined;
+    swipePreview.hidden = true;
+    document.documentElement.classList.remove("rina-swipe-dragging");
+  }
+
+  function previewSwipe(screen, destination, delta, width) {
+    if (reduceMotion.matches || !destination) return;
+    if (!swipeMotion) {
+      pageTransition?.skipTransition();
+      pageAnimation?.finish();
+      const surface = routeSurface(screen);
+      swipeMotion = { surface, animations: [] };
+      surface.classList.add("rina-swipe-source");
+      document.documentElement.classList.add("rina-swipe-dragging");
+    }
+    if (swipePreview.dataset.destination !== destination) {
+      swipePreview.dataset.destination = destination;
+      swipePreviewTitle.textContent = { list: "유저 리스트", coupon: "쿠폰 리스트", main: "" }[destination];
+    }
+    const range = Math.min(width * .34, 160);
+    const travel = range * (1 - Math.exp(-Math.abs(delta) / (width * .4)));
+    const sign = Math.sign(delta);
+    swipeMotion.offset = sign * travel;
+    swipeMotion.previewOffset = -sign * (range - travel * .85);
+    swipeMotion.opacity = .18 + travel / range * .52;
+    swipeMotion.surface.style.setProperty("--rina-drag-offset", `${swipeMotion.offset}px`);
+    swipePreview.dataset.side = sign > 0 ? "left" : "right";
+    swipePreviewPage.style.translate = `${swipeMotion.previewOffset}px 0`;
+    swipePreviewPage.style.opacity = swipeMotion.opacity;
+    swipePreview.hidden = false;
+  }
+
+  function retractSwipe() {
+    cancelAnimationFrame(swipeFrame);
+    swipeFrame = undefined;
+    const motion = swipeMotion;
+    if (!motion) return;
+    if (!motion.surface.animate || reduceMotion.matches) {
+      clearSwipeMotion();
+      return;
+    }
+    const timing = { duration: 220, easing: pageEasing, fill: "forwards" };
+    motion.animations.push(
+      motion.surface.animate([{ translate: `${motion.offset}px 0` }, { translate: "0 0" }], timing),
+      swipePreviewPage.animate([
+        { opacity: motion.opacity, translate: `${motion.previewOffset}px 0` },
+        { opacity: 0, translate: `${motion.previewOffset * 1.25}px 0` },
+      ], timing),
+    );
+    void Promise.allSettled(motion.animations.map(animation => animation.finished)).then(() => {
+      if (swipeMotion === motion) clearSwipeMotion();
+    });
+  }
+
+  function cancelPageTransition(keepSwipe = false) {
     pageLoad?.abort();
     pageTransition?.skipTransition();
     pageAnimation?.cancel();
     pageTransition = pageAnimation = pendingPage = undefined;
-    document.documentElement.classList.remove("rina-route-moving");
+    document.documentElement.classList.remove("rina-route-moving", "rina-route-entering");
+    if (!keepSwipe) clearSwipeMotion();
   }
 
-  function transitionPage(destination, apply, { animate = true, swipe = false } = {}) {
-    cancelPageTransition();
+  function transitionPage(destination, apply, { animate = true, swipe = false, gesture } = {}) {
+    cancelPageTransition(Boolean(gesture));
     pageLoad = new AbortController();
     const signal = pageLoad.signal;
     const root = document.documentElement;
-    const direction = Math.sign(pageOrder[destination] - pageOrder[readRoute().screen]);
+    const source = readRoute().screen;
+    const direction = Math.sign(pageOrder[destination] - pageOrder[source]);
     const moving = animate && direction !== 0 && !reduceMotion.matches && !document.hidden;
+    const distance = Math.min(root.clientWidth * .24, 138);
+    const enterOffset = gesture?.previewOffset ?? direction * distance;
+    const exitOffset = -direction * Math.max(28, distance - Math.abs(gesture?.offset ?? 0));
     let load;
 
     function commit() {
       if (signal.aborted) return;
       pendingPage = undefined;
+      clearSwipeMotion();
+      if (root.classList.contains("rina-route-moving")) root.classList.add("rina-route-entering");
       document.body.classList.toggle("swipe-navigation", swipe && moving);
       load = apply();
     }
@@ -10944,7 +11123,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     function finish() {
       if (signal.aborted) return;
       pageTransition = pageAnimation = pendingPage = undefined;
-      root.classList.remove("rina-route-moving");
+      root.classList.remove("rina-route-moving", "rina-route-entering");
       document.body.classList.remove("swipe-navigation");
       if (load) afterPagePaint(() => { if (!signal.aborted) load(signal); });
     }
@@ -10955,21 +11134,44 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       return;
     }
 
+    pendingPage = destination;
     if (!document.startViewTransition) {
-      commit();
-      const surface = destination === "list" ? list.querySelector(".user-list-inner") : workspace;
-      pageAnimation = surface.animate?.(
-        [{ opacity: .68, translate: `${direction * 20}px 0` }, { opacity: 1, translate: "0 0" }],
-        { duration: 240, easing: "cubic-bezier(.22, .8, .25, 1)" },
-      );
-      if (pageAnimation) void pageAnimation.finished.then(finish, finish);
-      else finish();
+      const outgoing = routeSurface(source);
+      const incoming = () => {
+        if (signal.aborted) return;
+        const offset = gesture ? enterOffset * .72 : enterOffset;
+        commit();
+        pageAnimation = routeSurface(destination).animate?.(
+          [{ opacity: .42, translate: `${offset}px 0` }, { opacity: 1, translate: "0 0" }],
+          { duration: 320, easing: pageEasing },
+        );
+        if (pageAnimation) void pageAnimation.finished.then(finish, finish);
+        else finish();
+      };
+      const startOffset = gesture?.offset ?? 0;
+      const timing = { duration: 130, easing: pageEasing, fill: "forwards" };
+      pageAnimation = outgoing.animate?.([
+        { opacity: 1, translate: `${startOffset}px 0` },
+        { opacity: .22, translate: `${startOffset + exitOffset * .66}px 0` },
+      ], timing);
+      if (gesture && swipePreviewPage.animate) {
+        gesture.animations.push(swipePreviewPage.animate([
+          { opacity: gesture.opacity, translate: `${enterOffset}px 0` },
+          { opacity: .55, translate: `${enterOffset * .72}px 0` },
+        ], timing));
+      }
+      if (pageAnimation) {
+        const leaving = pageAnimation;
+        void leaving.finished.then(() => {
+          leaving.cancel();
+          incoming();
+        }, finish);
+      } else incoming();
       return;
     }
 
-    pendingPage = destination;
-    root.style.setProperty("--rina-page-enter", `${direction * 24}px`);
-    root.style.setProperty("--rina-page-exit", `${direction * -14}px`);
+    root.style.setProperty("--rina-page-enter", `${enterOffset}px`);
+    root.style.setProperty("--rina-page-exit", `${exitOffset}px`);
     root.classList.add("rina-route-moving");
     pageTransition = document.startViewTransition(commit);
     void pageTransition.ready.catch(() => {});
@@ -11164,7 +11366,11 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
   }
 
   const menuObserver = new MutationObserver(() => {
-    if (sideMenu.open) pageTransition?.skipTransition();
+    if (sideMenu.open) {
+      pageTransition?.skipTransition();
+      swipe = undefined;
+      clearSwipeMotion();
+    }
     syncMenuEntry();
   });
   menuObserver.observe(sideMenu, { attributes: true, attributeFilter: ["open"] });
@@ -11210,6 +11416,8 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
       if (index !== -1) openDialogs.splice(index, 1);
       if (target.open) {
         pageTransition?.skipTransition();
+        swipe = undefined;
+        clearSwipeMotion();
         openDialogs.push(target);
       }
     }
@@ -11255,12 +11463,14 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
 
   document.addEventListener("touchstart", event => {
     swipe = undefined;
+    if (!pendingPage) clearSwipeMotion();
     if (event.touches.length !== 1 || !canNavigateBySwipe() ||
         event.target.closest("input, textarea, select, [contenteditable], #initialFilterWrap, .rv-context-hamburger, .main-userlist-wrapper")) return;
     const { clientX, clientY, identifier } = event.touches[0];
+    const width = document.documentElement.clientWidth;
     // Leave system Back gestures at either screen edge available.
-    if (clientX < 24 || clientX > document.documentElement.clientWidth - 24) return;
-    swipe = { x: clientX, y: clientY, identifier, screen: readRoute().screen, time: event.timeStamp };
+    if (clientX < 24 || clientX > width - 24) return;
+    swipe = { x: clientX, y: clientY, width, identifier, screen: readRoute().screen, time: event.timeStamp };
   }, { passive: true });
 
   document.addEventListener("touchmove", event => {
@@ -11268,34 +11478,66 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     const touch = event.touches[0];
     if (event.touches.length !== 1 || touch.identifier !== swipe.identifier) {
       swipe = undefined;
+      retractSwipe();
       return;
     }
-    const dx = Math.abs(touch.clientX - swipe.x);
+    const delta = touch.clientX - swipe.x;
+    const dx = Math.abs(delta);
     const dy = Math.abs(touch.clientY - swipe.y);
     if (!swipe.horizontal && dy > 12 && dy > dx * 1.12) {
       swipe = undefined;
-    } else if (dx > 12 && dx > dy * 1.15) {
+    } else if (dx > 10 && dx > dy * 1.15) {
       swipe.horizontal = true;
     }
+    if (!swipe?.horizontal) return;
+    const { screen, width } = swipe;
+    const destination = swipeRoutes[screen][delta < 0 ? "left" : "right"];
+    cancelAnimationFrame(swipeFrame);
+    swipeFrame = requestAnimationFrame(() => {
+      if (destination) previewSwipe(screen, destination, delta, width);
+      else clearSwipeMotion();
+    });
   }, { passive: true });
-  document.addEventListener("touchcancel", () => { swipe = undefined; }, { passive: true });
+  document.addEventListener("touchcancel", () => {
+    if (!swipe) return;
+    swipe = undefined;
+    retractSwipe();
+  }, { passive: true });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) return;
+    swipe = undefined;
+    clearSwipeMotion();
+  });
 
   document.addEventListener("touchend", event => {
     const start = swipe;
     swipe = undefined;
-    if (!start || !canNavigateBySwipe() || readRoute().screen !== start.screen) return;
+    if (!start) return;
+    cancelAnimationFrame(swipeFrame);
+    swipeFrame = undefined;
+    if (!canNavigateBySwipe() || readRoute().screen !== start.screen) {
+      retractSwipe();
+      return;
+    }
     const touch = [...event.changedTouches].find(item => item.identifier === start.identifier);
-    if (!touch) return;
+    if (!touch) {
+      retractSwipe();
+      return;
+    }
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
     const minDistance = event.timeStamp - start.time <= 240 ? 26 : 34;
-    if (Math.abs(dx) < minDistance || Math.abs(dx) < Math.abs(dy) * 1.18) return;
     const destination = swipeRoutes[start.screen][dx < 0 ? "left" : "right"];
-    if (!destination) return;
+    if (!destination || Math.abs(dx) < minDistance || Math.abs(dx) < Math.abs(dy) * 1.18) {
+      if (start.horizontal && event.cancelable) event.preventDefault();
+      retractSwipe();
+      return;
+    }
     if (event.cancelable) event.preventDefault();
     armBrowserBack();
     openMenuButton()?.click();
-    window.navigateRinaPage(destination, { swipe: true });
+    previewSwipe(start.screen, destination, dx, start.width);
+    window.navigateRinaPage(destination, { swipe: true, gesture: swipeMotion });
   }, { passive: false });
 
   const observer = new MutationObserver(trackRoute);
@@ -11311,6 +11553,10 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     }
     if (!next || event.state.rinaMobileDocument !== mobileHistoryId ||
         !active || exiting) return;
+    if (swipe) {
+      swipe = undefined;
+      clearSwipeMotion();
+    }
     if (removingPopupEntry) {
       removingPopupEntry = false;
       syncPopupEntry();
