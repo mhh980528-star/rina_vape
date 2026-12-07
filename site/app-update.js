@@ -9,8 +9,12 @@ function enableUpdates() {
   const notice = document.getElementById("rvAppUpdate");
   const versionKey = "rina-app-release";
   const reloadKey = "rina-app-update-attempt";
+  const checkInterval = 60_000;
+  const postponeInterval = 5 * checkInterval;
   let checking = false;
   let noticeTimer;
+  let postponedVersion;
+  let postponedUntil = 0;
 
   function announce(message, duration) {
     clearTimeout(noticeTimer);
@@ -29,7 +33,9 @@ function enableUpdates() {
     // Update checks still work when storage is unavailable.
   }
 
-  const isBusy = () => document.hidden || Boolean(document.querySelector("dialog[open], .custom-dialog-overlay.show"));
+  const isBusy = () => document.hidden || Boolean(document.querySelector(
+    "dialog[open], .custom-dialog-overlay:is(.show, .closing), .rv-context-hamburger.open, body.swipe-navigation"
+  ));
 
   async function checkForUpdate() {
     if (checking || isBusy()) return;
@@ -41,14 +47,39 @@ function enableUpdates() {
       });
       if (!response.ok) return;
       const { version: latest } = await response.json();
-      if (!isRelease(latest) || latest === version || isBusy()) return;
+      if (!isRelease(latest) || latest === version || isBusy() ||
+          (postponedVersion === latest && Date.now() < postponedUntil)) return;
 
-      const attempt = `${latest}:${Math.floor(Date.now() / 60000)}`;
-      if (sessionStorage.getItem(reloadKey) === attempt) return;
+      // An update may still be propagating. Wait before prompting again after a reload.
+      try {
+        const attempt = JSON.parse(sessionStorage.getItem(reloadKey) ?? "null");
+        if (attempt?.version === latest && Date.now() - attempt.time < checkInterval) return;
+      } catch {}
+
+      const accepted = await window.showCustomConfirm("새 버전이 준비됐습니다. 지금 업데이트할까요?", {
+        title: "업데이트 안내",
+        okText: "확인",
+        cancelText: "나중에",
+        focusCancel: true,
+      });
+      postponedVersion = latest;
+      postponedUntil = Date.now() + postponeInterval;
+      if (!accepted) return;
+
+      try {
+        if (window.rinaCloud && !await window.rinaCloud.flush()) {
+          await window.showCustomAlert("저장하지 못한 변경이 있습니다. 동기화가 끝난 뒤 다시 시도해 주세요.");
+          return;
+        }
+      } catch {
+        await window.showCustomAlert("동기화 상태를 확인한 뒤 다시 시도해 주세요.");
+        return;
+      }
+
+      try {
+        sessionStorage.setItem(reloadKey, JSON.stringify({ version: latest, time: Date.now() }));
+      } catch {}
       announce("새 버전을 적용하고 있습니다…", 3200);
-      await new Promise(resolve => setTimeout(resolve, 850));
-      if (isBusy() || (window.rinaCloud && !await window.rinaCloud.flush()) || isBusy()) return;
-      sessionStorage.setItem(reloadKey, attempt);
       location.reload();
     } catch {
       // Connection failures leave the current screen usable.
@@ -58,7 +89,9 @@ function enableUpdates() {
   }
 
   window.addEventListener("pageshow", checkForUpdate);
+  window.addEventListener("focus", checkForUpdate);
   window.addEventListener("online", checkForUpdate);
   document.addEventListener("visibilitychange", checkForUpdate);
+  setInterval(checkForUpdate, checkInterval);
   void checkForUpdate();
 }

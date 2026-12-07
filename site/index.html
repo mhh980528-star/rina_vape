@@ -8879,9 +8879,19 @@ body .main-userlist-wrapper {
   background: linear-gradient(155deg, #ffffff8c, #ffffff24);
   box-shadow: inset 0 1px 1px #fffd, 0 6px 18px #51314714;
 }
-body:is(.cloud-locked, .coupon-view-active, :has(#userListScreen.active),
+body:is(.cloud-locked, .coupon-view-active, .swipe-navigation, :has(#userListScreen.active),
     :has(#wrap:is(.top-align, .userlist-opening-out, .couponlist-opening-out))) .main-userlist-wrapper {
   display: none !important;
+}
+@media (any-pointer: coarse) {
+  /* Horizontal app navigation must not chain into the browser's history gesture. */
+  html:has(body:not(.cloud-locked)), #userListScreen, #initialFilterWrap {
+    overscroll-behavior-x: contain;
+  }
+}
+body.swipe-navigation .rv-context-hamburger {
+  visibility: hidden;
+  pointer-events: none;
 }
 body #mainUserListBtn,
 body #mainCouponListBtn,
@@ -11066,7 +11076,78 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
     if (popup.dispatchEvent(new Event("cancel", { cancelable: true }))) popup.close();
   }
 
-  const observer = new MutationObserver(trackRoute);
+  const swipeRoutes = {
+    main: { left: "list", right: "coupon" },
+    list: { right: "main" },
+    coupon: { left: "main" },
+  };
+  const swipeActions = {
+    main: () => window.returnToMainUnified(),
+    list: () => openUserListScreen(),
+    coupon: () => window.openMainCouponList(),
+  };
+  let swipe;
+  let swipeDestination;
+  let swipeTimer;
+
+  function canNavigateBySwipe() {
+    return !exiting && !restoringTo && !swipeDestination && !sideMenu.open && !topPopup() &&
+      !document.body.matches(".cloud-locked, .customer-access-denied") &&
+      !workspace.matches(".userlist-opening-out, .couponlist-opening-out, .main-return-fade-out");
+  }
+
+  document.addEventListener("touchstart", event => {
+    swipe = undefined;
+    if (event.touches.length !== 1 || !canNavigateBySwipe() ||
+        event.target.closest("input, textarea, select, [contenteditable], #initialFilterWrap, .rv-context-hamburger, .main-userlist-wrapper")) return;
+    const { clientX, clientY, identifier } = event.touches[0];
+    // Leave system Back gestures at either screen edge available.
+    if (clientX < 24 || clientX > document.documentElement.clientWidth - 24) return;
+    swipe = { x: clientX, y: clientY, identifier, screen: readRoute().screen };
+  }, { passive: true });
+
+  document.addEventListener("touchmove", event => {
+    if (!swipe) return;
+    const touch = event.touches[0];
+    if (event.touches.length !== 1 || touch.identifier !== swipe.identifier) {
+      swipe = undefined;
+      return;
+    }
+    if (Math.abs(touch.clientY - swipe.y) > 18 &&
+        Math.abs(touch.clientY - swipe.y) > Math.abs(touch.clientX - swipe.x)) swipe = undefined;
+  }, { passive: true });
+  document.addEventListener("touchcancel", () => { swipe = undefined; }, { passive: true });
+
+  function finishSwipeNavigation() {
+    clearTimeout(swipeTimer);
+    swipeDestination = undefined;
+    document.body.classList.remove("swipe-navigation");
+  }
+
+  document.addEventListener("touchend", event => {
+    const start = swipe;
+    swipe = undefined;
+    if (!start || !canNavigateBySwipe() || readRoute().screen !== start.screen) return;
+    const touch = [...event.changedTouches].find(item => item.identifier === start.identifier);
+    if (!touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const destination = swipeRoutes[start.screen][dx < 0 ? "left" : "right"];
+    if (!destination) return;
+    if (event.cancelable) event.preventDefault();
+    armBrowserBack();
+    openMenuButton()?.click();
+    swipeDestination = destination;
+    document.body.classList.add("swipe-navigation");
+    swipeTimer = setTimeout(finishSwipeNavigation, 1000);
+    swipeActions[destination]();
+  }, { passive: false });
+
+  const observer = new MutationObserver(() => {
+    if (swipeDestination && readRoute().screen === swipeDestination) finishSwipeNavigation();
+    trackRoute();
+  });
   observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
   observer.observe(list, { attributes: true, attributeFilter: ["class"] });
   observer.observe(coupons, { childList: true });
