@@ -9418,6 +9418,18 @@ body .custom-dialog-close:active { transform: scale(.95); }
   }
 }
 
+/* Match the space between the cards on both list screens. */
+:root { --customer-list-card-gap: 16px; }
+#userListGroups {
+  gap: var(--customer-list-card-gap) !important;
+}
+body.coupon-view-active #userContainer > .user-card:has(+ .user-card) {
+  margin-bottom: var(--customer-list-card-gap);
+}
+body #wrap > .search-section {
+  gap: 14px !important;
+}
+
 /* Shared sizing for the home, coupon and user-list search controls. */
 body :is(.search-box, #mainAddUserArea, .user-list-search-box) {
   --search-min-height: 64px;
