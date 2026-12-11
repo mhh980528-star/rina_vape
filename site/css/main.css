@@ -2284,8 +2284,8 @@ body:is(.coupon-view-active, .swipe-navigation, :has(#userListScreen.active),
   #wrap, #userListScreen { touch-action: pan-y pinch-zoom; }
 }
 
-body #userListGroups.route-entry > :where(.user-list-group:not(.rina-stack-entering), .user-list-empty),
-html body :is(#userListGroups, #userContainer) > :is(.rina-stack-entering, .rina-stack-pending) {
+html body :is(#userListGroups, #userContainer) > :is(.rina-stack-entering, .rina-stack-pending),
+html body #userListGroups > .rina-empty-entering {
   animation: none !important;
 }
 
@@ -2295,11 +2295,15 @@ html body :is(#userListGroups, #userContainer) > :is(.rina-stack-entering, .rina
   html body :is(#userListGroups, #userContainer) > .rina-stack-entering {
       animation: rina-stack-in var(--rina-stack-duration, .29s) var(--rv-settle) var(--rina-stack-delay) backwards !important;
     }
+
+  html body #userListGroups > .rina-empty-entering {
+    animation: rina-stack-in .29s var(--rv-settle) backwards !important;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) and (max-width: 600px),
        (prefers-reduced-motion: no-preference) and (hover: none) and (pointer: coarse) {
-  html body :is(#userListGroups, #userContainer) > .rina-empty-entering {
+  html body #userContainer > .rina-empty-entering {
     animation: rina-stack-in .29s var(--rv-settle) backwards !important;
   }
 }

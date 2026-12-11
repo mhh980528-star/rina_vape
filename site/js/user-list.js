@@ -62,22 +62,17 @@ document.addEventListener("DOMContentLoaded", ()=>{
 });
 
 function hideUserPagination(dock, groupsWrap, screen){
-  const floating = dock.classList.contains("is-visible");
   const floatingNav = dock.firstElementChild;
   dock.classList.remove("is-visible");
   dock.inert = true;
-  if(!floatingNav) return;
-
-  const exit = dock.getAnimations();
-  if(floating || exit.length){
+  if(floatingNav){
     // Keep the outgoing glass surface mounted until its opacity and motion finish.
-    Promise.allSettled(exit.map(animation => animation.finished)).then(() => {
+    Promise.allSettled(dock.getAnimations().map(animation => animation.finished)).then(() => {
       if(dock.firstElementChild === floatingNav && !dock.classList.contains("is-visible")) floatingNav.remove();
     });
     return;
   }
 
-  floatingNav.remove();
   const inlineNav = groupsWrap.querySelector("nav.cloud-pagination");
   if(!inlineNav || !screen.classList.contains("active") ||
      matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -95,11 +90,10 @@ function hideUserPagination(dock, groupsWrap, screen){
     );
 }
 
-function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0, animate=true, scrollTop=null){
+function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0, scrollTop=null){
   const screen = document.getElementById("userListScreen");
   const groupsWrap = document.getElementById("userListGroups");
   const paging = scrollTop !== null;
-  groupsWrap.classList.toggle("route-entry", !animate || paging);
   groupsWrap.style.minBlockSize = "";
   const dock = document.getElementById("userPaginationDock");
   userPaginationObserver?.disconnect();
@@ -143,66 +137,58 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0, anima
   page = Math.max(0, Math.min(page, slices - 1));
   const visibleSurnames = paginate ? surnames.slice(page * groupsPerPage, (page + 1) * groupsPerPage) : surnames;
   groupsWrap.dataset.page = page;
-  let inlineNav;
+  let paginationSlot;
   if(slices > 1){
-    function createPagination(label){
-      const nav = document.createElement("nav");
-      nav.className = "cloud-pagination";
-      nav.setAttribute("aria-label", label);
-      nav.tabIndex = -1;
+    screen.querySelector(":scope > .cloud-pagination")?.remove();
 
-      const indicator = document.createElement("span");
-      indicator.className = "cloud-pagination-count";
-      indicator.textContent = `${page + 1} / ${slices}`;
-      indicator.setAttribute("aria-label", `전체 ${slices}페이지 중 ${page + 1}페이지`);
+    const nav = document.createElement("nav");
+    nav.className = "cloud-pagination";
+    nav.setAttribute("aria-label", "유저 리스트 페이지 이동");
+    nav.tabIndex = -1;
 
-      function createPageButton(direction, name){
-        const button = document.createElement("button");
-        button.type = "button";
-        button.dataset.direction = direction;
-        button.disabled = direction < 0 ? page === 0 : page === slices - 1;
-        const icon = document.createElement("span");
-        icon.className = "cloud-pagination-arrow";
-        icon.setAttribute("aria-hidden", "true");
-        button.setAttribute("aria-label", name);
-        button.appendChild(icon);
-        button.onclick = () => {
-          const fromDock = dock.contains(button);
-          const restoreFocus = fromDock || button.matches(":focus-visible");
-          renderUserListGroups(keyword, forceOpenBySearch, page + direction, true, screen.scrollTop);
-          if(!restoreFocus) return;
-          const nextNav = fromDock ? dock.querySelector("nav") : groupsWrap.querySelector("nav");
-          const nextButton = nextNav?.querySelector(`[data-direction="${direction}"]:enabled`);
-          (nextButton || nextNav)?.focus({ preventScroll:true });
-        };
-        return button;
-      }
-      nav.append(createPageButton(-1, "이전"), indicator, createPageButton(1, "다음"));
-      return nav;
+    const indicator = document.createElement("span");
+    indicator.className = "cloud-pagination-count";
+    indicator.textContent = `${page + 1} / ${slices}`;
+    indicator.setAttribute("aria-label", `전체 ${slices}페이지 중 ${page + 1}페이지`);
+
+    function createPageButton(direction, name){
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.direction = direction;
+      button.disabled = direction < 0 ? page === 0 : page === slices - 1;
+      const icon = document.createElement("span");
+      icon.className = "cloud-pagination-arrow";
+      icon.setAttribute("aria-hidden", "true");
+      button.setAttribute("aria-label", name);
+      button.appendChild(icon);
+      button.onclick = () => {
+        const restoreFocus = dock.contains(button) || button.matches(":focus-visible");
+        renderUserListGroups(keyword, forceOpenBySearch, page + direction, screen.scrollTop);
+        if(!restoreFocus) return;
+        const nextNav = groupsWrap.querySelector("nav") || dock.querySelector("nav");
+        const nextButton = nextNav?.querySelector(`[data-direction="${direction}"]:enabled`);
+        (nextButton || nextNav)?.focus({ preventScroll:true });
+      };
+      return button;
     }
-
-    inlineNav = createPagination("유저 리스트 페이지 이동");
-    dock.replaceChildren(createPagination("플로팅 유저 리스트 페이지 이동"));
+    nav.append(createPageButton(-1, "이전"), indicator, createPageButton(1, "다음"));
+    paginationSlot = document.createElement("div");
+    paginationSlot.className = "user-pagination-slot";
+    dock.replaceChildren();
+    (wasFloating ? dock : paginationSlot).append(nav);
     screen.classList.add("has-user-pagination");
-    dock.classList.toggle("is-visible", wasFloating);
-    dock.inert = !wasFloating;
     userPaginationObserver = new IntersectionObserver(([entry])=>{
-      if(!inlineNav.isConnected) return;
-      const visible = entry.intersectionRatio >= .99;
+      if(!paginationSlot.isConnected) return;
+      const inList = entry.intersectionRatio >= .99;
+      const destination = inList ? paginationSlot : dock;
+      if(nav.parentElement === destination) return;
+
+      // Observe the slot so it keeps its place when the same control floats.
       const focused = document.activeElement;
-      if(visible && dock.contains(focused)){
-        const direction = focused.dataset.direction;
-        const matchingButton = inlineNav.querySelector(`[data-direction="${direction}"]:enabled`);
-        (matchingButton || inlineNav).focus({preventScroll:true});
-      }
-      dock.classList.toggle("is-visible", !visible);
-      dock.inert = visible;
-      if(!visible && inlineNav.contains(focused)){
-        const floatingNav = dock.querySelector("nav");
-        const direction = focused.dataset.direction;
-        const matchingButton = floatingNav.querySelector(`[data-direction="${direction}"]:enabled`);
-        (matchingButton || floatingNav).focus({preventScroll:true});
-      }
+      destination.append(nav);
+      dock.classList.toggle("is-visible", !inList);
+      dock.inert = inList;
+      if(nav.contains(focused)) focused.focus({preventScroll:true});
     }, {root:screen, threshold:[0, .99, 1]});
   }
 
@@ -252,7 +238,6 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0, anima
     card.appendChild(header);
     card.appendChild(body);
     groupEl.appendChild(card);
-    groupEl.style.animationDelay = q ? "0s" : `${Math.min(index, 4) * .035}s`;
     rows.appendChild(groupEl);
 
     card.dataset.open = String(initiallyOpen);
@@ -272,10 +257,10 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0, anima
       setUserListGroupOpen(card, !isOpen);
     };
   });
-  if(!animate || paging) stageRouteStack(rows);
-  if(inlineNav) rows.appendChild(inlineNav);
+  stageRouteStack(rows);
+  if(paginationSlot) rows.appendChild(paginationSlot);
   groupsWrap.appendChild(rows);
-  if(inlineNav) userPaginationObserver.observe(inlineNav);
+  if(paginationSlot) userPaginationObserver.observe(paginationSlot);
   updateUserListScrollbar();
   if(paging){
     // A shorter page still needs enough room to keep the current viewport in place.
@@ -531,6 +516,7 @@ function openUserListScreen(immediate=false){
   if(userListSearchInput) userListSearchInput.value = "";
 
   userPaginationObserver?.disconnect();
+  dock.replaceChildren();
   dock.classList.remove("is-visible");
   dock.inert = true;
   groups.style.minBlockSize = "";
@@ -544,7 +530,7 @@ function openUserListScreen(immediate=false){
   const loadList = signal => {
     if(signal?.aborted || loading.parentElement !== groups) return;
     const keyword = userListSearchInput?.value.trim() ?? "";
-    renderUserListGroups(keyword, Boolean(keyword), 0, false);
+    renderUserListGroups(keyword, Boolean(keyword));
   };
   if(immediate === true) return loadList;
   loadList();
