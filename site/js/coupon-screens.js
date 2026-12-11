@@ -641,7 +641,6 @@ document.addEventListener("DOMContentLoaded", ()=>{
       }
 
       let index = 0;
-      let staged = 0;
       function appendCards(){
         if(signal?.aborted || title.parentElement !== cont) return;
         const rows = document.createDocumentFragment();
@@ -656,7 +655,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
           }
         } while(index < end && performance.now() < deadline);
 
-        staged = stageRouteStack(rows, staged);
+        stageRouteStack(rows);
         loading.remove();
         cont.append(rows);
         if(index < names.length) afterPagePaint(appendCards);

@@ -2285,11 +2285,13 @@ body:is(.coupon-view-active, .swipe-navigation, :has(#userListScreen.active),
 }
 
 body #userListGroups.route-entry > :where(.user-list-group:not(.rina-stack-entering), .user-list-empty),
-html body :is(#userListGroups, #userContainer) > :is(.rina-stack-entering, .rina-stack-ready) {
+html body :is(#userListGroups, #userContainer) > :is(.rina-stack-entering, .rina-stack-pending) {
   animation: none !important;
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  :is(#userListGroups, #userContainer) > .rina-stack-pending:not(:focus-within) { opacity: 0; }
+
   html body :is(#userListGroups, #userContainer) > .rina-stack-entering {
       animation: rina-stack-in var(--rina-stack-duration, .29s) var(--rv-settle) var(--rina-stack-delay) backwards !important;
     }
@@ -2557,6 +2559,7 @@ body :is(.search-box, #mainAddUserArea, .user-list-search-box):focus-within {
 }
 
 body .rv-context-hamburger {
+  inline-size: var(--rv-menu-size);
   visibility: hidden;
   transition: opacity .18s ease, transform var(--rv-press), visibility 0s .32s;
 }
@@ -3280,8 +3283,9 @@ body .rv-scroll-jumps {
 
 .rv-scroll-jumps button {
   position: absolute;
-  inset: auto auto 0 50%;
-  translate: -50% 0;
+  inset-block-end: 0;
+  inset-inline: 0;
+  margin-inline: auto;
   width: 42px;
   height: 42px;
   padding: 0;
@@ -3308,7 +3312,7 @@ body .rv-scroll-jumps {
 
 .rv-context-hamburger:not(.has-both-scroll-jumps) #rvScrollTop:disabled,
 .rv-context-hamburger.has-both-scroll-jumps #rvScrollTop {
-  translate: -50% -48px;
+  translate: 0 -48px;
 }
 
 .rv-scroll-jumps button svg { display: block; }

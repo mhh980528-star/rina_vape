@@ -3,6 +3,7 @@
 ====================== */
 
 let userPaginationObserver;
+let routeStackObserver;
 const USER_LIST_GROUPS_PER_PAGE = 5;
 const userListNameOrder = new Intl.Collator("ko-KR");
 const unopenedUserGroups = new WeakMap();
@@ -549,19 +550,36 @@ function openUserListScreen(immediate=false){
   loadList();
 }
 
-function stageRouteStack(rows, index=0){
-  // Stagger the first viewport of cards and keep the rest ready for scrolling.
+function stageRouteStack(rows){
+  if(!routeStackObserver){
+    routeStackObserver = new IntersectionObserver(entries => {
+      let index = 0;
+      for(const { target, isIntersecting } of entries){
+        if(!isIntersecting || !target.isConnected) continue;
+        routeStackObserver.unobserve(target);
+        target.style.setProperty("--rina-stack-delay", `${Math.min(index++, 6) * 36}ms`);
+        target.classList.replace("rina-stack-pending", "rina-stack-entering");
+      }
+    });
+
+    // Renders replace whole lists and can discard cards before they enter the viewport.
+    const cleanup = new MutationObserver(records => {
+      for(const { removedNodes } of records){
+        for(const node of removedNodes){
+          if(node.classList?.contains("rina-stack-pending")) routeStackObserver.unobserve(node);
+        }
+      }
+    });
+    for(const id of ["userListGroups", "userContainer"]){
+      cleanup.observe(document.getElementById(id), { childList: true });
+    }
+  }
+
   for(const row of rows.children){
     if(!row.matches(".user-list-group, .user-card")) continue;
-    if(index < 7){
-      row.classList.add("rina-stack-entering");
-      row.style.setProperty("--rina-stack-delay", `${index * 36}ms`);
-    }else{
-      row.classList.add("rina-stack-ready");
-    }
-    index++;
+    row.classList.add("rina-stack-pending");
+    routeStackObserver.observe(row);
   }
-  return index;
 }
 
 function afterPagePaint(work){

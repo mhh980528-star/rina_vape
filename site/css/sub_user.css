@@ -1260,10 +1260,6 @@
 
 /* ===== Final fix: 편집 종료 닫힘 애니메이션 + 닉네임 박스 중앙 정렬 ===== */
 
-.user-list-edit-btn{
-  min-width:108px !important;
-}
-
 .user-list-group-body{
   transition:max-height .42s cubic-bezier(.22,.9,.25,1), opacity .30s ease, transform .34s ease !important;
 }
@@ -1532,8 +1528,13 @@ body .user-list-name-row.edit-mode .user-list-edit-actions {
 
   body .user-list-name-row.edit-mode { grid-template-columns: minmax(0, 1fr) auto; }
 
+  body .user-list-name-row.edit-mode .user-list-name-btn {
+      grid-column: 1;
+      grid-row: 1 / 3;
+    }
+
   body .user-list-name-row.edit-mode .user-list-edit-actions {
-      grid-column: 1 / -1;
+      grid-column: 2;
       grid-row: 2;
     }
 }
@@ -1870,6 +1871,10 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   inset-block-start: 50%;
   inset-inline-end: 0;
   translate: 0 -50%;
+  min-width: 88px !important;
+  height: 34px !important;
+  padding-inline: 12px !important;
+  font-size: 13px !important;
 }
 
 #userListScreen #initialFilterWrap { margin-block: 0 14px !important; }
