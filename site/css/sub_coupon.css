@@ -1492,3 +1492,23 @@ body.coupon-view-active #userContainer > .user-card:has(+ .user-card) {
 }
 
 body.coupon-view-active #userContainer > .user-card:hover { transform: none; }
+
+html:has(body.coupon-view-active) { scrollbar-gutter: stable both-edges; }
+
+body.coupon-view-active {
+  padding-block-start: max(var(--list-page-inset), env(safe-area-inset-top)) !important;
+  padding-inline: var(--list-page-inset) !important;
+}
+
+body.coupon-view-active #wrap > .search-section { margin-bottom: 0 !important; }
+
+body.coupon-view-active #wrap .search-box { margin-bottom: 0 !important; }
+
+body.coupon-view-active #userContainer { margin-top: var(--list-section-gap) !important; }
+
+body.coupon-view-active .coupon-list-title { margin-bottom: 14px; }
+
+#userContainer > .rina-stack-entering {
+  --rina-stack-duration: .34s;
+  --rina-stack-distance: 16px;
+}

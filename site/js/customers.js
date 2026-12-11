@@ -171,21 +171,28 @@ async function addUser(name, shouldRender=true){
 }
 
 async function addUserFromMain(){
-  let v=document.getElementById("addUserInput").value.trim();
+  const input = document.getElementById("addUserInput");
+  const button = document.getElementById("mainAddUserBtn");
+  if(button.disabled) return;
+  const v = input.value.trim();
   if(!v){
     await showCustomAlert("\uC720\uC800 \uC774\uB984\uC744 \uC785\uB825\uD574\uC8FC\uC138\uC694!");
     return;
   }
 
-  const addedName = await addUser(v, false);
-  if(!addedName) return;
-
-  renderExactUser(addedName, true, { openLatest: true });
-  document.getElementById("addUserInput").value="";
+  button.disabled = true;
+  try{
+    const addedName = await addUser(v, false);
+    if(!addedName) return;
+    renderExactUser(addedName, true, { openLatest: true });
+    input.value = "";
+  }finally{
+    button.disabled = false;
+  }
 }
 
 document.getElementById("addUserInput").addEventListener("keydown",e=>{
-  if(e.key==="Enter") void addUserFromMain();
+  if(e.key==="Enter" && !e.isComposing) void addUserFromMain();
 });
 
 /* 날짜 */
@@ -311,6 +318,7 @@ function renderUserCard(container,name,user){
         }
         const content = document.createDocumentFragment();
         renderUserCard(content, latestName, user);
+        stageRouteStack(content);
         card.replaceWith(content);
       }catch(error){
         window.rinaCloud.report(error);

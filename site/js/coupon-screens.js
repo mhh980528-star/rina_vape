@@ -632,8 +632,11 @@ document.addEventListener("DOMContentLoaded", ()=>{
       const names = Object.keys(db).sort(userListNameOrder.compare);
       if(!names.length){
         document.body.classList.add("lock-scroll");
-        loading.className = "user-list-empty";
-        loading.textContent = "등록된 쿠폰이 없습니다.";
+        const empty = document.createElement("div");
+        empty.className = "user-list-empty rina-empty-entering";
+        empty.setAttribute("role", "status");
+        empty.textContent = "등록된 쿠폰이 없습니다.";
+        loading.replaceWith(empty);
         return;
       }
 

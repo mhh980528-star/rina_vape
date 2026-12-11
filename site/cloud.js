@@ -786,17 +786,17 @@ function setupAccountManagement() {
       if (account.id !== owner && (account.is_admin || account.can_receive_admin)) {
         const grant = document.createElement("button");
         grant.type = "button";
-        grant.className = "cloud-account-chip";
-        grant.textContent = "권한 부여";
+        grant.className = "cloud-account-chip is-primary";
+        grant.textContent = "권한 관리";
         grant.disabled = busy;
-        grant.setAttribute("aria-label", `${label} 계정 권한 부여`);
+        grant.setAttribute("aria-label", `${label} 계정 권한 관리`);
         grant.addEventListener("click", () => { void openPermissions(account); });
         actions.append(grant);
       }
       if (!account.is_admin) {
         const remove = document.createElement("button");
         remove.type = "button";
-        remove.className = "cloud-account-chip is-danger";
+        remove.className = "cloud-account-chip is-cancel";
         remove.textContent = "삭제";
         remove.disabled = busy;
         remove.setAttribute("aria-label", `${label} 계정 삭제`);

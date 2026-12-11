@@ -36,5 +36,5 @@ window.addEventListener("load", ()=>{
 
 document.getElementById("mainUserListBtn").onclick=()=>{ openUserListScreen(); };
 document.getElementById("mainAddUserBtn").addEventListener("click", () => {
-  safeClick(() => addUserFromMain());
+  void addUserFromMain();
 });

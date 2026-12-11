@@ -94,10 +94,12 @@ function hideUserPagination(dock, groupsWrap, screen){
     );
 }
 
-function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0, animate=true){
+function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0, animate=true, scrollTop=null){
   const screen = document.getElementById("userListScreen");
   const groupsWrap = document.getElementById("userListGroups");
-  groupsWrap.classList.toggle("route-entry", !animate);
+  const paging = scrollTop !== null;
+  groupsWrap.classList.toggle("route-entry", !animate || paging);
+  groupsWrap.style.minBlockSize = "";
   const dock = document.getElementById("userPaginationDock");
   userPaginationObserver?.disconnect();
   const wasFloating = dock.classList.contains("is-visible");
@@ -116,7 +118,10 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0, anima
   if(names.length === 0){
     hideUserPagination(dock, groupsWrap, screen);
     const message = allNames.length ? "검색 결과가 없습니다." : "등록된 유저가 없습니다.";
-    groupsWrap.innerHTML = `<div class="user-list-empty">${message}</div>`;
+    const empty = document.createElement("div");
+    empty.className = "user-list-empty rina-empty-entering";
+    empty.textContent = message;
+    groupsWrap.replaceChildren(empty);
     updateUserListScrollbar();
     return;
   }
@@ -162,11 +167,12 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0, anima
         button.appendChild(icon);
         button.onclick = () => {
           const fromDock = dock.contains(button);
-          renderUserListGroups(keyword, forceOpenBySearch, page + direction);
-          screen.scrollTop = 0;
+          const restoreFocus = fromDock || button.matches(":focus-visible");
+          renderUserListGroups(keyword, forceOpenBySearch, page + direction, true, screen.scrollTop);
+          if(!restoreFocus) return;
           const nextNav = fromDock ? dock.querySelector("nav") : groupsWrap.querySelector("nav");
-          const nextButton = nextNav.querySelector(`[data-direction="${direction}"]:enabled`);
-          (nextButton || nextNav).focus({ preventScroll:true });
+          const nextButton = nextNav?.querySelector(`[data-direction="${direction}"]:enabled`);
+          (nextButton || nextNav)?.focus({ preventScroll:true });
         };
         return button;
       }
@@ -265,11 +271,17 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0, anima
       setUserListGroupOpen(card, !isOpen);
     };
   });
-  if(!animate) stageRouteStack(rows);
+  if(!animate || paging) stageRouteStack(rows);
   if(inlineNav) rows.appendChild(inlineNav);
   groupsWrap.appendChild(rows);
   if(inlineNav) userPaginationObserver.observe(inlineNav);
   updateUserListScrollbar();
+  if(paging){
+    // A shorter page still needs enough room to keep the current viewport in place.
+    const missingHeight = Math.ceil(scrollTop + screen.clientHeight - screen.scrollHeight);
+    if(missingHeight > 0) groupsWrap.style.minBlockSize = `${groupsWrap.offsetHeight + missingHeight}px`;
+    screen.scrollTop = scrollTop;
+  }
 }
 
 function renderUserListNames(body, users){
@@ -520,6 +532,7 @@ function openUserListScreen(immediate=false){
   userPaginationObserver?.disconnect();
   dock.classList.remove("is-visible");
   dock.inert = true;
+  groups.style.minBlockSize = "";
   groups.replaceChildren(loading);
   screen.classList.remove("closing", "main-returning", "userlist-opening-in", "userlist-opened",
     "has-user-pagination", "keep-list-scrollbar");
@@ -769,17 +782,3 @@ document.getElementById("mainAddUserArea").style.display = "flex";
 document.body.classList.add("lock-scroll");
 document.getElementById("wrap").classList.remove("top-align");
 updateMainHeaderBackState();
-
-
-// added safeClick for debounce
-let clickLocked=false;
-function safeClick(fn){
-  if(clickLocked) return;
-  clickLocked=true;
-  Promise.resolve()
-    .then(()=>fn && fn())
-    .catch(err=>console.error(err))
-    .finally(()=>{
-      setTimeout(()=>{ clickLocked=false; },180);
-    });
-}

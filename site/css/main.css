@@ -1586,7 +1586,7 @@ body{
 /* 배너 클릭 안내문 */
 
 .header-main-hint{
-  margin:-14px 0 24px !important;
+  margin:5px 0 12px !important;
   text-align:center !important;
   font-size:12px !important;
   line-height:1.55 !important;
@@ -2045,6 +2045,8 @@ body .user-list-inner {
 :root {
   --main-nav-bottom: calc(48px + env(safe-area-inset-bottom));
   --main-nav-clearance: calc(var(--main-nav-bottom) + 76px);
+  --list-page-inset: clamp(14px, 4vw, 24px);
+  --list-section-gap: 16px;
 }
 
 body .wrap {
@@ -2090,6 +2092,11 @@ body #splash .splash-inner {
   background: var(--rv-banner-gradient) !important;
   box-shadow: inset 0 2px 3px #fffd, inset 0 -2px 3px #fff7, 0 20px 46px #67505e25 !important;
   padding: clamp(32px, 5.8vw, 64px) clamp(24px, 6vw, 52px) !important;
+}
+
+body.coupon-view-active #mainHeaderBanner,
+body #userListScreen #userListHeaderBanner {
+  margin-bottom: 0 !important;
 }
 
 body .app-header::before,
@@ -2277,19 +2284,26 @@ body:is(.coupon-view-active, .swipe-navigation, :has(#userListScreen.active),
   #wrap, #userListScreen { touch-action: pan-y pinch-zoom; }
 }
 
-body #userListGroups.route-entry :is(.user-list-group:not(.rina-stack-entering), .user-list-empty),
+body #userListGroups.route-entry > :where(.user-list-group:not(.rina-stack-entering), .user-list-empty),
 html body :is(#userListGroups, #userContainer) > :is(.rina-stack-entering, .rina-stack-ready) {
   animation: none !important;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   html body :is(#userListGroups, #userContainer) > .rina-stack-entering {
-      animation: rina-stack-in .29s var(--rv-settle) var(--rina-stack-delay) backwards !important;
+      animation: rina-stack-in var(--rina-stack-duration, .29s) var(--rv-settle) var(--rina-stack-delay) backwards !important;
     }
 }
 
+@media (prefers-reduced-motion: no-preference) and (max-width: 600px),
+       (prefers-reduced-motion: no-preference) and (hover: none) and (pointer: coarse) {
+  html body :is(#userListGroups, #userContainer) > .rina-empty-entering {
+    animation: rina-stack-in .29s var(--rv-settle) backwards !important;
+  }
+}
+
 @keyframes rina-stack-in {
-  from { opacity: 0; translate: 0 13px; scale: .985; }
+  from { opacity: 0; translate: 0 var(--rina-stack-distance, 13px); scale: .985; }
   to { opacity: 1; translate: 0 0; scale: 1; }
 }
 
@@ -2409,7 +2423,6 @@ html.rina-route-moving body.rv-hamburger-visible:not(.swipe-navigation) .rv-cont
 
 html.rina-route-moving body :is(.main-userlist-wrapper, .rv-context-hamburger) {
   transition: none;
-  pointer-events: none;
 }
 
 html.rina-route-moving::view-transition { pointer-events: none; }
@@ -2553,18 +2566,6 @@ body.rv-hamburger-visible .rv-context-hamburger {
   transition-delay: 0s;
 }
 
-body.rv-hamburger-visible.swipe-navigation .rv-context-hamburger {
-  opacity: 0;
-  transform: translateY(9px) scale(.96);
-  visibility: hidden;
-  transition-delay: 0s, 0s, .22s;
-  pointer-events: none;
-}
-
-html.rina-route-moving body.rv-hamburger-visible.swipe-navigation .rv-context-hamburger {
-  transition: none;
-}
-
 html body :is(.main-userlist-wrapper, .rv-context-hamburger).rina-swipe-dock {
   visibility: visible !important;
   pointer-events: none !important;
@@ -2572,6 +2573,8 @@ html body :is(.main-userlist-wrapper, .rv-context-hamburger).rina-swipe-dock {
   opacity: var(--rina-dock-opacity, 1);
   transform: translateY(var(--rina-dock-drop, 0px));
 }
+
+html body .rina-dock-settled { transition: none !important; }
 
 body .rv-hamburger-btn .line {
   transition: transform var(--rv-press), opacity .16s ease;
@@ -3425,7 +3428,7 @@ body.coupon-view-active #userContainer > .user-card {
 
 .cloud-account-row-actions { display: flex; flex: none; gap: 6px; }
 
-@media (max-width: 390px) {
+@media (max-width: 360px) {
   .cloud-account-row-actions { flex-direction: column; }
 }
 
@@ -3767,7 +3770,7 @@ body .custom-dialog-message,
   overflow-wrap: anywhere;
 }
 
-body :is(.custom-dialog-btn, .cloud-account-confirm-actions button) {
+body :is(.custom-dialog-btn, .cloud-account-confirm-actions button, .cloud-account-row-actions button) {
   min-width: 74px;
   height: 40px;
   padding: 0 16px;
@@ -3779,16 +3782,19 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button) {
   font-weight: 700;
   box-shadow: inset 0 1px 1px #fff9, 0 2px 7px #264b4217;
   transition: transform .2s var(--rv-settle), filter .18s ease;
+  touch-action: manipulation;
 }
 
-body :is(.custom-dialog-btn.ok, .cloud-account-confirm-actions button:is([value="confirm"], [value="export"], [value="stop"])) {
+body :is(.custom-dialog-btn.ok, .cloud-account-confirm-actions button:is([value="confirm"], [value="export"], [value="stop"]),
+  .cloud-account-row-actions .is-primary) {
   color: #fff;
   border-color: #ffffff8c;
   background: linear-gradient(150deg, #2e6f61, #22504c);
   box-shadow: inset 0 1px 1px #ffffff5c, 0 3px 9px #214e4533;
 }
 
-body :is(.custom-dialog-btn.cancel, .cloud-account-confirm-actions button:is([value="cancel"], [value="resume"])) {
+body :is(.custom-dialog-btn.cancel, .cloud-account-confirm-actions button:is([value="cancel"], [value="resume"]),
+  .cloud-account-row-actions .is-cancel) {
   color: #fff;
   background: var(--rv-danger-gradient);
 }
@@ -3800,18 +3806,18 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  body :is(.custom-dialog-btn, .cloud-account-confirm-actions button):enabled:hover {
+  body :is(.custom-dialog-btn, .cloud-account-confirm-actions button, .cloud-account-row-actions button):enabled:hover {
       transform: scale(1.035);
       filter: brightness(1.06);
     }
 
-  body :is(.custom-dialog-btn, .cloud-account-confirm-actions button):enabled:active {
+  body :is(.custom-dialog-btn, .cloud-account-confirm-actions button, .cloud-account-row-actions button):enabled:active {
       transform: scale(.97);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body :is(.custom-dialog-btn, .cloud-account-confirm-actions button) { transition: none; }
+  body :is(.custom-dialog-btn, .cloud-account-confirm-actions button, .cloud-account-row-actions button) { transition: none; }
 }
 
 #cloudProgress[open] { animation: cloud-progress-enter .24s var(--rv-settle) both; }
@@ -3901,7 +3907,7 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
 #rvBackHint {
   position: fixed;
   z-index: 13001;
-  inset: auto auto calc(76px + env(safe-area-inset-bottom)) 50%;
+  inset: auto auto calc(var(--main-nav-clearance) + 10px) 50%;
   width: max-content;
   max-width: calc(100vw - 36px);
   padding: 9px 14px;

@@ -215,7 +215,7 @@
 </dialog>
 <dialog id="cloudPermissions" class="cloud-account-dialog" aria-labelledby="cloudPermissionsTitle">
   <div id="cloudPermissionsLoading" class="cloud-dialog-loading" popover="manual" role="status">권한을 불러오는 중<span class="cloud-connection-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></div>
-  <h2 id="cloudPermissionsTitle">권한 부여</h2>
+  <h2 id="cloudPermissionsTitle">권한 관리</h2>
   <div class="cloud-permission-account">
     <p id="cloudPermissionsTarget"></p>
     <div class="cloud-permission-role-picker">
@@ -281,8 +281,8 @@
     <label data-password-modes="change recovery">새 비밀번호 확인 <input type="password" name="confirmPassword" autocomplete="new-password" minlength="8" required></label>
     <p id="cloudPasswordStatus" role="status"></p>
     <div class="cloud-account-confirm-actions">
-      <button id="cloudPasswordCancel" type="button" class="cloud-account-chip is-danger">취소</button>
-      <button id="cloudPasswordSubmit" type="submit" class="cloud-account-chip">확인</button>
+      <button id="cloudPasswordCancel" type="button" class="cloud-account-chip" value="cancel">취소</button>
+      <button id="cloudPasswordSubmit" type="submit" class="cloud-account-chip" value="confirm">확인</button>
     </div>
   </form>
 </dialog>

@@ -1850,3 +1850,26 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
   body .user-list-group-card .user-list-toggle-arrow,
     body .user-list-group-card .user-list-toggle-arrow::before { transition: none !important; }
 }
+
+#userListScreen {
+  padding-block-start: max(var(--list-page-inset), env(safe-area-inset-top));
+  padding-inline: var(--list-page-inset);
+}
+
+#userListScreen.has-user-pagination { overflow-anchor: none; }
+
+#userListScreen .user-list-search-box { margin-bottom: 0 !important; }
+
+#userListScreen .user-list-header {
+  position: relative;
+  margin-block: var(--list-section-gap) 12px !important;
+}
+
+#userListScreen #userListEditBtn {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 0;
+  translate: 0 -50%;
+}
+
+#userListScreen #initialFilterWrap { margin-block: 0 14px !important; }

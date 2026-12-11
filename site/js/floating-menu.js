@@ -99,6 +99,7 @@
       scrollFrame = 0;
       const list = document.getElementById("userListScreen");
       const current = mode();
+      if(current === "main" && root.classList.contains("rina-swipe-dock")) return;
       const scroller = current === "userlist" ? list : document.scrollingElement;
       const canGoUp = scroller.scrollTop > 3;
       const canGoDown = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop > 3;

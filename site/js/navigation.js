@@ -48,7 +48,6 @@
   const couponFilters = new Map();
   let active;
   let hintTimer;
-  let backDeadline = 0;
   let menuEntry = false;
   let removingMenuEntry = false;
   let removingPopupEntry = false;
@@ -61,6 +60,7 @@
   let pendingPage;
   let pageLoad;
   let exitingDock;
+  let historyArmed = false;
   let swipeFrame;
   let swipeMotion;
   let homePreviewViewport;
@@ -105,8 +105,10 @@
     if (!exitingDock) return;
     const { dock, animation } = exitingDock;
     exitingDock = undefined;
+    dock.classList.add("rina-dock-settled");
     animation.cancel();
     clearSwipeDock(dock);
+    requestAnimationFrame(() => requestAnimationFrame(() => dock.classList.remove("rina-dock-settled")));
   }
 
   function clearSwipeMotion() {
@@ -211,7 +213,6 @@
     const distance = Math.min(root.clientWidth * .24, 138);
     const enterOffset = gesture?.previewOffset ?? direction * distance;
     const exitOffset = -direction * Math.max(28, distance - Math.abs(gesture?.offset ?? 0));
-    const dockEnd = 27;
     let load;
 
     function commit() {
@@ -225,9 +226,9 @@
 
     function finish() {
       if (signal.aborted) return;
-      finishDockExit();
       pageTransition = pageAnimation = pendingPage = undefined;
       root.classList.remove("rina-route-moving", "rina-route-entering");
+      finishDockExit();
       document.body.classList.remove("swipe-navigation");
       if (load) afterPagePaint(() => { if (!signal.aborted) load(signal); });
     }
@@ -240,7 +241,7 @@
 
     pendingPage = destination;
     // Keep touch release on the live layers instead of recapturing the viewport.
-    if (swipe || !document.startViewTransition) {
+    if (swipe || mobile.matches || !document.startViewTransition) {
       const outgoing = routeSurface(source);
       const exitTime = gesture ? 95 : 130;
       const enterTime = gesture ? 255 : 320;
@@ -270,12 +271,10 @@
       }
       const dock = gesture?.dock;
       if (dock?.animate) {
-        const midDrop = gesture.dockDrop + (dockEnd - gesture.dockDrop) * .55;
         const animation = dock.animate([
-          { opacity: gesture.dockOpacity, transform: `translateY(${gesture.dockDrop}px)`, easing: pageEasing },
-          { opacity: gesture.dockOpacity * .7, transform: `translateY(${midDrop}px) scale(.99)`, offset: .58, easing: pageEasing },
-          { opacity: 0, transform: `translateY(${dockEnd}px) scale(.98)` },
-        ], { duration: exitTime + enterTime, fill: "forwards" });
+          { opacity: gesture.dockOpacity, transform: `translateY(${gesture.dockDrop}px)` },
+          { opacity: 0, transform: "translateY(27px) scale(.96)" },
+        ], { duration: exitTime + enterTime, easing: pageEasing, fill: "forwards" });
         exitingDock = { dock, animation };
       }
       if (pageAnimation) {
@@ -297,7 +296,7 @@
   }
 
   window.navigateRinaPage = (destination, options) => {
-    if (pendingPage || exiting || !Object.hasOwn(showPage, destination) ||
+    if (pendingPage === destination || exiting || !Object.hasOwn(showPage, destination) ||
         document.body.matches(".cloud-locked, .customer-access-denied")) return;
     const customerName = options?.customerName;
     const apply = destination === "coupon" && customerName
@@ -320,7 +319,7 @@
 
     function activate() {
       if (readRoute().screen !== screen || pendingPage === "main" ||
-          exiting || sideMenu.open || topPopup() ||
+          exiting || sideMenu.open || topPopup()?.matches(":not(.closing, .is-closing)") ||
           document.body.matches(".cloud-locked, .customer-access-denied")) return;
       transitionPage("main", showPage.main);
     }
@@ -333,7 +332,7 @@
     });
     button.addEventListener("pointerup", event => {
       if (touchPress?.id !== event.pointerId) return;
-      const tap = Math.hypot(event.clientX - touchPress.x, event.clientY - touchPress.y) < 10;
+      const tap = Math.hypot(event.clientX - touchPress.x, event.clientY - touchPress.y) < 15;
       touchPress = undefined;
       if (tap) activate();
     });
@@ -364,13 +363,15 @@
     return url;
   }
 
-  function pushRoute(route, index) {
+  function writeRoute(route, index, method = "pushState") {
     for (const savedIndex of couponFilters.keys()) {
       if (savedIndex > index) couponFilters.delete(savedIndex);
     }
     active = { screen: route.screen, index };
     rememberCouponFilter(active);
-    history.pushState({ ...history.state, rinaMobile: active, rinaMobileDocument: mobileHistoryId }, "", routeUrl(active));
+    history[method]({
+      ...history.state, rinaMobile: active, rinaMobileDocument: mobileHistoryId, rinaInitialEntry: false,
+    }, "", routeUrl(active));
   }
 
   function closeHint() {
@@ -395,8 +396,8 @@
       return;
     }
     closeHint();
-    backDeadline = 0;
-    pushRoute(route, active.index + 1);
+    // Only the current screen occupies the app's page entry.
+    writeRoute(route, active.index || 1, active.index ? "replaceState" : "pushState");
   }
 
   function restoreRoute(route, animate = true) {
@@ -413,46 +414,31 @@
     transitionPage(route.screen, apply, { animate });
   }
 
-  async function leavePage(index) {
+  async function prepareExitBoundary(route, initialEntry) {
     exiting = true;
-    backDeadline = 0;
-    closeHint();
-    if (window.rinaCloud && !await window.rinaCloud.flush().catch(() => false)) {
-      exiting = false;
-      pushRoute(readRoute(), index + 1);
+    const saved = !window.rinaCloud || await window.rinaCloud.flush().catch(() => false);
+    exiting = false;
+    if (!saved || topPopup() || openMenuButton()) {
+      writeRoute(readRoute(), 1);
+      syncPopupEntry();
       return;
     }
-    const surface = list.classList.contains("active") ? list : workspace;
-    let exit;
-    if (!reduceMotion.matches && surface.animate) {
-      exit = surface.animate(
-        [{ opacity: 1 }, { opacity: 0, transform: "translateY(8px) scale(.99)" }],
-        { duration: 220, easing: "ease-in", fill: "forwards" },
-      );
-      await exit.finished.catch(() => {});
-    }
-    window.close();
-    // Regular tabs may reject scripted closing. Keep the current view available.
-    setTimeout(() => {
-      if (window.closed) return;
-      exit?.cancel();
-      exiting = false;
-      if (index === 0) pushRoute(readRoute(), 1);
-      else {
-        active = { ...readRoute(), index };
-        history.replaceState({ ...history.state, rinaMobile: active, rinaMobileDocument: mobileHistoryId }, "");
-      }
-    }, 300);
+    active = route;
+    // Return to the original entry so the next Back belongs to the browser or OS.
+    if (initialEntry) showExitHint();
+    else history.back();
+  }
+
+  function showExitHint() {
+    hint.textContent = "종료하려면 다시 누르세요.";
+    hint.classList.add("is-visible");
+    hintTimer = setTimeout(() => {
+      closeHint();
+      if (active.index === 0) writeRoute(readRoute(), 1);
+    }, hintDuration);
   }
 
   function initializeHistory() {
-    if (!mobile.matches) {
-      active = { ...entryRoute, index: 1 };
-      history.replaceState({
-        ...history.state, rinaMenuEntry: false, rinaPopupEntry: false, rinaMobile: active, rinaMobileDocument: mobileHistoryId,
-      }, "", routeUrl(active));
-      return;
-    }
     const main = { screen: "main" };
     // A reload creates a new document. Give it its own same-document back entry.
     history.replaceState({
@@ -461,22 +447,30 @@
       rinaPopupEntry: false,
       rinaMobile: { ...main, index: 0 },
       rinaMobileDocument: mobileHistoryId,
-    }, "");
-    pushRoute(entryRoute, 1);
+      rinaInitialEntry: true,
+    }, "", routeUrl(main));
+    writeRoute(entryRoute, 1);
   }
 
   function armBrowserBack() {
-    if (!mobile.matches || !active || !navigator.userActivation?.hasBeenActive) return;
-    window.removeEventListener("pointerup", armBrowserBack, true);
-    window.removeEventListener("click", armBrowserBack, true);
-    if (active.index !== 1 || history.state?.rinaPopupEntry) return;
+    if (exiting || !active || !navigator.userActivation?.hasBeenActive ||
+        history.state?.rinaPopupEntry || history.state?.rinaMenuEntry) return;
+    if (active.index === 0) {
+      closeHint();
+      writeRoute(readRoute(), 1);
+      return;
+    }
+    if (historyArmed) return;
     // Chromium can skip entries created before the page receives a gesture.
     // Make the current entry the boundary and add a new entry after activation.
+    historyArmed = true;
+    const main = { screen: "main" };
     history.replaceState({
       ...history.state,
-      rinaMobile: { screen: "main", index: 0 },
+      rinaMobile: { ...main, index: 0 },
+      rinaInitialEntry: false,
     }, "");
-    pushRoute(active, 1);
+    writeRoute(active, 1);
   }
 
   initializeHistory();
@@ -490,12 +484,9 @@
   });
   window.addEventListener("pointerup", armBrowserBack, true);
   window.addEventListener("click", armBrowserBack, true);
-
-  function disarmExitForMenu() {
-    if (!mobile.matches) return;
-    backDeadline = 0;
-    closeHint();
-  }
+  window.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") armBrowserBack();
+  }, true);
 
   function openMenuButton() {
     return sideMenu.open
@@ -520,11 +511,11 @@
   });
   menuObserver.observe(sideMenu, { attributes: true, attributeFilter: ["open"] });
 
-  sideMenu.addEventListener("cancel", disarmExitForMenu);
+  sideMenu.addEventListener("cancel", closeHint);
   document.addEventListener("click", event => {
     const toggle = event.target.closest("#cloudMenuToggle, #rvMenuToggle");
     if (!toggle || !active || exiting) return;
-    disarmExitForMenu();
+    closeHint();
     if (openMenuButton() || menuEntry) return;
     // Add this entry during the opening tap so the browser can traverse it on Back.
     if (toggle.id === "rvMenuToggle") {
@@ -539,7 +530,8 @@
   }
 
   function pushPopupEntry() {
-    disarmExitForMenu();
+    closeHint();
+    if (active.index === 0) writeRoute(readRoute(), 1);
     history.pushState({ ...history.state, rinaPopupEntry: true }, "");
   }
 
@@ -620,6 +612,8 @@
     if (!pendingPage) clearSwipeMotion();
     if (event.touches.length !== 1 || !canNavigateBySwipe() ||
         event.target.closest("input, textarea, select, [contenteditable], #initialFilterWrap, .rv-context-hamburger, .main-userlist-wrapper")) return;
+    const control = event.target.closest("button, a");
+    if (control && !control.matches(".banner-home-button, .user-list-group-header")) return;
     const { clientX, clientY, identifier } = event.touches[0];
     const width = document.documentElement.clientWidth;
     // Leave system Back gestures at either screen edge available.
@@ -678,7 +672,7 @@
     const minDistance = event.timeStamp - start.time <= 240 ? 26 : 34;
     const destination = swipeDestination(start.screen, dx);
     if (!destination || Math.abs(dx) < minDistance || Math.abs(dx) < Math.abs(dy) * 1.18) {
-      if (start.horizontal && event.cancelable) event.preventDefault();
+      if (start.horizontal && Math.abs(dx) >= 18 && event.cancelable) event.preventDefault();
       retractSwipe();
       return;
     }
@@ -717,7 +711,7 @@
     const popup = topPopup();
     if (popup && !removingMenuEntry) {
       if (!event.state.rinaPopupEntry) {
-        if (next.index !== active.index) pushRoute(active, active.index);
+        if (next.index !== active.index) writeRoute(active, active.index);
         if (menuEntry && openMenuButton() && !history.state.rinaMenuEntry) {
           history.pushState({ ...history.state, rinaMenuEntry: true }, "");
         }
@@ -733,8 +727,8 @@
     if (menuEntry && !event.state.rinaMenuEntry) {
       const wasRemoving = removingMenuEntry;
       menuEntry = removingMenuEntry = false;
-      disarmExitForMenu();
-      if (next.index < active.index) pushRoute(active, active.index);
+      closeHint();
+      if (next.index < active.index) writeRoute(active, active.index);
       if (!wasRemoving) openMenuButton()?.click();
       syncPopupEntry();
       trackRoute();
@@ -744,8 +738,11 @@
       const { rinaMenuEntry, ...routeState } = history.state;
       history.replaceState(routeState, "");
     }
+    if (next.index === 0 && active.index === 0) {
+      if (event.state.rinaInitialEntry && hintTimer === undefined) showExitHint();
+      return;
+    }
     if (next.index >= active.index) {
-      backDeadline = 0;
       active = next;
       closeHint();
       restoreRoute(next);
@@ -754,29 +751,24 @@
 
     const menuClose = openMenuButton();
     if (menuClose) {
-      pushRoute(active, active.index);
-      disarmExitForMenu();
+      writeRoute(active, active.index);
+      closeHint();
       menuClose.click();
       return;
     }
 
-    if (mobile.matches && next.index === 0) {
-      const now = performance.now();
-      if (now < backDeadline && hint.classList.contains("is-visible")) {
-        void leavePage(next.index);
+    if (next.index === 0) {
+      if (active.screen !== "main" || (pendingPage ?? readRoute().screen) !== "main") {
+        closeHint();
+        const main = { screen: "main" };
+        writeRoute(main, 1);
+        restoreRoute(main);
         return;
       }
-      backDeadline = now + hintDuration;
-      const main = { screen: "main" };
-      pushRoute(main, 1);
-      hint.textContent = "종료하려면 다시 누르세요.";
-      hint.classList.add("is-visible");
-      hintTimer = setTimeout(closeHint, hintDuration);
-      restoreRoute(main);
+      void prepareExitBoundary(next, event.state.rinaInitialEntry);
       return;
     }
 
-    backDeadline = 0;
     active = next;
     closeHint();
     restoreRoute(next);
