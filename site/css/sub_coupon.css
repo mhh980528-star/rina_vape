@@ -751,12 +751,6 @@ Ppx;color:#9b7b7b; }
 
 /* ===== Coupon list entry refinements ===== */
 
-/* 쿠폰 화면에서는 하단 쿠폰 리스트 버튼 숨김 */
-
-body.coupon-view-active #mainCouponListBtn{
-  display:none !important;
-}
-
 /* 쿠폰 화면 배너: 마우스 호버 밝아짐 제거 */
 
 body.coupon-view-active .app-header.header-back-enabled:hover{

@@ -8,6 +8,9 @@
   let btnMain = null;
   let btnSecondary = null;
   let secondaryAction = "";
+  let scrollFrame;
+  let scrollIdleTimer;
+  let scrollPosition;
 
   function mode(){
     const userListScreen = document.getElementById("userListScreen");
@@ -26,9 +29,17 @@
     if(!root || !btnSecondary) return;
 
     const current = mode();
-    root.dataset.mode = current;
-    updateScrollEdges();
     const visible = current !== "main";
+    if(root.dataset.mode !== current){
+      root.dataset.mode = current;
+      if(visible){
+        // Start at the new screen's settled scroll position, including its reset to the top.
+        scrollPosition = scrollSurface(current).scrollTop;
+        clearTimeout(scrollIdleTimer);
+        hideScrollJumps();
+      }
+    }
+    updateScrollEdges();
     document.body.classList.toggle("rv-hamburger-visible", visible);
 
     if(!visible){
@@ -74,23 +85,30 @@
     }
   }
 
-  let scrollFrame;
-  let scrollIdleTimer;
+  function scrollSurface(current){
+    return current === "userlist" ? document.getElementById("userListScreen") : document.scrollingElement;
+  }
+
+  function hideScrollJumps(){
+    const jumps = root.querySelector(".rv-scroll-jumps");
+    if(jumps.contains(document.activeElement)) toggleBtn.focus({preventScroll:true});
+    jumps.inert = true;
+    jumps.classList.remove("is-scrolling");
+  }
 
   function showScrollJumps(event){
     const current = mode();
-    const scrollTarget = current === "userlist" ? document.getElementById("userListScreen") : document;
-    if(current === "main" || event.target !== scrollTarget) return;
+    if(current === "main" || current !== root.dataset.mode) return;
+    const scroller = scrollSurface(current);
+    const scrollTarget = current === "userlist" ? scroller : document;
+    if(event.target !== scrollTarget || scroller.scrollTop === scrollPosition) return;
+    scrollPosition = scroller.scrollTop;
     updateScrollEdges();
     const jumps = root.querySelector(".rv-scroll-jumps");
     jumps.inert = false;
     jumps.classList.add("is-scrolling");
     clearTimeout(scrollIdleTimer);
-    scrollIdleTimer = setTimeout(()=>{
-      if(jumps.contains(document.activeElement)) toggleBtn.focus({preventScroll:true});
-      jumps.inert = true;
-      jumps.classList.remove("is-scrolling");
-    }, 1100);
+    scrollIdleTimer = setTimeout(hideScrollJumps, 1100);
   }
 
   function updateScrollEdges(){
@@ -100,7 +118,7 @@
       const list = document.getElementById("userListScreen");
       const current = mode();
       if(current === "main" && root.classList.contains("rina-swipe-dock")) return;
-      const scroller = current === "userlist" ? list : document.scrollingElement;
+      const scroller = scrollSurface(current);
       const canGoUp = scroller.scrollTop > 3;
       const canGoDown = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop > 3;
       const showUp = current !== "main" && canGoUp;
@@ -152,7 +170,7 @@
     });
     for(const [id, bottom] of [["rvScrollTop", false], ["rvScrollBottom", true]]){
       root.querySelector("#"+id).addEventListener("click", ()=>{
-        const scroller = mode() === "userlist" ? document.getElementById("userListScreen") : document.scrollingElement;
+        const scroller = scrollSurface(mode());
         scroller.scrollTo({top:bottom ? scroller.scrollHeight : 0,
           behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
       });
