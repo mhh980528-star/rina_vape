@@ -1,0 +1,1494 @@
+/* 공통 기본 스타일 */
+
+.user-card.cloud-summary { content-visibility:auto; contain-intrinsic-size:auto 88px; }
+
+/* 리스트 타이틀 */
+
+.coupon-list-title{
+  font-size:15px;
+  font-weight:700;
+  color:#6b4b4b;
+  margin-bottom:24px;
+  padding-left:4px;
+}
+
+/* 유저 컨테이너 */
+
+#userContainer{
+  margin-top:24px!important;
+  position:relative;
+}
+
+/* 유저 카드 */
+
+.user-card{
+  background:white; border-radius:16px;
+  padding:16px 16px 20px;
+  box-shadow:0 4px 10px rgba(0,0,0,0.06);
+  margin-bottom:24px;
+}
+
+.user-header{
+  display:flex; justify-content:space-between;
+  align-items:center; flex-wrap:wrap; margin-bottom:24px;
+  gap:8px;
+}
+
+.user-header-left{
+  display:flex; align-items:center; gap:6px;
+}
+
+.user-header-right{
+  display:flex; align-items:center; gap:8px;
+}
+
+Ppx;color:#633b3b; }
+Ppx;color:#9b7b7b; }
+
+/* 쿠폰 카드 */
+.coupon-card{
+  background:#f7d9c4;
+  border-radius:14px;
+  padding:16px 14px 12px;
+}
+
+.coupon-top-bar{
+  display:flex; justify-content:flex-end;
+  align-items:center; margin-bottom:24px;
+}
+
+/* 쿠폰 10개 */
+
+.coupon-grid{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:10px; margin-bottom:24px;
+  justify-items:center;
+}
+
+.coupon-slot{
+  width:56px; height:56px;
+  border-radius:50%;
+  background:white; color:#c26f66;
+  display:flex; align-items:center; justify-content:center;
+  font-size:15px; font-weight:700;
+  box-shadow:0 4px 6px rgba(0,0,0,0.22);
+  cursor:pointer; transition:0.15s ease;
+}
+
+.coupon-slot:active{
+  transform:scale(0.9);
+}
+
+.coupon-slot.checked{
+  background:#c76a64; color:white;
+}
+
+/* 잠금 상태에서 클릭 애니메이션 제거 */
+
+.coupon-slot.locked:active{
+  transform:none !important;
+}
+
+@media (max-width:480px) {
+  .coupon-slot{ width:48px;height:48px;font-size:13px; }
+}
+
+@media (max-width:400px) {
+  .coupon-slot{ width:44px;height:44px;font-size:12px; }
+}
+
+@media (max-width:360px) {
+  .coupon-slot{ width:40px;height:40px;font-size:16px; }
+}
+
+/* 메모 */
+
+.memo-section{ margin-top:24px; }
+
+.memo-grid{
+  display:grid; grid-template-columns:repeat(2,1fr);
+  gap:6px; margin-bottom:24px;
+}
+
+.memo-item-label{
+  font-size:16px;color:#937878;margin-bottom:24px;
+}
+
+.memo-item textarea{
+  width:100%; height:70px; font-size:20px;
+  padding:6px 8px; border-radius:10px;
+  border:1px solid #e3d7cf; resize:none;
+}
+
+.total-memo-label{
+  font-size:16px;color:#937878;margin-bottom:24px;
+}
+
+.total-memo{
+  width:100%; height:110px; font-size:20px;
+  padding:6px 8px; border-radius:10px;
+  border:1px solid #e3d7cf; resize:none;
+}
+
+/* ===== Designer UI Enhancement ===== */
+
+.user-card{
+    border-radius:20px !important;
+    box-shadow:0 6px 18px rgba(0,0,0,0.12) !important;
+    transition:transform .25s ease, box-shadow .25s ease;
+}
+
+.user-card:hover{
+    transform:translateY(-3px);
+    box-shadow:0 10px 24px rgba(0,0,0,0.16);
+}
+
+.coupon-card{
+    border-radius:18px !important;
+    background:linear-gradient(145deg,#fbe7d8,#f7d1bd);
+    box-shadow:inset 0 2px 4px rgba(255,255,255,0.6),
+               inset 0 -2px 6px rgba(0,0,0,0.08),
+               0 4px 12px rgba(0,0,0,0.12);
+}
+
+.coupon-slot{
+    transition:transform .3/**/.5s ease, box-shadow .3/**/.5s ease;
+    box-shadow:0 4px 10px rgba(0,0,0,0.18) !important;
+}
+
+.coupon-slot:hover{
+    transform:scale(1.06);
+}
+
+/* Fix spacing between coupon toggle button and first coupon slot */
+
+.coupon-top-bar {
+    margin-bottom:24px !important;
+}
+
+.coupon-grid {
+    margin-top:24px !important;
+}
+
+/* Locked 쿠폰은 hover/active 반응 제거 */
+
+.coupon-slot.locked {
+    pointer-events: none !important;
+    transform: none !important;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.22) !important;
+}
+
+.coupon-slot.locked:hover {
+    transform: none !important;
+}
+
+/* ===== Final top-priority: clear label sparkle ===== */
+
+.coupon-clear-label{
+  position:relative !important;
+  overflow:hidden !important;
+  isolation:isolate !important;
+  will-change:transform !important;
+  animation:clearLabelPulse 2.2s ease-in-out infinite !important;
+}
+
+.coupon-clear-label::after{
+  content:"";
+  position:absolute;
+  top:-35%;
+  left:-42%;
+  width:32%;
+  height:170%;
+  border-radius:40%;
+  pointer-events:none;
+  background:linear-gradient(120deg,rgba(255,255,255,0) 0%,rgba(255,255,255,0.78) 48%,rgba(255,255,255,0) 100%);
+  transform:translateX(-130%) rotate(18deg);
+  opacity:0;
+  animation:clearLabelShine 2.6s ease-in-out infinite !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coupon-clear-label{
+      animation:none !important;
+    }
+
+  .coupon-clear-label::after{
+      animation:none !important;
+      opacity:0 !important;
+    }
+}
+
+/* ===== Clear label sparkle animation ===== */
+
+.coupon-clear-label{
+  position:relative !important;
+  overflow:hidden !important;
+  isolation:isolate !important;
+  will-change:transform !important;
+  animation:clearLabelPulse 2.2s ease-in-out infinite !important;
+}
+
+.coupon-clear-label::after{
+  content:"";
+  position:absolute;
+  top:-35%;
+  left:-42%;
+  width:32%;
+  height:170%;
+  border-radius:40%;
+  pointer-events:none;
+  background:linear-gradient(120deg,rgba(255,255,255,0) 0%,rgba(255,255,255,0.78) 48%,rgba(255,255,255,0) 100%);
+  transform:translateX(-130%) rotate(18deg);
+  opacity:0;
+  animation:clearLabelShine 2.6s ease-in-out infinite !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coupon-clear-label{
+      animation:none !important;
+    }
+
+  .coupon-clear-label::after{
+      animation:none !important;
+      opacity:0 !important;
+    }
+}
+
+/* ===== Circle polish preview (separate file only) ===== */
+
+.coupon-card .coupon-grid .coupon-slot,
+.coupon-set-card .coupon-grid .coupon-slot{
+  width:56px !important;
+  height:56px !important;
+  border-radius:999px !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  text-align:center !important;
+  line-height:1.06 !important;
+  letter-spacing:-0.01em !important;
+  font-weight:800 !important;
+  color:#b4635a !important;
+  background:radial-gradient(circle at 30% 26%, #fffaf8 0%, #fae8e0 36%, #f3d3c6 70%, #eec8ba 100%) !important;
+  border:1px solid rgba(188,110,98,0.24) !important;
+  box-shadow:
+    0 8px 14px rgba(120,82,70,0.12),
+    inset 0 1px 0 rgba(255,255,255,0.9),
+    inset 0 -2px 6px rgba(173,116,100,0.10) !important;
+  transition:
+    transform .22s cubic-bezier(.22,.61,.36,1),
+    box-shadow .22s ease,
+    filter .2s ease,
+    background .22s ease !important;
+}
+
+.coupon-card .coupon-grid .coupon-slot:not(.locked):hover,
+.coupon-set-card .coupon-grid .coupon-slot:not(.locked):hover{
+  transform:translateY(-2px) scale(1.03) !important;
+  box-shadow:
+    0 11px 18px rgba(120,82,70,0.17),
+    inset 0 1px 0 rgba(255,255,255,0.92),
+    inset 0 -2px 7px rgba(173,116,100,0.12) !important;
+}
+
+.coupon-card .coupon-grid .coupon-slot:not(.locked):active,
+.coupon-set-card .coupon-grid .coupon-slot:not(.locked):active{
+  transform:translateY(0) scale(.98) !important;
+}
+
+.coupon-card .coupon-grid .coupon-slot.checked,
+.coupon-set-card .coupon-grid .coupon-slot.checked{
+  color:#fff !important;
+  background:radial-gradient(circle at 30% 24%, #ea9b92 0%, #d87870 48%, #bf5f5d 100%) !important;
+  border:1px solid rgba(156,76,70,0.24) !important;
+  box-shadow:
+    0 10px 17px rgba(131,71,67,0.26),
+    inset 0 1px 0 rgba(255,255,255,0.22),
+    inset 0 -3px 8px rgba(102,47,44,0.18) !important;
+}
+
+.coupon-card .coupon-grid .coupon-slot.checked:not(.locked):hover,
+.coupon-set-card .coupon-grid .coupon-slot.checked:not(.locked):hover{
+  transform:translateY(-2px) scale(1.03) !important;
+  filter:brightness(1.03) !important;
+}
+
+.coupon-card .coupon-grid .coupon-slot.locked,
+.coupon-set-card .coupon-grid .coupon-slot.locked{
+  filter:saturate(.82) brightness(.96) !important;
+}
+
+@media(max-width:600px) {
+  .coupon-card .coupon-grid .coupon-slot,
+    .coupon-set-card .coupon-grid .coupon-slot{
+      width:52px !important;
+      height:52px !important;
+      font-size:15px !important;
+    }
+}
+
+/* ===== Coupon card click + hover interaction ===== */
+
+.coupon-set-card{
+  transition:box-shadow .22s ease, filter .22s ease !important;
+}
+
+.coupon-set-card:hover{
+  box-shadow:0 13px 24px rgba(124,87,70,0.16), inset 0 1px 1px rgba(255,255,255,0.50) !important;
+}
+
+.coupon-set-top{
+  cursor:pointer !important;
+  border-radius:14px !important;
+  transition:filter .18s ease !important;
+}
+
+.coupon-set-top:hover{
+  filter:brightness(1.03) !important;
+}
+
+@media (hover:none) {
+  .coupon-set-card:hover{
+      box-shadow:inset 0 1px 1px rgba(255,255,255,0.55), 0 8px 20px rgba(151,94,74,0.12) !important;
+    }
+
+  .coupon-set-top:hover{
+      filter:none !important;
+    }
+}
+
+/* 화면 레이아웃 */
+
+/* ===== Designer UI Enhancement ===== */
+
+.user-card{
+    border-radius:20px !important;
+    box-shadow:0 6px 18px rgba(0,0,0,0.12) !important;
+    transition:transform .25s ease, box-shadow .25s ease;
+}
+
+.user-card:hover{
+    transform:translateY(-3px);
+    box-shadow:0 10px 24px rgba(0,0,0,0.16);
+}
+
+.coupon-card{
+    border-radius:18px !important;
+    background:linear-gradient(145deg,#fbe7d8,#f7d1bd);
+    box-shadow:inset 0 2px 4px rgba(255,255,255,0.6),
+               inset 0 -2px 6px rgba(0,0,0,0.08),
+               0 4px 12px rgba(0,0,0,0.12);
+}
+
+.coupon-slot{
+    transition:transform .3/**/.5s ease, box-shadow .3/**/.5s ease;
+    box-shadow:0 4px 10px rgba(0,0,0,0.18) !important;
+}
+
+.coupon-slot:hover{
+    transform:scale(1.06);
+}
+
+/* Fix spacing between coupon toggle button and first coupon slot */
+
+.coupon-top-bar {
+    margin-bottom:24px !important;
+}
+
+.coupon-grid {
+    margin-top:24px !important;
+}
+
+/* Locked 쿠폰은 hover/active 반응 제거 */
+
+.coupon-slot.locked {
+    pointer-events: none !important;
+    transform: none !important;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.22) !important;
+}
+
+.coupon-slot.locked:hover {
+    transform: none !important;
+}
+
+.coupon-card-done{
+  background:linear-gradient(145deg,#fbe7d8,#f7d1bd) !important;
+  box-shadow:inset 0 2px 4px rgba(255,255,255,0.6),
+              inset 0 -2px 6px rgba(0,0,0,0.08),
+              0 4px 12px rgba(0,0,0,0.12) !important;
+}
+
+/* ===== Grouped user coupon layout refinement ===== */
+
+.user-card-grouped{
+  padding:18px 18px 20px !important;
+}
+
+.user-main-header{
+  margin-bottom:16px !important;
+  padding:0 2px !important;
+}
+
+.user-main-header .user-name{
+  font-size:18px !important;
+  font-weight:900 !important;
+  color:#3f3030 !important;
+}
+
+.coupon-add-btn{
+  min-width:96px !important;
+  height:42px !important;
+  padding:0 18px !important;
+  border-radius:999px !important;
+  font-size:15px !important;
+}
+
+.coupon-sets-wrap{
+  display:flex;
+  flex-direction:column;
+  gap:18px;
+}
+
+.coupon-set-card{
+  margin:0 !important;
+  padding:18px 16px 16px !important;
+  border-radius:20px !important;
+  background:linear-gradient(145deg,#fbe5d4,#f8d5c1) !important;
+}
+
+.coupon-set-top{
+  margin-bottom:18px !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:12px !important;
+}
+
+.coupon-set-info{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  min-width:0;
+}
+
+.coupon-set-title{
+  font-size:16px;
+  font-weight:900;
+  color:#4a3434;
+  letter-spacing:-0.02em;
+}
+
+.coupon-clear-label{
+  height:24px;
+  padding:0 10px;
+  border-radius:999px;
+  background:#ffd800;
+  color:#5f3b32;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:12px;
+  font-weight:900;
+  box-shadow:0 3px 8px rgba(0,0,0,.14), inset 0 1px 1px rgba(255,255,255,.55);
+}
+
+.coupon-set-date{
+  font-size:13px;
+  color:#8d6d66;
+  font-weight:700;
+}
+
+.coupon-toggle-btn{
+  flex:0 0 auto !important;
+  min-width:104px !important;
+  height:42px !important;
+  padding:0 16px !important;
+  border-radius:999px !important;
+  font-size:15px !important;
+}
+
+.coupon-edit-btn{
+  min-width:92px !important;
+  height:42px !important;
+  padding:0 16px !important;
+  border-radius:999px !important;
+  font-size:15px !important;
+}
+
+.coupon-set-card .coupon-grid{
+  margin-top:20px !important;
+  margin-bottom:22px !important;
+}
+
+.coupon-set-card .memo-section{
+  margin-top:8px !important;
+}
+
+.coupon-set-card .edit-controls{
+  margin-top:18px !important;
+  justify-content:flex-start !important;
+}
+
+@media(max-width:520px) {
+  .coupon-set-top{
+      align-items:flex-start !important;
+    }
+
+  .coupon-set-info{
+      flex-direction:column;
+      align-items:flex-start;
+      gap:4px;
+    }
+
+  .coupon-toggle-btn{
+      min-width:96px !important;
+      height:40px !important;
+      font-size:14px !important;
+    }
+}
+
+/* ===== Coupon edit refined: 좌측 정보 + 하단 중앙 수정 ===== */
+
+.coupon-set-top{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+}
+
+.coupon-set-info{
+  margin-right:auto !important;
+  justify-content:flex-start !important;
+  text-align:left !important;
+}
+
+.coupon-set-title-wrap{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+
+.coupon-set-date-wrap{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+}
+
+.coupon-date-input{
+  height:34px;
+  padding:0 10px;
+  border:1px solid #ead4ca;
+  border-radius:999px;
+  background:#fff;
+  color:#5a3f3f;
+  font-size:13px;
+  font-weight:700;
+  outline:none;
+}
+
+.coupon-set-card .edit-controls.coupon-edit-bottom{
+  width:100%;
+  margin-top:24px !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:10px !important;
+  flex-wrap:wrap;
+}
+
+.coupon-edit-bottom .coupon-edit-btn{
+  min-width:118px !important;
+}
+
+@media(max-width:520px) {
+  .coupon-set-top{
+      align-items:center !important;
+    }
+
+  .coupon-set-info{
+      flex-direction:column !important;
+      align-items:flex-start !important;
+      gap:5px !important;
+    }
+
+  .coupon-set-title-wrap,
+    .coupon-set-date-wrap{
+      width:100%;
+    }
+}
+
+/* ===== Coupon interaction/layout final fixes ===== */
+
+.coupon-set-top{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:12px !important;
+}
+
+.coupon-set-info{
+  flex:1 1 auto !important;
+  min-width:0 !important;
+  margin-right:0 !important;
+  display:flex !important;
+  justify-content:flex-start !important;
+  align-items:center !important;
+}
+
+.coupon-set-title-wrap{
+  justify-content:flex-start !important;
+}
+
+.coupon-set-right-tools{
+  flex:0 0 auto !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-end !important;
+  gap:12px !important;
+  margin-left:auto !important;
+}
+
+.coupon-set-date-wrap{
+  width:auto !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-end !important;
+}
+
+.coupon-set-date{
+  color:#5f4646 !important;
+  font-weight:800 !important;
+  white-space:nowrap !important;
+}
+
+.coupon-slot{
+  background:#fff !important;
+  color:#c96660 !important;
+  box-shadow:0 7px 15px rgba(118,70,64,0.16), inset 0 1px 1px rgba(255,255,255,0.8) !important;
+}
+
+.coupon-slot.checked{
+  background:linear-gradient(145deg,#d87870 0%,#bf5f5d 100%) !important;
+  color:#fff !important;
+  box-shadow:0 8px 16px rgba(131,71,67,0.25), inset 0 1px 1px rgba(255,255,255,0.18) !important;
+}
+
+@media(max-width:520px) {
+  .coupon-set-top{
+      align-items:flex-start !important;
+    }
+
+  .coupon-set-info{
+      flex-direction:row !important;
+      align-items:center !important;
+    }
+
+  .coupon-set-right-tools{
+      flex-direction:column !important;
+      align-items:flex-end !important;
+      gap:8px !important;
+    }
+}
+
+/* ===== Coupon edit button shadow refine ===== */
+
+.coupon-edit-bottom{
+  padding-bottom:8px !important;
+  overflow:visible !important;
+}
+
+.coupon-edit-bottom .coupon-edit-btn,
+.coupon-edit-btn{
+  box-shadow:0 5px 12px rgba(174,82,72,.18) !important;
+  filter:none !important;
+}
+
+.coupon-edit-bottom .coupon-edit-btn:hover,
+.coupon-edit-btn:hover{
+  box-shadow:0 7px 15px rgba(174,82,72,.22) !important;
+  filter:none !important;
+}
+
+.coupon-edit-bottom .coupon-edit-btn:active,
+.coupon-edit-btn:active{
+  box-shadow:0 3px 8px rgba(174,82,72,.18) !important;
+}
+
+/* ===== Coupon edit button shadow soften ===== */
+
+.coupon-edit-btn,
+.coupon-edit-bottom .coupon-edit-btn{
+  box-shadow:0 2px 6px rgba(120,72,62,.10) !important;
+  filter:none !important;
+}
+
+.coupon-edit-btn:hover,
+.coupon-edit-bottom .coupon-edit-btn:hover{
+  box-shadow:0 3px 8px rgba(120,72,62,.12) !important;
+  filter:none !important;
+}
+
+.coupon-edit-btn:active,
+.coupon-edit-bottom .coupon-edit-btn:active{
+  box-shadow:0 1px 4px rgba(120,72,62,.08) !important;
+}
+
+.coupon-edit-bottom{
+  overflow:visible !important;
+  padding-bottom:12px !important;
+}
+
+/* ===== Coupon live search result animation ===== */
+
+#userContainer.coupon-live-refresh{
+  animation:couponLiveRefresh .28s cubic-bezier(.22,.9,.25,1) both;
+}
+
+#userContainer .user-card.user-card-grouped{
+  animation:couponResultCardIn .26s cubic-bezier(.22,.9,.25,1) both;
+}
+
+/* ===== Coupon list entry refinements ===== */
+
+/* 쿠폰 화면에서는 하단 쿠폰 리스트 버튼 숨김 */
+
+body.coupon-view-active #mainCouponListBtn{
+  display:none !important;
+}
+
+/* 쿠폰 화면 배너: 마우스 호버 밝아짐 제거 */
+
+body.coupon-view-active .app-header.header-back-enabled:hover{
+  filter:none !important;
+  box-shadow:0 10px 26px rgba(120,88,80,0.08) !important;
+}
+
+/* 쿠폰 리스트 진입 시 카드 등장 애니메이션을 유저 박스와 통일 */
+
+.coupon-list-entry .user-card{
+  animation:userListResultIn .34s cubic-bezier(.22,.9,.25,1) both !important;
+}
+
+.coupon-list-entry .coupon-card{
+  animation:userListResultIn .34s cubic-bezier(.22,.9,.25,1) both !important;
+}
+
+/* ===== Final fix: coupon list transition + unified header return + coupon toggle hover ===== */
+
+/* 쿠폰 리스트 등장은 유저 리스트 박스 등장과 같은 빠르고 자연스러운 느낌 */
+
+.coupon-list-entry .user-card,
+.coupon-list-entry .coupon-card{
+  animation:userListResultIn .34s cubic-bezier(.22,.9,.25,1) both !important;
+}
+
+/* 쿠폰 리스트 진입 시 wrap 전체가 너무 늦게 사라지거나 뜨지 않도록 */
+
+.wrap.couponlist-opening-out{
+  opacity:0 !important;
+  transform:translateY(-14px) scale(.992) !important;
+  transition:opacity .28s ease, transform .28s ease !important;
+}
+
+/* 쿠폰 열기/닫기 버튼 hover 강조 */
+
+.coupon-toggle-btn{
+  transition:
+    transform .18s ease,
+    box-shadow .18s ease,
+    filter .18s ease,
+    background .18s ease !important;
+}
+
+.coupon-toggle-btn:hover{
+  filter:brightness(1.045) !important;
+  box-shadow:
+    0 10px 22px rgba(174,82,72,0.34),
+    inset 0 1px 1px rgba(255,255,255,0.24) !important;
+}
+
+.coupon-toggle-btn:active{
+  transform:scale(.94) translateY(0) !important;
+}
+
+#userContainer{
+  backface-visibility:hidden !important;
+}
+
+/* 쿠폰 리스트 진입 속도: 유저 리스트와 동일한 짧은 템포 */
+
+.coupon-list-entry .user-card,
+.coupon-list-entry .coupon-card{
+  animation:userListResultIn .34s cubic-bezier(.22,.9,.25,1) both !important;
+}
+
+/* 쿠폰 추가 버튼: 열기/닫기 버튼과 다른 톤 */
+
+.coupon-add-btn{
+  background:linear-gradient(145deg,#b98b7f 0%,#9f7068 100%) !important;
+  color:#fff !important;
+  box-shadow:0 6px 14px rgba(120,82,72,.20), inset 0 1px 1px rgba(255,255,255,.18) !important;
+  transition:transform .18s ease, box-shadow .18s ease, filter .18s ease !important;
+}
+
+.coupon-add-btn:hover{
+  filter:brightness(1.045) !important;
+  transform:translateY(-2px) !important;
+  box-shadow:0 9px 19px rgba(120,82,72,.25), inset 0 1px 1px rgba(255,255,255,.2) !important;
+}
+
+.coupon-add-btn:active{
+  transform:scale(.94) translateY(0) !important;
+  box-shadow:0 4px 10px rgba(120,82,72,.18), inset 0 1px 1px rgba(255,255,255,.16) !important;
+}
+
+/* 쿠폰 리스트 문구/쿠폰 편집 페이지 진입시 제목 등장 애니메이션 제거 */
+
+.coupon-list-title{
+  animation:none !important;
+  transition:none !important;
+}
+
+/* 쿠폰 리스트 진입 후 전체 컨테이너 긴 애니메이션 제거 */
+
+#userContainer.coupon-list-entry,
+#userContainer.coupon-list-entry.slide-in,
+#userContainer.coupon-list-entry.coupon-live-refresh{
+  animation:none !important;
+  transition:none !important;
+}
+
+/* 쿠폰 박스 등장 속도: 유저 리스트 박스 등장과 동일 */
+
+.coupon-list-entry .user-card{
+  animation:userListResultIn .34s cubic-bezier(.22,.9,.25,1) both !important;
+}
+
+.coupon-list-entry .coupon-card{
+  animation:userListResultIn .34s cubic-bezier(.22,.9,.25,1) both !important;
+}
+
+/* 쿠폰 리스트 화면에서 배너 hover 밝아짐/깜빡임 방지 */
+
+body.coupon-view-active #mainHeaderBanner:hover{
+  filter:none !important;
+}
+
+/* 상호작용 */
+
+/* ===== Designer UI Enhancement ===== */
+
+.user-card{
+    border-radius:20px !important;
+    box-shadow:0 6px 18px rgba(0,0,0,0.12) !important;
+    transition:transform .25s ease, box-shadow .25s ease;
+}
+
+.user-card:hover{
+    transform:translateY(-3px);
+    box-shadow:0 10px 24px rgba(0,0,0,0.16);
+}
+
+.coupon-card{
+    border-radius:18px !important;
+    background:linear-gradient(145deg,#fbe7d8,#f7d1bd);
+    box-shadow:inset 0 2px 4px rgba(255,255,255,0.6),
+               inset 0 -2px 6px rgba(0,0,0,0.08),
+               0 4px 12px rgba(0,0,0,0.12);
+}
+
+.coupon-slot{
+    transition:transform .3/**/.5s ease, box-shadow .3/**/.5s ease;
+    box-shadow:0 4px 10px rgba(0,0,0,0.18) !important;
+}
+
+.coupon-slot:hover{
+    transform:scale(1.06);
+}
+
+/* Fix spacing between coupon toggle button and first coupon slot */
+
+.coupon-top-bar {
+    margin-bottom:24px !important;
+}
+
+.coupon-grid {
+    margin-top:24px !important;
+}
+
+/* Locked 쿠폰은 hover/active 반응 제거 */
+
+.coupon-slot.locked {
+    pointer-events: none !important;
+    transform: none !important;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.22) !important;
+}
+
+.coupon-slot.locked:hover {
+    transform: none !important;
+}
+
+/* 완료된 쿠폰 스타일 */
+
+.user-header .header-badge{
+  width:24px;
+  height:24px;
+  font-size:16px;
+  box-shadow:0 2px 4px rgba(0,0,0,.18);
+}
+
+/* ===== Final coupon selection/date fixes ===== */
+
+.coupon-set-top{
+  justify-content:space-between !important;
+}
+
+.coupon-set-info{
+  flex:1 1 auto !important;
+  min-width:0 !important;
+}
+
+.coupon-set-right-tools{
+  margin-left:auto !important;
+  flex:0 0 auto !important;
+}
+
+.coupon-set-date{
+  text-align:right !important;
+  white-space:nowrap !important;
+}
+
+.coupon-slot{
+  background:#fff !important;
+  color:#c86a63 !important;
+  border:1px solid rgba(200,106,99,0.16) !important;
+  box-shadow:0 7px 14px rgba(120,82,70,0.12), inset 0 1px 1px rgba(255,255,255,0.9) !important;
+}
+
+.coupon-slot.checked{
+  background:linear-gradient(145deg,#d87870 0%,#bf5f5d 100%) !important;
+  color:#fff !important;
+  border:0 !important;
+  font-size:13px !important;
+  line-height:1.1 !important;
+  box-shadow:0 8px 16px rgba(131,71,67,0.25), inset 0 1px 1px rgba(255,255,255,0.18) !important;
+}
+
+.coupon-slot.locked{
+  pointer-events:none !important;
+}
+
+/* ===== Coupon UI natural refinement override ===== */
+
+.user-card{
+  padding:18px 16px 20px !important;
+  border-radius:22px !important;
+  background:rgba(255,255,255,0.98) !important;
+  box-shadow:0 10px 28px rgba(80,62,52,0.12) !important;
+}
+
+.user-header{
+  margin-bottom:18px !important;
+  align-items:center !important;
+}
+
+.user-name{
+  font-size:17px !important;
+  font-weight:800 !important;
+  color:#4b3636 !important;
+  letter-spacing:-0.02em !important;
+}
+
+body .user-header-right .coupon-add-btn {
+  background: linear-gradient(#ffffff65, #ffffff30), var(--rv-banner-gradient) !important;
+  border: 1px solid #ffffffc9 !important;
+  color: #473c41 !important;
+  box-shadow: inset 0 1px 2px #fffe, inset 0 -1px 2px #fff8, 0 4px 10px #67505e20 !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  backdrop-filter: blur(10px) saturate(1.15);
+  transition: transform .24s var(--rv-settle), filter .2s ease !important;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  body .user-header-right .coupon-add-btn:hover:not(:active) {
+      filter: brightness(1.04) !important;
+      transform: scale(1.025) !important;
+    }
+}
+
+body .user-header-right .coupon-add-btn:active { transform: scale(.97) !important; }
+
+.coupon-clear-label{
+  background:linear-gradient(135deg,#f6c4a4 0%,#f8e2b3 34%,#efacb6 68%,#9bd4c6 100%) !important;
+  color:#4f3732 !important;
+  border:none !important;
+  box-shadow:
+    0 4px 10px rgba(118,88,79,0.22),
+    inset 0 1px 1px rgba(255,255,255,0.38),
+    inset 0 -1px 2px rgba(93,63,58,0.12) !important;
+  text-shadow:none !important;
+  letter-spacing:-0.01em !important;
+}
+
+.coupon-card{
+  padding:18px 16px 20px !important;
+  border-radius:22px !important;
+  background:linear-gradient(145deg,#fbe4d4 0%,#f6d1bf 100%) !important;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,0.55),
+             0 8px 20px rgba(151,94,74,0.12) !important;
+}
+
+.coupon-top-bar{
+  margin-bottom:24px !important;
+  justify-content:flex-end !important;
+}
+
+.coupon-top-bar .search-btn{
+  height:44px !important;
+  min-width:104px !important;
+  padding:0 18px !important;
+  border-radius:999px !important;
+  background:linear-gradient(145deg,#dd8074 0%,#cf6b61 100%) !important;
+  box-shadow:0 7px 16px rgba(174,82,72,0.22), inset 0 1px 1px rgba(255,255,255,0.22) !important;
+  font-size:15px !important;
+  font-weight:800 !important;
+}
+
+.coupon-grid{
+  grid-template-columns:repeat(5, minmax(42px, 1fr)) !important;
+  gap:16px 18px !important;
+  margin:22px 0 28px !important;
+  align-items:center !important;
+}
+
+.coupon-slot{
+  width:56px !important;
+  height:56px !important;
+  background:linear-gradient(145deg,#d87870 0%,#bf5f5d 100%) !important;
+  color:#fff !important;
+  font-size:16px !important;
+  font-weight:800 !important;
+  line-height:1.15 !important;
+  box-shadow:0 8px 16px rgba(131,71,67,0.25), inset 0 1px 1px rgba(255,255,255,0.18) !important;
+}
+
+.coupon-slot.checked{
+  background:linear-gradient(145deg,#b95855 0%,#994743 100%) !important;
+  box-shadow:0 6px 14px rgba(117,57,53,0.22), inset 0 2px 5px rgba(0,0,0,0.08) !important;
+}
+
+.memo-section{
+  margin-top:4px !important;
+}
+
+.memo-grid{
+  grid-template-columns:repeat(2, minmax(0,1fr)) !important;
+  gap:16px 10px !important;
+  margin-bottom:24px !important;
+}
+
+.memo-item-label,
+.total-memo-label{
+  margin-bottom:8px !important;
+  color:#9a706b !important;
+  font-size:15px !important;
+  font-weight:700 !important;
+  letter-spacing:-0.02em !important;
+}
+
+.memo-item textarea,
+.total-memo{
+  border:1px solid rgba(151,111,100,0.18) !important;
+  border-radius:12px !important;
+  background:rgba(255,255,255,0.96) !important;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,0.03) !important;
+  color:#4b3b3b !important;
+  font-size:17px !important;
+  line-height:1.45 !important;
+  padding:10px 12px !important;
+}
+
+.memo-item textarea{
+  height:70px !important;
+}
+
+.total-memo{
+  height:108px !important;
+}
+
+@media(max-width:600px) {
+  .user-card{ padding:16px 14px 18px !important; }
+
+  .coupon-card{ padding:16px 14px 18px !important; }
+
+  .coupon-grid{ gap:14px 10px !important; }
+
+  .coupon-slot{ width:50px !important; height:50px !important; font-size:15px !important; }
+
+  .memo-grid{ gap:14px 8px !important; }
+
+  .memo-item textarea{ height:68px !important; font-size:16px !important; }
+
+  .total-memo{ height:104px !important; font-size:16px !important; }
+}
+
+@media(max-width:400px) {
+  .coupon-grid{ gap:12px 8px !important; }
+
+  .coupon-slot{ width:46px !important; height:46px !important; font-size:14px !important; }
+}
+
+/* ===== Final fix: coupon circle selected/unselected colors ===== */
+
+.coupon-card .coupon-grid .coupon-slot,
+.coupon-set-card .coupon-grid .coupon-slot{
+  background:#fff !important;
+  color:#c86a63 !important;
+  border:1px solid rgba(200,106,99,0.18) !important;
+  box-shadow:0 7px 14px rgba(120,82,70,0.12), inset 0 1px 1px rgba(255,255,255,0.9) !important;
+}
+
+.coupon-card .coupon-grid .coupon-slot.checked,
+.coupon-set-card .coupon-grid .coupon-slot.checked{
+  background:linear-gradient(145deg,#d87870 0%,#bf5f5d 100%) !important;
+  color:#fff !important;
+  border:0 !important;
+  box-shadow:0 8px 16px rgba(131,71,67,0.25), inset 0 1px 1px rgba(255,255,255,0.18) !important;
+}
+
+.coupon-card .coupon-grid .coupon-slot.locked,
+.coupon-set-card .coupon-grid .coupon-slot.locked{
+  pointer-events:none !important;
+}
+
+/* ===== Final top-priority: clear label sparkle ===== */
+
+.coupon-clear-label{
+  position:relative !important;
+  overflow:hidden !important;
+  isolation:isolate !important;
+  will-change:transform !important;
+  animation:clearLabelPulse 2.2s ease-in-out infinite !important;
+}
+
+.coupon-clear-label::after{
+  content:"";
+  position:absolute;
+  top:-35%;
+  left:-42%;
+  width:32%;
+  height:170%;
+  border-radius:40%;
+  pointer-events:none;
+  background:linear-gradient(120deg,rgba(255,255,255,0) 0%,rgba(255,255,255,0.78) 48%,rgba(255,255,255,0) 100%);
+  transform:translateX(-130%) rotate(18deg);
+  opacity:0;
+  animation:clearLabelShine 2.6s ease-in-out infinite !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coupon-clear-label{
+      animation:none !important;
+    }
+
+  .coupon-clear-label::after{
+      animation:none !important;
+      opacity:0 !important;
+    }
+}
+
+/* Liquid Glass 테마 및 최종 스타일 */
+
+body .coupon-card.coupon-set-card {
+  --rv-ticket-tint: #f3dadb;
+  background:
+    radial-gradient(ellipse at 90% 0%, #fff9, transparent 66%),
+    linear-gradient(135deg, #fff9f0ee, var(--rv-ticket-tint)) !important;
+  border: 1px solid var(--rv-edge) !important;
+  border-radius: 27px !important;
+  box-shadow: inset 0 1px 2px #fff, 0 8px 22px #6d425518 !important;
+  transition: background-color .25s ease, box-shadow .28s ease;
+}
+
+body .coupon-card.coupon-card-done {
+  --rv-ticket-tint: #cfe9df;
+  box-shadow: inset 0 1px 2px #fff, 0 8px 22px #37655724 !important;
+}
+
+body .coupon-card .coupon-set-title {
+  color: var(--rv-ink) !important;
+  letter-spacing: -.035em;
+}
+
+body .coupon-card .coupon-set-date,
+body .coupon-card :is(.memo-item-label, .total-memo-label) {
+  color: var(--rv-muted) !important;
+}
+
+body .coupon-top-bar .coupon-toggle-btn {
+  color: #433741 !important;
+  background: linear-gradient(150deg, #fffe, #fff8) !important;
+  border: 1px solid var(--rv-edge) !important;
+  box-shadow: inset 0 1px 1px #fff, 0 3px 8px #7051621a !important;
+}
+
+body .coupon-toggle-btn .toggle-arrow { border-top-color: #65515e; }
+
+body .coupon-card .coupon-clear-label {
+  color: var(--rv-teal-ink) !important;
+  background: linear-gradient(135deg, #f6fff8, #a9d7ca) !important;
+  box-shadow: inset 0 1px 1px #fff, 0 3px 8px #32514b24 !important;
+}
+
+body .coupon-card .coupon-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: clamp(5px, 1.6vw, 15px) !important;
+}
+
+body .coupon-card .coupon-grid .coupon-slot {
+  width: min(100%, 60px) !important;
+  height: auto !important;
+  min-width: 0 !important;
+  aspect-ratio: 1;
+  border-radius: 31% !important;
+  background: linear-gradient(150deg, #fff9, transparent 80%), #f7edf0 !important;
+  color: #634950 !important;
+  border: 1px solid #fffd !important;
+  font-size: clamp(10px, 3.3vw, 15px) !important;
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 1px 2px #fff, 0 4px 8px #76556521 !important;
+  transition: transform var(--rv-press), background-color .28s ease,
+    color .22s ease, box-shadow .22s ease !important;
+}
+
+body .coupon-card .coupon-grid .coupon-slot:nth-child(10):not(.checked) {
+  color: var(--rv-teal-ink) !important;
+  background-color: #c4e2d9 !important;
+}
+
+body .coupon-card .coupon-grid .coupon-slot.checked {
+  color: #fff !important;
+  background: linear-gradient(150deg, #fff4, transparent 62%), #296c61 !important;
+  border-color: #fffc !important;
+  box-shadow: inset 0 1px 3px #ffffff70, 0 4px 9px #275a503d !important;
+}
+
+body .coupon-card .coupon-grid .coupon-slot:not(.locked):active {
+  transform: scale(.88) !important;
+  transition-duration: .1s !important;
+}
+
+body .coupon-card :is(.memo-item textarea, .total-memo) {
+  background: #ffffffa6 !important;
+  border: 1px solid #fff !important;
+  box-shadow: inset 0 1px 3px #70516215 !important;
+  border-radius: 15px !important;
+}
+
+@media (max-width: 360px) {
+  body .coupon-card .coupon-set-right-tools { gap: 5px !important; }
+
+  body .coupon-top-bar .coupon-toggle-btn { min-width: 0 !important; padding-inline: 9px !important; }
+}
+
+body .coupon-card .collapsible { transition: max-height .38s var(--rv-settle) !important; }
+
+body .coupon-search-result {
+  display: grid;
+  row-gap: 14px;
+}
+
+body .coupon-search-empty {
+  display: flex !important;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 12px !important;
+  background: var(--rv-glass) !important;
+  border: 1px solid var(--rv-edge) !important;
+  box-shadow: var(--rv-glass-shadow) !important;
+}
+
+body .coupon-search-add {
+  justify-self: center;
+  border: 1px solid var(--rv-edge) !important;
+  border-radius: 999px !important;
+  min-height: 38px;
+  padding: 0 16px !important;
+  color: var(--rv-teal-ink) !important;
+  background: linear-gradient(150deg, #f7fffc, #c4e8dd) !important;
+  box-shadow: inset 0 1px 1px #fff, 0 4px 10px #355b5122 !important;
+  transition: transform var(--rv-press), filter .18s ease !important;
+}
+
+body .coupon-search-add:hover { filter: brightness(1.06); }
+
+body .coupon-search-add:active { transform: scale(.94); }
+
+body .coupon-search-result .coupon-search-add {
+  font-family: inherit;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: -.02em;
+}
+
+body .coupon-edit-bottom .coupon-edit-btn {
+  background: linear-gradient(165deg, #fff4 0%, transparent 34%), #98545b !important;
+  box-shadow: inset 0 1px 1px #fff5, 0 2px 4px #62394230 !important;
+}
+
+body .coupon-edit-bottom .coupon-edit-btn:hover {
+  box-shadow: inset 0 1px 1px #fff5, 0 3px 5px #62394238 !important;
+}
+
+body .coupon-edit-bottom .coupon-edit-btn:active {
+  box-shadow: inset 0 1px 1px #fff5, 0 1px 3px #62394230 !important;
+}
+
+/* Keep the header anchored while only the details area changes size. */
+
+.coupon-set-card {
+  padding-block-start: 26px !important;
+}
+
+.coupon-set-card:has(> .coupon-set-top .coupon-toggle-btn[aria-expanded="false"]) {
+  padding-block-end: 26px !important;
+}
+
+.coupon-set-card > .coupon-set-top {
+  margin-block: 0 !important;
+  align-content: center;
+}
+
+.coupon-set-card > .collapsible {
+  overflow-anchor: none;
+}
+
+/* Keep the coupon toggle on the right as the mobile header gets narrower. */
+
+@media (max-width: 600px) {
+  body .coupon-card .coupon-set-top {
+      align-items: center !important;
+      gap: 8px !important;
+    }
+
+  body .coupon-card .coupon-set-right-tools {
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 8px !important;
+    }
+
+  body .coupon-card .coupon-set-top .coupon-toggle-btn {
+      position: relative;
+      flex: none;
+      width: 44px !important;
+      min-width: 44px !important;
+      height: 44px !important;
+      padding: 0 !important;
+      border-radius: 50% !important;
+      justify-content: center;
+    }
+
+  .coupon-toggle-btn .coupon-toggle-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+  .coupon-toggle-btn .toggle-arrow { margin: 0; }
+}
+
+@media (max-width: 400px) {
+  body .coupon-card .coupon-set-top {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "title toggle" "date toggle";
+      gap: 4px 10px !important;
+    }
+
+  body .coupon-card .coupon-set-info { grid-area: title; }
+
+  body .coupon-card .coupon-set-right-tools { display: contents !important; }
+
+  body .coupon-card .coupon-set-date-wrap {
+      grid-area: date;
+      justify-content: flex-start !important;
+    }
+
+  body .coupon-card .coupon-set-date { font-size: 12px !important; }
+
+  body .coupon-card .coupon-set-top .coupon-toggle-btn {
+      grid-area: toggle;
+      justify-self: end;
+    }
+}
+
+body.coupon-view-active #userContainer > .user-card:has(+ .user-card) {
+  margin-bottom: var(--customer-list-card-gap);
+}
+
+#userContainer > .user-card.cloud-summary {
+  display: grid;
+  align-content: center;
+  min-block-size: 94px;
+  padding-block: 16px !important;
+}
+
+#userContainer > .cloud-summary > .user-main-header {
+  margin-block: 0 !important;
+  flex-wrap: nowrap;
+}
+
+.cloud-summary .user-header-left { min-inline-size: 0; overflow-wrap: anywhere; }
+
+.cloud-summary .user-header-right { flex-shrink: 0; }
+
+@media (max-width: 600px), (hover: none) and (pointer: coarse) {
+  /* Expand immediately and collapse from the content's natural height. */
+
+  body .coupon-card .collapsible {
+      display: grid;
+      grid-template-rows: 1fr;
+      max-height: none !important;
+      transition: none !important;
+    }
+
+  body .coupon-card .coupon-content {
+      min-height: 0;
+      overflow: hidden;
+    }
+
+  body .coupon-set-card:has(> .coupon-set-top .coupon-toggle-btn[aria-expanded="false"]) > .collapsible {
+      grid-template-rows: 0fr;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+  body .coupon-list-entry :is(.user-card, .coupon-card) {
+      animation: none !important;
+    }
+
+  body :is(.user-card, .coupon-add-btn) {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) and (max-width: 600px),
+       (prefers-reduced-motion: no-preference) and (hover: none) and (pointer: coarse) {
+  body .coupon-set-card:has(> .coupon-set-top .coupon-toggle-btn[aria-expanded="false"]) > .collapsible {
+      transition: grid-template-rows .28s var(--rv-settle), opacity .20s ease,
+        visibility 0s .28s !important;
+    }
+
+  body .coupon-set-card:has(> .coupon-set-top .coupon-toggle-btn[aria-expanded="true"]) > .collapsible {
+      animation: coupon-content-enter .16s ease-out;
+    }
+}
+
+body.coupon-view-active #userContainer > .user-card:hover { transform: none; }

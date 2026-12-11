@@ -26,3 +26,22 @@
 - 처음 로그인할 때 유저 목록용 정보만 페이지 단위로 가져옵니다. 유저 목록은 50명씩 표시하고, 쿠폰 상세는 해당 유저 카드의 **쿠폰 불러오기**를 누를 때 가져옵니다. 수정 시 변경된 유저의 레코드를 저장합니다.
 - 두 기기에서 같은 유저 데이터를 동시에 수정하면 저장 충돌을 감지합니다. 최신 저장본을 임의로 덮어쓰지 않습니다. 충돌 메시지가 표시되면 해당 화면의 변경 내용을 확인해 보존한 다음 최신 상태에서 다시 반영합니다.
 - iPhone Safari의 공유 메뉴 → 홈 화면에 추가, Android Chrome의 메뉴 → 앱 설치 또는 홈 화면에 추가로 앱처럼 열 수 있습니다. 쿠폰 조회와 저장에는 인터넷 연결이 필요합니다.
+
+## 4. 프런트엔드 파일 구조
+
+| 페이지 | HTML | CSS | 배포 경로 |
+| --- | --- | --- | --- |
+| 메인 | `site/main.html` | `site/css/main.css` | `/` |
+| 유저 리스트 | `site/sub_user.html` | `site/css/sub_user.css` | `/users/` |
+| 쿠폰 리스트 | `site/sub_coupon.html` | `site/css/sub_coupon.css` | `/coupons/` |
+
+로그인, 사이드 메뉴, 팝업과 공통 스타일은 메인 파일에서 관리합니다. 빌드는 세 HTML을 결합하고 접속 경로에 맞는 시작 화면을 지정합니다. 앱은 세 화면을 한 세션에서 유지해 버튼·스와이프·뒤로가기로 전환할 때 페이지를 다시 불러오지 않습니다.
+
+기능별 JavaScript는 `site/js/`에 있습니다. `bootstrap.js`가 자산 경로를 설정한 뒤 나머지 스크립트가 HTML에 선언된 순서로 실행됩니다. 로그인·권한·저장은 `site/cloud.js`, 버전 확인은 `site/app-update.js`에서 처리합니다.
+
+로컬에서는 프로젝트 루트에서 빌드한 다음 생성된 파일을 엽니다.
+
+```sh
+python3 scripts/build_site.py --output /tmp/rina-vape-preview
+python3 -m http.server 3000 --directory /tmp/rina-vape-preview
+```

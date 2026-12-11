@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Rina Vape</title>
+<base id="rinaAppBase">
+<script src="./js/bootstrap.js?v=__RINA_RELEASE__"></script>
+
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="manifest" href="./manifest.webmanifest?v=launcher-glass">
+<link rel="preload" href="./brand-wordmark.svg" as="image">
+<link rel="modulepreload" href="./vendor/supabase.js">
+<link rel="apple-touch-icon" href="./icon-192.png?v=launcher-glass">
+<meta name="rina-release" content="__RINA_RELEASE__">
+<meta name="theme-color" content="#f7eee6">
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./css/main.css?v=__RINA_RELEASE__">
+<link rel="stylesheet" href="./css/sub_user.css?v=__RINA_RELEASE__">
+<link rel="stylesheet" href="./css/sub_coupon.css?v=__RINA_RELEASE__">
+<script defer src="./js/floating-menu.js?v=__RINA_RELEASE__"></script>
+<script defer src="./js/dialogs.js?v=__RINA_RELEASE__"></script>
+<script defer src="./js/spreadsheet-import.js?v=__RINA_RELEASE__"></script>
+<script defer src="./js/customers.js?v=__RINA_RELEASE__"></script>
+<script defer src="./js/user-list.js?v=__RINA_RELEASE__"></script>
+<script defer src="./js/startup.js?v=__RINA_RELEASE__"></script>
+<script defer src="./js/coupon-search.js?v=__RINA_RELEASE__"></script>
+<script defer src="./js/coupon-screens.js?v=__RINA_RELEASE__"></script>
+<script defer src="./js/navigation.js?v=__RINA_RELEASE__"></script>
+<script defer src="./js/connect.js?v=__RINA_RELEASE__"></script>
+<script type="module" src="./app-update.js?v=__RINA_RELEASE__"></script>
+</head>
+
+<body class="lock-scroll cloud-locked" data-entry-screen="__RINA_SCREEN__">
+<div id="rvAppUpdate" role="status" hidden></div>
+<div id="cloudSyncIsland" data-sync="idle">
+  <div id="cloudSyncProbe" tabindex="0" aria-label="동기화 상태" aria-describedby="cloudSyncPill"></div>
+  <span id="cloudSyncPill" role="status">동기화 대기 중</span>
+</div>
+<section id="cloudGate" aria-label="Rina Vape 로그인">
+  <div class="cloud-auth-layout">
+    <div class="cloud-panel">
+      <h1 class="app-title"><img src="./brand-wordmark.svg" alt="Rina Vape"></h1>
+      <p id="cloudGateMessage" role="status">연결을 확인하고 있습니다<span class="cloud-connection-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></p>
+      <button id="cloudReconnect" class="search-btn cloud-auth-primary" type="button" hidden>다시 연결</button>
+      <form id="cloudLogin" hidden>
+        <label>이메일 <input required name="email" type="email" autocomplete="username"></label>
+        <label>비밀번호 <input required name="password" type="password" autocomplete="current-password"></label>
+        <div class="cloud-auth-actions">
+          <label class="cloud-auto-login"><input id="cloudAutoLogin" type="checkbox" role="switch">자동 로그인</label>
+          <button class="search-btn cloud-auth-primary" type="submit">로그인</button>
+        </div>
+      </form>
+      <form id="cloudSignup" hidden>
+        <label>이메일 <input required name="email" type="email" autocomplete="email"></label>
+        <label>비밀번호 (최소 8자) <input required name="password" type="password" minlength="8" autocomplete="new-password"></label>
+        <label>비밀번호 확인 <input required name="confirmPassword" type="password" autocomplete="new-password"></label>
+        <div class="cloud-auth-actions">
+          <button class="search-btn cloud-auth-primary" type="submit">계정 등록</button>
+        </div>
+      </form>
+    </div>
+    <div class="cloud-login-links">
+      <button class="cloud-auth-switch" id="cloudFindPassword" type="button">비밀번호 찾기</button>
+      <button class="cloud-auth-switch" id="cloudShowSignup" type="button" hidden>회원가입</button>
+    </div>
+    <button class="cloud-auth-switch" id="cloudShowLogin" type="button">로그인으로 돌아가기</button>
+  </div>
+</section>
+
+<div class="wrap" id="wrap">
+  <div class="app-header" id="mainHeaderBanner">
+    <button id="cloudMenuToggle" class="cloud-menu-icon" type="button" aria-label="사이드 메뉴 열기" aria-haspopup="dialog" aria-controls="cloudSideMenu" aria-expanded="false">
+      <span class="cloud-menu-line" aria-hidden="true"></span>
+      <span class="cloud-menu-line" aria-hidden="true"></span>
+      <span class="cloud-menu-line" aria-hidden="true"></span>
+    </button>
+    <div class="app-title"><img src="./brand-wordmark.svg" alt="Rina Vape"></div>
+    <div class="app-sub"><img src="./brand-tagline.svg" alt="당신에게 더 나은 '선택'을 제공합니다."></div>
+    <button class="banner-home-button" type="button" aria-label="메인 화면으로 이동"></button>
+  </div>
+  <div class="header-main-hint" id="mainHeaderHint">배너 클릭시 메인 화면으로 이동됩니다.</div>
+  <p id="cloudCustomerAccessNotice" role="status" hidden>고객 데이터 접근 권한이 없습니다.<br>관리자에게 문의해 주세요.</p>
+
+  <div class="search-section">
+    <div class="search-box">
+      <input id="searchInput" autocomplete="off" aria-label="유저 이름 검색" placeholder="유저 이름을 검색하세요." />
+      <button class="search-btn" id="searchBtn">검 색</button>
+    </div>
+
+    <div id="mainAddUserArea">
+      <input id="addUserInput" aria-label="추가할 유저 이름" placeholder="추가할 유저 이름을 입력하세요." />
+      <button class="search-btn main-add-user-btn" id="mainAddUserBtn" type="button">유저 추가</button>
+    </div>
+  </div>
+
+  <!-- rina:coupons -->
+  <div id="cloudControls">
+    <span id="cloudStatus" role="status"></span>
+    <button id="cloudRetry" type="button" hidden>다시 저장</button>
+  </div>
+
+  <div class="footer-static">
+    Made for MHH<br>개인용으로 사용 허용<br>무단 재배포 금지
+  </div>
+</div>
+
+<div class="main-userlist-wrapper">
+  <button id="mainUserListBtn">유저 리스트</button>
+
+  <button id="mainCouponListBtn">쿠폰 리스트</button>
+</div>
+
+<!-- Splash Screen -->
+
+<!-- Stable Splash -->
+<div id="splash">
+  <div class="splash-inner">
+    <div class="app-title"><img src="./brand-wordmark.svg" alt="Rina Vape"></div>
+    <div class="app-sub"><img src="./brand-tagline.svg" alt="당신에게 더 나은 '선택'을 제공합니다."></div>
+  </div>
+</div>
+
+<!-- rina:users -->
+
+<dialog id="cloudSideMenu" aria-labelledby="cloudSideMenuTitle">
+  <div class="cloud-side-head">
+    <h2 id="cloudSideMenuTitle">메뉴</h2>
+    <button id="cloudMenuClose" class="cloud-menu-icon" type="button" aria-label="사이드 메뉴 닫기" autofocus>
+      <span class="cloud-menu-line" aria-hidden="true"></span>
+      <span class="cloud-menu-line" aria-hidden="true"></span>
+      <span class="cloud-menu-line" aria-hidden="true"></span>
+    </button>
+  </div>
+  <section id="cloudImportSection" class="cloud-side-category" aria-labelledby="cloudImportTitle" hidden>
+    <h3 id="cloudImportTitle">데이터 불러오기</h3>
+    <div id="cloudSheetImportSlot"></div>
+    <button id="cloudImport" class="cloud-side-action" type="button">JSON 백업 데이터</button>
+    <input id="cloudImportFile" type="file" accept=".json,application/json" hidden>
+  </section>
+  <section id="cloudExportSection" class="cloud-side-category" aria-labelledby="cloudExportTitle" hidden>
+    <h3 id="cloudExportTitle">데이터 내보내기</h3>
+    <button id="cloudExportFile" class="cloud-side-action" type="button">파일로 내보내기</button>
+    <button id="cloudExportJson" class="cloud-side-action" type="button">JSON 파일로 내보내기</button>
+  </section>
+  <section class="cloud-side-category" id="cloudDataManagement" aria-labelledby="cloudDataTitle" hidden>
+    <h3 id="cloudDataTitle">데이터 관리</h3>
+    <button id="cloudDataReset" class="cloud-side-action" type="button">데이터 초기화</button>
+  </section>
+  <div class="cloud-side-bottom">
+    <div class="cloud-side-update">
+      <div class="cloud-side-version">앱 버전 <strong id="rvAppVersion"></strong></div>
+      <button id="rvUpdateCheck" class="cloud-side-action" type="button" aria-haspopup="dialog">
+        업데이트 확인<span id="rvUpdateDot" class="cloud-update-dot" aria-hidden="true" hidden></span>
+      </button>
+    </div>
+    <section class="cloud-side-footer" aria-labelledby="cloudSignedInTitle">
+      <div class="cloud-side-account">
+        <h3 id="cloudSignedInTitle">로그인 계정</h3>
+        <div class="cloud-side-account-identity">
+          <p id="cloudSignedInEmail"></p>
+          <span id="cloudAdminBadge" class="cloud-role-badge" data-role="admin" hidden>관리자</span>
+          <span class="cloud-role-badge" data-role="deputy" hidden>부관리자</span>
+          <span class="cloud-role-badge" data-role="none" hidden>일반</span>
+        </div>
+      </div>
+      <button id="cloudAccountManage" class="cloud-side-action" type="button" hidden>계정 관리</button>
+      <button id="cloudLogout" class="cloud-side-action" type="button">로그아웃</button>
+    </section>
+  </div>
+</dialog>
+<dialog id="rvUpdateDialog" class="cloud-account-dialog" aria-labelledby="rvUpdateTitle">
+  <h2 id="rvUpdateTitle">업데이트 안내</h2>
+  <p id="rvUpdateMessage" role="status"></p>
+  <form method="dialog" class="cloud-account-confirm-actions">
+    <button id="rvUpdateCancel" class="cloud-account-chip" value="cancel" autofocus>닫기</button>
+    <button id="rvUpdateApply" class="cloud-account-chip" type="button" value="confirm" hidden>확인</button>
+  </form>
+</dialog>
+<dialog id="cloudExportFormat" class="cloud-account-dialog" aria-labelledby="cloudExportFormatTitle">
+  <h2 id="cloudExportFormatTitle">파일로 내보내기</h2>
+  <form method="dialog">
+    <label for="cloudExportExtension">파일 형식</label>
+    <select id="cloudExportExtension">
+      <option value="xlsx">Excel (.xlsx)</option>
+      <option value="csv">CSV (.csv)</option>
+      <option value="tsv">TSV (.tsv)</option>
+      <option value="txt">텍스트 (.txt)</option>
+    </select>
+    <div class="cloud-account-confirm-actions">
+      <button class="cloud-account-chip" value="cancel">취소</button>
+      <button class="cloud-account-chip" value="export">내보내기</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="cloudAccounts" class="cloud-account-dialog" aria-labelledby="cloudAccountsTitle">
+  <div id="cloudAccountsLoading" class="cloud-dialog-loading" popover="manual" role="status">계정 정보를 확인하는 중<span class="cloud-connection-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></div>
+  <header>
+    <h2 id="cloudAccountsTitle">계정 관리</h2>
+    <button id="cloudAccountsClose" class="cloud-account-chip rv-text-close" type="button" aria-label="닫기" autofocus><span aria-hidden="true">닫기</span></button>
+  </header>
+  <div class="cloud-account-setting">
+    <span>내 비밀번호</span>
+    <button id="cloudChangePassword" class="cloud-account-chip" type="button">변경</button>
+  </div>
+  <div id="cloudAccountAdminTools" hidden>
+    <div class="cloud-account-setting">
+      <span id="cloudSignupLabel">회원가입 활성화</span>
+      <button id="cloudSignupToggle" type="button" hidden role="switch" aria-checked="false" aria-labelledby="cloudSignupLabel" disabled></button>
+    </div>
+    <p id="cloudAccountsStatus" role="status"></p>
+    <ul id="cloudAccountsList" aria-label="등록 계정"></ul>
+  </div>
+</dialog>
+<dialog id="cloudPermissions" class="cloud-account-dialog" aria-labelledby="cloudPermissionsTitle">
+  <div id="cloudPermissionsLoading" class="cloud-dialog-loading" popover="manual" role="status">권한을 불러오는 중<span class="cloud-connection-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></div>
+  <h2 id="cloudPermissionsTitle">권한 부여</h2>
+  <div class="cloud-permission-account">
+    <p id="cloudPermissionsTarget"></p>
+    <div class="cloud-permission-role-picker">
+      <span id="cloudPermissionsRoleLabel">역할</span>
+      <button id="cloudPermissionsRole" class="cloud-account-chip" type="button" aria-haspopup="menu" aria-expanded="false"
+        aria-controls="cloudPermissionsRoleMenu" aria-labelledby="cloudPermissionsRoleLabel cloudPermissionsRoleValue"
+        aria-describedby="cloudPermissionsScope" disabled>
+        <span id="cloudPermissionsRoleValue">개별 설정</span>
+      </button>
+      <div id="cloudPermissionsRoleMenu" role="menu" aria-labelledby="cloudPermissionsRoleLabel" inert>
+        <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-role="admin">관리자</button>
+        <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-role="deputy">부관리자</button>
+        <button type="button" role="menuitemradio" aria-checked="false" tabindex="-1" data-role="none">일반</button>
+      </div>
+    </div>
+  </div>
+  <div id="cloudPermissionsScope">
+    <p class="cloud-permission-scope is-current" data-role="">
+      <span>개별 DB 접근은 본인이 등록했거나 배정받은 유저에 적용됩니다.</span>
+    </p>
+    <p class="cloud-permission-scope" data-role="admin">
+      <span>전체 고객 DB, 백업 불러오기·내보내기, 계정 관리 등 모든 권한이 부여됩니다.</span>
+    </p>
+    <p class="cloud-permission-scope" data-role="deputy">
+      <span>전체 고객 DB를 조회하고 유저를 등록·편집·삭제할 수 있습니다.</span>
+      <span>백업 불러오기·내보내기는 관리자 전용입니다.</span>
+    </p>
+    <p class="cloud-permission-scope" data-role="none">
+      <span>고객 DB와 유저 관리 권한이 꺼집니다.</span>
+      <span>아래 토글로 개별 권한을 부여할 수 있습니다.</span>
+    </p>
+  </div>
+  <form id="cloudPermissionsForm">
+    <div class="cloud-account-setting">
+      <span id="permission-db_access">DB 접근 권한</span>
+      <button type="button" class="cloud-permission-switch" data-permission="db_access" role="switch" aria-checked="false" aria-labelledby="permission-db_access" disabled></button>
+    </div>
+    <div class="cloud-account-setting">
+      <span id="permission-create_users">유저 등록 권한</span>
+      <button type="button" class="cloud-permission-switch" data-permission="create_users" role="switch" aria-checked="false" aria-labelledby="permission-create_users" disabled></button>
+    </div>
+    <div class="cloud-account-setting">
+      <span id="permission-edit_users">유저 편집 권한</span>
+      <button type="button" class="cloud-permission-switch" data-permission="edit_users" role="switch" aria-checked="false" aria-labelledby="permission-edit_users" disabled></button>
+    </div>
+    <div class="cloud-account-setting">
+      <span id="permission-delete_users">유저 삭제 권한</span>
+      <button type="button" class="cloud-permission-switch" data-permission="delete_users" role="switch" aria-checked="false" aria-labelledby="permission-delete_users" disabled></button>
+    </div>
+    <p id="cloudPermissionsStatus" role="status"></p>
+    <div class="cloud-account-confirm-actions">
+      <button id="cloudPermissionsCancel" type="button" value="cancel">취소</button>
+      <button id="cloudPermissionsSave" type="submit" value="confirm" disabled>저장</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="cloudPassword" class="cloud-account-dialog" aria-labelledby="cloudPasswordTitle">
+  <h2 id="cloudPasswordTitle"></h2>
+  <form id="cloudPasswordForm">
+    <label data-password-modes="find">이메일 <input type="email" name="email" autocomplete="email" required></label>
+    <label data-password-modes="change">현재 비밀번호 <input type="password" name="current" autocomplete="current-password" required></label>
+    <label data-password-modes="change recovery">새 비밀번호 <input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+    <label data-password-modes="change recovery">새 비밀번호 확인 <input type="password" name="confirmPassword" autocomplete="new-password" minlength="8" required></label>
+    <p id="cloudPasswordStatus" role="status"></p>
+    <div class="cloud-account-confirm-actions">
+      <button id="cloudPasswordCancel" type="button" class="cloud-account-chip is-danger">취소</button>
+      <button id="cloudPasswordSubmit" type="submit" class="cloud-account-chip">확인</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="cloudAccountConfirm" class="cloud-account-dialog" aria-labelledby="cloudAccountConfirmTitle" aria-describedby="cloudAccountConfirmText">
+  <h2 id="cloudAccountConfirmTitle">알림</h2>
+  <p id="cloudAccountConfirmText"></p>
+  <form method="dialog" class="cloud-account-confirm-actions">
+    <button class="cloud-account-chip" value="cancel" autofocus>취소</button>
+    <button class="cloud-account-chip" id="cloudAccountConfirmButton" value="confirm">확인</button>
+  </form>
+</dialog>
+<dialog id="cloudProgress" aria-labelledby="cloudProgressTitle" aria-describedby="cloudProgressStage">
+  <h2 id="cloudProgressTitle"></h2>
+  <p id="cloudProgressStage" role="status"></p>
+  <progress id="cloudProgressBar" aria-label="작업 진행률"></progress>
+  <div id="cloudProgressCount" aria-hidden="true"></div>
+  <button id="cloudImportStop" class="cloud-account-chip" type="button" hidden>중단하기</button>
+</dialog>
+<dialog id="cloudImportStopDialog" class="cloud-account-dialog" aria-labelledby="cloudImportStopTitle" aria-describedby="cloudImportStopMessage">
+  <h2 id="cloudImportStopTitle">불러오기를 중단할까요?</h2>
+  <p id="cloudImportStopMessage">
+    <span>확인하면 저장된 데이터까지만 남기고 페이지를 새로고침합니다.</span>
+    <span>취소하면 이어서 불러옵니다.</span>
+  </p>
+  <form method="dialog" class="cloud-account-confirm-actions">
+    <button class="cloud-account-chip" value="resume" autofocus>취소</button>
+    <button class="cloud-account-chip" value="stop">확인</button>
+  </form>
+</dialog>
+<div id="rvBackHint" role="status"></div>
+
+<div id="rinaSwipePreview" aria-hidden="true" hidden>
+  <div class="swipe-preview-page">
+    <div class="swipe-preview-inner">
+      <div class="app-header">
+        <div class="app-title"><img src="./brand-wordmark.svg" alt=""></div>
+        <div class="app-sub"><img src="./brand-tagline.svg" alt=""></div>
+      </div>
+      <div class="swipe-preview-search">유저 이름 검색<span>검색</span></div>
+      <div class="swipe-preview-search swipe-preview-add">추가할 유저 이름<span>유저 추가</span></div>
+      <div class="swipe-preview-title"></div>
+      <div class="swipe-preview-row"></div>
+      <div class="swipe-preview-row"></div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
