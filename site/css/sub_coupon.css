@@ -1363,24 +1363,21 @@ body .coupon-edit-bottom .coupon-edit-btn:active {
   display: grid;
   grid-template-rows: 1fr;
   overflow: hidden;
+  overflow: clip;
   overflow-anchor: none;
 }
 
 .coupon-set-card .coupon-content {
+  /* Keep the details at their natural height as the surrounding panel reveals them. */
+  align-self: start;
   min-block-size: 0;
   overflow: hidden;
-  opacity: 1;
-  translate: 0 0;
+  contain: layout;
 }
 
 .coupon-set-card:has(> .coupon-set-top .coupon-toggle-btn[aria-expanded="false"]) > .collapsible {
   grid-template-rows: 0fr;
   visibility: hidden;
-}
-
-.coupon-set-card:has(> .coupon-set-top .coupon-toggle-btn[aria-expanded="false"]) .coupon-content {
-  opacity: 0;
-  translate: 0 -6px;
 }
 
 .coupon-toggle-btn[aria-expanded="true"] .toggle-arrow { transform: rotate(0deg); }
@@ -1391,12 +1388,24 @@ body .coupon-edit-bottom .coupon-edit-btn:active {
       visibility 0s var(--coupon-visibility-delay, 0s);
   }
 
-  .coupon-set-card .coupon-content {
-    transition: opacity .28s ease, translate var(--coupon-fold-duration) var(--rv-spring);
-  }
-
   .coupon-set-card .coupon-toggle-btn .toggle-arrow {
     transition: transform var(--coupon-fold-duration) var(--coupon-fold-easing);
+  }
+}
+
+@supports (interpolate-size: allow-keywords) {
+  .coupon-set-card > .collapsible {
+    display: block;
+    block-size: auto;
+    interpolate-size: allow-keywords;
+  }
+
+  .coupon-set-card:has(> .coupon-set-top .coupon-toggle-btn[aria-expanded="false"]) > .collapsible {
+    block-size: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .coupon-set-card > .collapsible { transition-property: block-size, visibility; }
   }
 }
 
