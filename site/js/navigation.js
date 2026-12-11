@@ -44,7 +44,6 @@
   const sideMenu = document.getElementById("cloudSideMenu");
   const mobileHistoryId = crypto.randomUUID();
   const routePaths = { main: "./", list: "users/", coupon: "coupons/" };
-  const entryRoute = { screen: document.body.dataset.entryScreen };
   const couponFilters = new Map();
   let active;
   let hintTimer;
@@ -448,6 +447,10 @@
 
   function initializeHistory() {
     const main = { screen: "main" };
+    // Installed browsers can restore the last URL when starting a new app document.
+    const screen = document.documentElement.classList.contains("installed-launch")
+      ? main.screen
+      : document.body.dataset.entryScreen;
     // A reload creates a new document. Give it its own same-document back entry.
     history.replaceState({
       ...history.state,
@@ -457,7 +460,7 @@
       rinaMobileDocument: mobileHistoryId,
       rinaInitialEntry: true,
     }, "", routeUrl(main));
-    writeRoute(entryRoute, 1);
+    writeRoute({ screen }, 1);
   }
 
   function armBrowserBack() {
