@@ -2739,27 +2739,8 @@ body :is(#searchBtn, #userListSearchBtn, .main-add-user-btn, #userListEditBtn) {
 
 @media (hover: hover) and (pointer: fine) {
   body .main-userlist-wrapper :is(#mainUserListBtn, #mainCouponListBtn):hover {
-      transform: scale(var(--rv-list-hover-scale));
-      filter: none !important;
+      filter: brightness(1.035) !important;
       box-shadow: var(--rv-glass-shadow) !important;
-      animation: rv-list-button-hover .33s var(--rv-settle);
-    }
-}
-
-@keyframes rv-list-button-hover {
-  0% { transform: scale(1); }
-  28% { transform: scale(.985); }
-  100% { transform: scale(var(--rv-list-hover-scale)); }
-}
-
-body .main-userlist-wrapper :is(#mainUserListBtn, #mainCouponListBtn):active {
-  transform: scale(.96) !important;
-  animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  body .main-userlist-wrapper :is(#mainUserListBtn, #mainCouponListBtn):hover {
-      animation: none;
     }
 }
 
@@ -3955,4 +3936,31 @@ body .main-userlist-wrapper > :is(#mainUserListBtn, #mainCouponListBtn) {
 body .main-userlist-wrapper > #mainCouponListBtn {
   margin-top: 18px;
   transition: transform .18s ease, box-shadow .18s ease;
+}
+
+/* Keep the hit area stationary from pointer-down through activation. */
+@layer press-feedback {
+  :is(.main-userlist-wrapper button, .search-section button, .user-list-search-box button,
+    .rv-hamburger-btn, .rv-hamburger-item, .cloud-menu-icon, .cloud-side-action,
+    .cloud-account-dialog button, .custom-dialog-btn, .coupon-toggle-btn,
+    .coupon-add-btn, .coupon-slot:not(.locked)):is(:hover, :active) {
+    transform: none !important;
+    scale: none !important;
+  }
+
+  :is(.main-userlist-wrapper button, .search-section button, .user-list-search-box button,
+    .rv-hamburger-btn, .rv-hamburger-item, .cloud-menu-icon, .cloud-side-action,
+    .cloud-account-dialog button, .custom-dialog-btn, .coupon-toggle-btn,
+    .coupon-add-btn, .coupon-slot:not(.locked)):enabled:active,
+  .coupon-slot:not(.locked):active {
+    filter: brightness(.96) !important;
+  }
+}
+
+button { touch-action: manipulation; }
+
+@media (any-pointer: coarse) {
+  .main-userlist-wrapper, .rv-context-hamburger {
+    touch-action: pan-y pinch-zoom;
+  }
 }
