@@ -64,6 +64,9 @@
   let swipeFrame;
   let swipeMotion;
   let homePreviewViewport;
+  let scrollEdge;
+  let edgeBounce;
+  let lastWheelTime = -Infinity;
 
   const pageOrder = ["list", "main", "coupon"];
   const showPage = {
@@ -74,6 +77,25 @@
 
   function routeSurface(screen) {
     return screen === "list" ? list.querySelector(".user-list-inner") : workspace;
+  }
+
+  function readScrollEdge(screen) {
+    const scroller = screen === "list" ? list : document.scrollingElement;
+    const range = scroller.scrollHeight - scroller.clientHeight;
+    const top = scroller.scrollTop;
+    const edge = range <= 2 ? 0 : top <= 1 ? 1 : range - top <= 1 ? -1 : 0;
+    return { screen, top, edge };
+  }
+
+  function bounceScrollEdge(screen, edge) {
+    if (!edge || screen === "main" || reduceMotion.matches || document.hidden ||
+        pageAnimation || pageTransition || swipeMotion || !canNavigateBySwipe() || openMenuButton() ||
+        edgeBounce?.playState === "running") return;
+    edgeBounce = routeSurface(screen).animate?.([
+      { translate: "0 0", easing: "cubic-bezier(.2,.65,.38,1)" },
+      { translate: `0 ${edge * 8}px`, offset: .3, easing: "cubic-bezier(.18,.7,.28,1)" },
+      { translate: "0 0" },
+    ], { duration: 280 });
   }
 
   function rememberHomePreviewLayout() {
@@ -127,6 +149,7 @@
   function previewSwipe(screen, destination, delta, width) {
     if (reduceMotion.matches || !destination) return;
     if (!swipeMotion) {
+      edgeBounce?.cancel();
       pageTransition?.skipTransition();
       pageAnimation?.finish();
       const surface = routeSurface(screen);
@@ -192,6 +215,7 @@
   }
 
   function cancelPageTransition(keepSwipe = false) {
+    edgeBounce?.cancel();
     pageLoad?.abort();
     pageTransition?.skipTransition();
     pageAnimation?.cancel();
@@ -222,6 +246,7 @@
       if (root.classList.contains("rina-route-moving")) root.classList.add("rina-route-entering");
       document.body.classList.toggle("swipe-navigation", swipe && moving);
       load = apply();
+      scrollEdge = undefined;
     }
 
     function finish() {
@@ -621,18 +646,48 @@
       !document.body.matches(".cloud-locked, .customer-access-denied");
   }
 
+  window.addEventListener("scroll", event => {
+    if (reduceMotion.matches) return;
+    const screen = readRoute().screen;
+    if (screen === "main" || event.target !== (screen === "list" ? list : document)) return;
+    const previous = scrollEdge;
+    scrollEdge = readScrollEdge(screen);
+    if (previous?.screen !== screen || previous.edge === scrollEdge.edge) return;
+    if (previous.edge) edgeBounce?.cancel();
+    // A list shrinking can clamp to the bottom while moving in the opposite direction.
+    if (scrollEdge.edge * (scrollEdge.top - previous.top) < 0) {
+      bounceScrollEdge(screen, scrollEdge.edge);
+    }
+  }, { capture: true, passive: true });
+
+  document.addEventListener("wheel", event => {
+    if (reduceMotion.matches || event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX) ||
+        event.target.closest("input, textarea, select, [contenteditable]")) return;
+    const screen = readRoute().screen;
+    if (screen === "main" || !routeSurface(screen).contains(event.target)) return;
+    const gap = event.timeStamp - lastWheelTime;
+    lastWheelTime = event.timeStamp;
+    if (gap < 200) return;
+    scrollEdge = readScrollEdge(screen);
+    if (scrollEdge.edge === -Math.sign(event.deltaY)) bounceScrollEdge(screen, scrollEdge.edge);
+  }, { passive: true });
+
   document.addEventListener("touchstart", event => {
     swipe = undefined;
     if (!pendingPage) clearSwipeMotion();
     if (event.touches.length !== 1 || !canNavigateBySwipe() ||
-        event.target.closest("input, textarea, select, [contenteditable], #initialFilterWrap, .rv-context-hamburger, .main-userlist-wrapper")) return;
+        event.target.closest("input, textarea, select, [contenteditable], .rv-context-hamburger, .main-userlist-wrapper")) return;
     const control = event.target.closest("button, a");
-    if (control && !control.matches(".banner-home-button, .user-list-group-header")) return;
+    const canSwipe = !event.target.closest("#initialFilterWrap") &&
+      (!control || control.matches(".banner-home-button, .user-list-group-header"));
+    const screen = readRoute().screen;
+    if (!canSwipe && (screen === "main" || !routeSurface(screen).contains(event.target))) return;
     const { clientX, clientY, identifier } = event.touches[0];
     const width = document.documentElement.clientWidth;
     // Leave system Back gestures at either screen edge available.
     if (clientX < 24 || clientX > width - 24) return;
-    swipe = { x: clientX, y: clientY, width, identifier, screen: readRoute().screen, time: event.timeStamp };
+    if (screen !== "main") scrollEdge = readScrollEdge(screen);
+    swipe = { x: clientX, y: clientY, width, identifier, screen, canSwipe, time: event.timeStamp };
   }, { passive: true });
 
   document.addEventListener("touchmove", event => {
@@ -647,9 +702,14 @@
     const dx = Math.abs(delta);
     const dy = Math.abs(touch.clientY - swipe.y);
     if (!swipe.horizontal && dy > 12 && dy > dx * 1.12) {
+      if (swipe.screen !== "main") {
+        const { edge } = readScrollEdge(swipe.screen);
+        if (edge === Math.sign(touch.clientY - swipe.y)) bounceScrollEdge(swipe.screen, edge);
+      }
       swipe = undefined;
     } else if (dx > 10 && dx > dy * 1.15) {
-      swipe.horizontal = true;
+      if (swipe.canSwipe) swipe.horizontal = true;
+      else swipe = undefined;
     }
     if (!swipe?.horizontal) return;
     swipe.delta = delta;
@@ -662,6 +722,7 @@
   }, { passive: true });
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) return;
+    edgeBounce?.cancel();
     swipe = undefined;
     clearSwipeMotion();
   });
@@ -669,7 +730,7 @@
   document.addEventListener("touchend", event => {
     const start = swipe;
     swipe = undefined;
-    if (!start) return;
+    if (!start?.canSwipe) return;
     cancelAnimationFrame(swipeFrame);
     swipeFrame = undefined;
     if (!canNavigateBySwipe() || readRoute().screen !== start.screen) {

@@ -263,6 +263,10 @@ html { background-color: #f7eee6; }
   html:has(body:not(.cloud-locked)), #userListScreen { overscroll-behavior-y: contain; }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html:has(body.coupon-view-active), #userListScreen { overscroll-behavior-y: none; }
+}
+
 @media (hover:hover) and (pointer:fine) {
   #cloudSyncProbe { pointer-events:auto; }
 
