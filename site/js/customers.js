@@ -91,23 +91,19 @@ function prepareUserForCouponEntry(name){
   });
 }
 
-const compactCouponMotion = matchMedia("(max-width: 600px), (hover: none) and (pointer: coarse)");
+function setCouponDisclosure(toggle, wrap, isOpen){
+  if(!isOpen && wrap.contains(document.activeElement)) toggle.focus({preventScroll:true});
+  wrap.inert = !isOpen;
+  toggle.setAttribute("aria-expanded", String(isOpen));
+  toggle.querySelector(".coupon-toggle-label").textContent = isOpen ? "쿠폰 닫기" : "쿠폰 열기";
+}
 
-function setCouponOpenState(set, wrap, label, arrow, isOpen){
-  set.collapsed = !isOpen;
-  label.textContent = isOpen ? "쿠폰 닫기" : "쿠폰 열기";
-  label.parentElement.setAttribute("aria-expanded", String(isOpen));
-  arrow.classList.toggle("arrow-rotated", isOpen);
-  if(compactCouponMotion.matches){
-    wrap.style.maxHeight = isOpen ? "none" : "0px";
-    return;
-  }
-  if(isOpen){
-    requestAnimationFrame(()=>{
-      if(!set.collapsed) wrap.style.maxHeight = wrap.scrollHeight + "px";
-    });
-  }else{
-    wrap.style.maxHeight = "0px";
+function focusRenderedCouponSet(user, setIdx, currentCard){
+  focusCouponSet(user, setIdx);
+  if(!currentCard.parentElement) return;
+  for(const card of currentCard.parentElement.children){
+    if(card === currentCard) continue;
+    setCouponDisclosure(card.querySelector(".coupon-toggle-btn"), card.querySelector(".collapsible"), false);
   }
 }
 
@@ -412,20 +408,17 @@ function renderCouponSet(container,name,user,setIdx){
 
   let toggle=document.createElement("button");
   toggle.className="search-btn coupon-toggle-btn";
-  toggle.setAttribute("aria-expanded", String(!set.collapsed));
   toggle.style.display="flex";
   toggle.style.alignItems="center";
   toggle.style.gap="6px";
 
   let label=document.createElement("span");
   label.className = "coupon-toggle-label";
-  label.textContent = set.collapsed ? "쿠폰 열기" : "쿠폰 닫기";
   toggle.appendChild(label);
 
   let arrow=document.createElement("div");
   arrow.className="toggle-arrow";
   arrow.setAttribute("aria-hidden", "true");
-  if(!set.collapsed) arrow.classList.add("arrow-rotated");
   toggle.appendChild(arrow);
 
   rightTools.appendChild(toggle);
@@ -434,6 +427,11 @@ function renderCouponSet(container,name,user,setIdx){
 
   let wrap=document.createElement("div");
   wrap.className="collapsible";
+
+  function setOpen(isOpen){
+    set.collapsed = !isOpen;
+    setCouponDisclosure(toggle, wrap, isOpen);
+  }
 
   const content = document.createElement("div");
   content.className = "coupon-content";
@@ -534,31 +532,9 @@ function renderCouponSet(container,name,user,setIdx){
             ev.stopPropagation();
             if(!await showCustomConfirm("쿠폰 내용을 수정하시겠습니까?")) return;
 
-            focusCouponSet(user, setIdx);
+            focusRenderedCouponSet(user, setIdx, cc);
             set.editing = true;
-            set.collapsed = false;
-
-            const parent = cc.parentElement;
-            if(parent){
-              parent.querySelectorAll(".coupon-set-card").forEach(card=>{
-                if(card === cc) return;
-                const otherWrap = card.querySelector(".collapsible");
-                const otherLabel = card.querySelector(".coupon-toggle-btn span");
-                const otherArrow = card.querySelector(".toggle-arrow");
-                if(otherLabel) {
-                  otherLabel.textContent = "쿠폰 열기";
-                  otherLabel.parentElement.setAttribute("aria-expanded", "false");
-                }
-                if(otherArrow) otherArrow.classList.remove("arrow-rotated");
-                if(otherWrap){
-                  otherWrap.style.maxHeight = otherWrap.scrollHeight + "px";
-                  void otherWrap.offsetHeight;
-                  requestAnimationFrame(()=>{ otherWrap.style.maxHeight = "0px"; });
-                }
-              });
-            }
-
-            setCouponOpenState(set, wrap, label, arrow, true);
+            setOpen(true);
             grid.querySelectorAll(".coupon-slot").forEach(el=>el.classList.remove("locked"));
             mg.querySelectorAll(".memo-item textarea").forEach((ta, idx)=>{
               ta.disabled = false;
@@ -601,7 +577,6 @@ function renderCouponSet(container,name,user,setIdx){
               saveEv.stopPropagation();
               if(!await showCustomConfirm("수정 내용을 저장하시겠습니까?")) return;
               set.editing = false;
-              set.collapsed = false;
               if(dateInput) dateInput.remove();
               eb.textContent = "쿠폰 편집";
               grid.querySelectorAll(".coupon-slot").forEach(el=>el.classList.add("locked"));
@@ -626,7 +601,7 @@ function renderCouponSet(container,name,user,setIdx){
                   save();
                 };
               }
-              setCouponOpenState(set, wrap, label, arrow, true);
+              setOpen(true);
               syncDoneVisualState(doneNow);
               save();
             };
@@ -635,7 +610,6 @@ function renderCouponSet(container,name,user,setIdx){
 
           ed.appendChild(eb);
           mem.appendChild(ed);
-          wrap.style.maxHeight = wrap.scrollHeight + "px";
         }
       }
       save();
@@ -728,29 +702,8 @@ function renderCouponSet(container,name,user,setIdx){
       e.preventDefault();
       e.stopPropagation();
 
-      const closeSiblingCouponCards = ()=>{
-        const parent = cc.parentElement;
-        if(!parent) return;
-        parent.querySelectorAll(".coupon-set-card").forEach(card=>{
-          if(card === cc) return;
-          const otherWrap = card.querySelector(".collapsible");
-          const otherLabel = card.querySelector(".coupon-toggle-btn span");
-          const otherArrow = card.querySelector(".toggle-arrow");
-          if(otherLabel) {
-            otherLabel.textContent = "쿠폰 열기";
-            otherLabel.parentElement.setAttribute("aria-expanded", "false");
-          }
-          if(otherArrow) otherArrow.classList.remove("arrow-rotated");
-          if(otherWrap){
-            otherWrap.style.maxHeight = otherWrap.scrollHeight + "px";
-            void otherWrap.offsetHeight;
-            requestAnimationFrame(()=>{ otherWrap.style.maxHeight = "0px"; });
-          }
-        });
-      };
-
       const syncCurrentEditDom = (isEditing)=>{
-        setCouponOpenState(set, wrap, label, arrow, true);
+        setOpen(true);
 
         grid.querySelectorAll(".coupon-slot").forEach(slot=>{
           slot.classList.toggle("locked", isAllChecked(set) && !isEditing);
@@ -802,16 +755,13 @@ function renderCouponSet(container,name,user,setIdx){
 
       if(!set.editing){
         if(!await showCustomConfirm("쿠폰 내용을 수정하시겠습니까?")) return;
-        focusCouponSet(user, setIdx);
+        focusRenderedCouponSet(user, setIdx, cc);
         set.editing = true;
-        set.collapsed = false;
-        closeSiblingCouponCards();
         syncCurrentEditDom(true);
       }else {
         if(!await showCustomConfirm("수정 내용을 저장하시겠습니까?")) return;
-        focusCouponSet(user, setIdx);
+        focusRenderedCouponSet(user, setIdx, cc);
         set.editing = false;
-        set.collapsed = false;
         syncCurrentEditDom(false);
         syncDoneVisualState(isAllChecked(set));
       }
@@ -827,16 +777,9 @@ function renderCouponSet(container,name,user,setIdx){
   if(!window.rinaCloud?.canEditCustomers()){
     content.querySelectorAll("textarea").forEach(field=>{ field.readOnly = true; });
   }
+  setOpen(!set.collapsed);
   cc.appendChild(wrap);
   container.appendChild(cc);
-
-  if(set.collapsed){
-    wrap.style.maxHeight="0px";
-    label.textContent = "쿠폰 열기";
-    arrow.classList.remove("arrow-rotated");
-  }else{
-    setCouponOpenState(set, wrap, label, arrow, true);
-  }
 
   function handleCouponSetToggle(e, fromCard){
     if(e){
@@ -849,7 +792,7 @@ function renderCouponSet(container,name,user,setIdx){
       e.preventDefault();
       e.stopPropagation();
     }
-    setCouponOpenState(set, wrap, label, arrow, set.collapsed);
+    setOpen(set.collapsed);
   }
 
   toggle.onclick=(e)=>handleCouponSetToggle(e, false);

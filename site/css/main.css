@@ -423,13 +423,6 @@ body.lock-scroll{ overflow:hidden; height:100vh; }
   transform:rotate(-90deg);
 }
 
-.arrow-rotated{ transform:rotate(0deg); }
-
-.collapsible{
-  overflow:hidden;
-  transition:max-height .35s ease;
-}
-
 /* 완료 뱃지 */
 
 .clear-badge{
@@ -3334,11 +3327,6 @@ body .rv-scroll-jumps {
 #rvMenuEdit { display: none; }
 
 body :is(#userListEditBtn, #rvMenuEdit)[hidden] { display: none !important; }
-
-@keyframes coupon-content-enter {
-  from { opacity: .4; }
-  to { opacity: 1; }
-}
 
 @media (max-width: 600px), (any-pointer: coarse) {
   html, body, body *, body *::before, body *::after {
