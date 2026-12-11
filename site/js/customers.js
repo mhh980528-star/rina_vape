@@ -91,11 +91,97 @@ function prepareUserForCouponEntry(name){
   });
 }
 
-function setCouponDisclosure(toggle, wrap, isOpen){
+const mobileCouponFold = matchMedia("(max-width: 600px), (hover: none) and (pointer: coarse)");
+const reduceCouponMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let activeCouponFold;
+
+function finishCouponFold(){
+  if(!activeCouponFold) return;
+  const { card, animations } = activeCouponFold;
+  activeCouponFold = undefined;
+  card.classList.remove("coupon-fold-in-progress");
+  for(const animation of animations) animation.cancel();
+  document.documentElement.classList.remove("coupon-fold-active");
+}
+
+window.addEventListener("resize", finishCouponFold, {passive:true});
+reduceCouponMotion.addEventListener("change", finishCouponFold);
+
+function updateCouponDisclosure(toggle, wrap, isOpen){
   if(!isOpen && wrap.contains(document.activeElement)) toggle.focus({preventScroll:true});
   wrap.inert = !isOpen;
   toggle.setAttribute("aria-expanded", String(isOpen));
   toggle.querySelector(".coupon-toggle-label").textContent = isOpen ? "쿠폰 닫기" : "쿠폰 열기";
+}
+
+function animateCouponFold(toggle, wrap, isOpen){
+  const card = wrap.parentElement;
+  const userCard = card.closest(".user-card");
+  let from = isOpen ? 0 : 1;
+  if(activeCouponFold?.card === card){
+    const previous = activeCouponFold;
+    const progress = previous.animations[0].effect.getComputedTiming().progress ?? 0;
+    from = previous.from + (previous.to - previous.from) * progress;
+    for(const animation of previous.animations) animation.cancel();
+  }else{
+    finishCouponFold();
+    card.classList.add("coupon-fold-composited", "coupon-fold-in-progress");
+    document.documentElement.classList.add("coupon-fold-active");
+  }
+  updateCouponDisclosure(toggle, wrap, isOpen);
+
+  // Lay out the full card once and move the visible content below it on the compositor.
+  const height = wrap.offsetHeight;
+  const style = getComputedStyle(card);
+  const foldedPadding = parseFloat(style.getPropertyValue("--coupon-folded-padding"));
+  const lift = Math.max(0, height + parseFloat(style.paddingBlockEnd) - foldedPadding);
+  const cardRadius = style.borderTopLeftRadius;
+  const userRadius = getComputedStyle(userCard).borderTopLeftRadius;
+  const following = [];
+  const limit = 2 * window.innerHeight + lift;
+  const workspace = document.getElementById("wrap");
+  for(let row = card; row && row !== workspace; row = row.parentElement){
+    for(let next = row.nextElementSibling; next; next = next.nextElementSibling){
+      const bounds = next.getBoundingClientRect();
+      if(bounds.top > limit) break;
+      if(bounds.height && bounds.bottom >= 0) following.push(next);
+    }
+  }
+
+  const to = isOpen ? 1 : 0;
+  const timing = {
+    duration: Math.max(100, Math.abs(to - from) * (isOpen ? 340 : 310)),
+    easing: "cubic-bezier(.24,.68,.3,1)",
+    fill: "both",
+  };
+  const clip = (element, amount, radius = "0px") => element.animate([from, to].map(reveal => ({
+    clipPath: `inset(0 0 ${amount * (1 - reveal)}px 0 round ${radius})`,
+  })), timing);
+  const animations = [
+    clip(wrap, height),
+    clip(card, lift, cardRadius),
+    clip(userCard, lift, userRadius),
+    ...following.map(element => element.animate([from, to].map(reveal => ({
+      transform: `translateY(${lift * (reveal - 1)}px)`,
+    })), timing)),
+  ];
+
+  const motion = { card, animations, from, to };
+  activeCouponFold = motion;
+  void animations[0].finished.then(() => {
+    if(activeCouponFold === motion) finishCouponFold();
+  }, () => {});
+}
+
+function setCouponDisclosure(toggle, wrap, isOpen, animate = false){
+  if(animate && mobileCouponFold.matches && !reduceCouponMotion.matches &&
+     wrap.closest(".user-card") && wrap.animate && CSS.supports("clip-path", "inset(0)")){
+    animateCouponFold(toggle, wrap, isOpen);
+    return;
+  }
+  if(activeCouponFold?.card === wrap.parentElement) finishCouponFold();
+  wrap.parentElement?.classList.remove("coupon-fold-composited");
+  updateCouponDisclosure(toggle, wrap, isOpen);
 }
 
 function focusRenderedCouponSet(user, setIdx, currentCard){
@@ -428,9 +514,9 @@ function renderCouponSet(container,name,user,setIdx){
   let wrap=document.createElement("div");
   wrap.className="collapsible";
 
-  function setOpen(isOpen){
+  function setOpen(isOpen, animate = false){
     set.collapsed = !isOpen;
-    setCouponDisclosure(toggle, wrap, isOpen);
+    setCouponDisclosure(toggle, wrap, isOpen, animate);
   }
 
   const content = document.createElement("div");
@@ -792,7 +878,7 @@ function renderCouponSet(container,name,user,setIdx){
       e.preventDefault();
       e.stopPropagation();
     }
-    setOpen(set.collapsed);
+    setOpen(set.collapsed, true);
   }
 
   toggle.onclick=(e)=>handleCouponSetToggle(e, false);

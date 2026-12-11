@@ -215,6 +215,7 @@
   }
 
   function cancelPageTransition(keepSwipe = false) {
+    finishCouponFold();
     edgeBounce?.cancel();
     pageLoad?.abort();
     pageTransition?.skipTransition();
