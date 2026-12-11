@@ -54,6 +54,7 @@
   const openDialogs = [];
   let restoringTo;
   let restoreTimer;
+  let resumingPage;
   let exiting = false;
   let pageTransition;
   let pageAnimation;
@@ -374,6 +375,13 @@
     }, "", routeUrl(active));
   }
 
+  function resumePageEntry(route, restore = false) {
+    // A new push in popstate can make the preceding app entries skippable on native Back.
+    // Traverse back to the existing page entry and replace its route instead.
+    resumingPage = { route, restore };
+    history.forward();
+  }
+
   function closeHint() {
     clearTimeout(hintTimer);
     hintTimer = undefined;
@@ -381,7 +389,7 @@
   }
 
   function trackRoute() {
-    if (!active || exiting || menuEntry || history.state?.rinaPopupEntry || removingPopupEntry ||
+    if (!active || exiting || resumingPage || menuEntry || history.state?.rinaPopupEntry || removingPopupEntry ||
         document.body.classList.contains("cloud-locked")) return;
     const route = readRoute();
     if (restoringTo) {
@@ -397,7 +405,8 @@
     }
     closeHint();
     // Only the current screen occupies the app's page entry.
-    writeRoute(route, active.index || 1, active.index ? "replaceState" : "pushState");
+    if (active.index === 0) resumePageEntry(route);
+    else writeRoute(route, 1, "replaceState");
   }
 
   function restoreRoute(route, animate = true) {
@@ -419,8 +428,7 @@
     const saved = !window.rinaCloud || await window.rinaCloud.flush().catch(() => false);
     exiting = false;
     if (!saved || topPopup() || openMenuButton()) {
-      writeRoute(readRoute(), 1);
-      syncPopupEntry();
+      resumePageEntry(readRoute());
       return;
     }
     active = route;
@@ -434,7 +442,7 @@
     hint.classList.add("is-visible");
     hintTimer = setTimeout(() => {
       closeHint();
-      if (active.index === 0) writeRoute(readRoute(), 1);
+      if (active.index === 0) resumePageEntry(readRoute());
     }, hintDuration);
   }
 
@@ -453,7 +461,7 @@
   }
 
   function armBrowserBack() {
-    if (exiting || !active || !navigator.userActivation?.hasBeenActive ||
+    if (exiting || resumingPage || !active || !navigator.userActivation?.hasBeenActive ||
         history.state?.rinaPopupEntry || history.state?.rinaMenuEntry) return;
     if (active.index === 0) {
       closeHint();
@@ -531,12 +539,15 @@
 
   function pushPopupEntry() {
     closeHint();
-    if (active.index === 0) writeRoute(readRoute(), 1);
+    if (active.index === 0) {
+      resumePageEntry(readRoute());
+      return;
+    }
     history.pushState({ ...history.state, rinaPopupEntry: true }, "");
   }
 
   function syncPopupEntry() {
-    if (exiting || removingMenuEntry || removingPopupEntry) return;
+    if (exiting || resumingPage || removingMenuEntry || removingPopupEntry) return;
     const popup = topPopup();
     if (popup && !history.state?.rinaPopupEntry) {
       pushPopupEntry();
@@ -700,6 +711,20 @@
       swipe = undefined;
       clearSwipeMotion();
     }
+    if (resumingPage) {
+      // The first user gesture can add a second boundary before the page entry.
+      if (next.index === 0) {
+        history.forward();
+        return;
+      }
+      const { route, restore } = resumingPage;
+      resumingPage = undefined;
+      writeRoute(route, 1, "replaceState");
+      if (restore) restoreRoute(active);
+      syncPopupEntry();
+      trackRoute();
+      return;
+    }
     if (removingPopupEntry) {
       removingPopupEntry = false;
       syncPopupEntry();
@@ -760,9 +785,7 @@
     if (next.index === 0) {
       if (active.screen !== "main" || (pendingPage ?? readRoute().screen) !== "main") {
         closeHint();
-        const main = { screen: "main" };
-        writeRoute(main, 1);
-        restoreRoute(main);
+        resumePageEntry({ screen: "main" }, true);
         return;
       }
       void prepareExitBoundary(next, event.state.rinaInitialEntry);
