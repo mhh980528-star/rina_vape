@@ -1,6 +1,11 @@
 /* ===== Final override: contextual hamburger rollback logic ===== */
 (function(){
   const ROOT_ID = "rvContextHamburger";
+  const userListScreen = document.getElementById("userListScreen");
+  const scrollEdges = {
+    userlist: userListScreen,
+    coupon: document.getElementById("couponScrollEdges"),
+  };
 
   let root = null;
   let toggleBtn = null;
@@ -13,7 +18,6 @@
   let scrollPosition;
 
   function mode(){
-    const userListScreen = document.getElementById("userListScreen");
     if(userListScreen && userListScreen.classList.contains("active")) return "userlist";
     if(document.body.classList.contains("coupon-view-active")) return "coupon";
     return "main";
@@ -86,7 +90,7 @@
   }
 
   function scrollSurface(current){
-    return current === "userlist" ? document.getElementById("userListScreen") : document.scrollingElement;
+    return current === "userlist" ? userListScreen : document.scrollingElement;
   }
 
   function hideScrollJumps(){
@@ -115,7 +119,6 @@
     if(!root || scrollFrame) return;
     scrollFrame = requestAnimationFrame(()=>{
       scrollFrame = 0;
-      const list = document.getElementById("userListScreen");
       const current = mode();
       if(current === "main" && root.classList.contains("rina-swipe-dock")) return;
       const scroller = scrollSurface(current);
@@ -128,9 +131,10 @@
       upButton.disabled = !showUp;
       downButton.disabled = !showDown;
       root.classList.toggle("has-both-scroll-jumps", showUp && showDown);
-      if(list){
-        list.classList.toggle("fade-scroll-top", current === "userlist" && canGoUp);
-        list.classList.toggle("fade-scroll-bottom", current === "userlist" && canGoDown);
+      for(const [screen, edge] of Object.entries(scrollEdges)){
+        if(!edge) continue;
+        edge.classList.toggle("fade-scroll-top", current === screen && canGoUp);
+        edge.classList.toggle("fade-scroll-bottom", current === screen && canGoDown);
       }
     });
   }
@@ -216,7 +220,6 @@
 
     const observer = new MutationObserver(updateContext);
     observer.observe(document.body, { attributes:true, attributeFilter:["class"] });
-    const userListScreen = document.getElementById("userListScreen");
     if(userListScreen){
       observer.observe(userListScreen, { attributes:true, attributeFilter:["class"] });
     }

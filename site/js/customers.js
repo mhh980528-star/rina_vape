@@ -102,8 +102,7 @@ function finishCouponFold(){
   activeCouponFold = undefined;
   card.classList.remove("coupon-fold-in-progress");
   for(const animation of animations) animation.cancel();
-  for(const { element, shell } of faces){
-    shell.hidden = true;
+  for(const { element } of faces){
     element.classList.remove("coupon-fold-face-active");
   }
   document.documentElement.classList.remove("coupon-fold-active");
@@ -145,8 +144,9 @@ function createCouponFoldFace(element){
   bottomMask.append(bottom);
 
   shell.append(top, bottomMask);
+  element.classList.add("coupon-fold-surface");
   element.prepend(shell);
-  return { element, shell, topFill, bottom, bottomFill };
+  couponFoldFaces.set(element, { element, topFill, bottom, bottomFill });
 }
 
 function prepareCouponFold(card, wrap, userCard, isOpen){
@@ -173,14 +173,8 @@ function prepareCouponFold(card, wrap, userCard, isOpen){
   card.classList.add("coupon-fold-composited", "coupon-fold-in-progress");
   document.documentElement.classList.add("coupon-fold-active");
   const faces = faceSizes.map(([element, height])=>{
-    let face = couponFoldFaces.get(element);
-    if(!face){
-      face = createCouponFoldFace(element);
-      couponFoldFaces.set(element, face);
-    }
     element.classList.add("coupon-fold-face-active");
-    face.shell.hidden = false;
-    return { ...face, height };
+    return { ...couponFoldFaces.get(element), height };
   });
   return { card, height, lift, followers, faces };
 }
@@ -219,11 +213,15 @@ function animateCouponFold(toggle, wrap, userCard, isOpen){
     ...followers.map(element => slide(element, -lift)),
   ];
   // Keep the top edge fixed and move the rounded bottom edge with the rest of the list.
-  for(const { height, topFill, bottom, bottomFill } of faces){
+  for(const { element, height, topFill, bottom, bottomFill } of faces){
+    animations.push(slide(bottom, -lift));
+    if(element === userCard){
+      animations.push(slide(bottomFill, lift));
+      continue;
+    }
     const scale = reveal => `scaleY(${1 - lift * (1 - reveal) / height})`;
     animations.push(
       animate(topFill, reveal => ({ transform: scale(reveal) })),
-      slide(bottom, -lift),
       animate(bottomFill, reveal => ({ transform: `translateY(${lift * (1 - reveal)}px) ${scale(reveal)}` })),
     );
   }
@@ -479,6 +477,7 @@ function renderUserCard(container,name,user){
     return;
   }
 
+  createCouponFoldFace(card);
   const latestSet=user.history[user.history.length-1];
   if(latestSet && isAllChecked(latestSet)){
     let btn=document.createElement("button");
@@ -519,6 +518,7 @@ function renderCouponSet(container,name,user,setIdx){
   if(allDone){
     cc.classList.add("coupon-card-done");
   }
+  createCouponFoldFace(cc);
 
   let top=document.createElement("div");
   top.className="coupon-top-bar coupon-set-top";

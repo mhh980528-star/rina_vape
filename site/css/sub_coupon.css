@@ -1394,6 +1394,8 @@ body .coupon-edit-bottom .coupon-edit-btn:active {
 
 .coupon-toggle-btn[aria-expanded="true"] .toggle-arrow { transform: rotate(0deg); }
 
+.coupon-fold-face { display: none; }
+
 @media (prefers-reduced-motion: no-preference) {
   .coupon-set-card > .collapsible {
     transition: grid-template-rows var(--coupon-fold-duration) var(--coupon-fold-easing),
@@ -1430,23 +1432,41 @@ body .coupon-edit-bottom .coupon-edit-btn:active {
 
   body .coupon-card.coupon-fold-composited .toggle-arrow { transition: none !important; }
 
-  /* Use fixed clips with moving layers, so the card's curved edges stay intact. */
-  body :is(.coupon-card, .user-card).coupon-fold-face-active {
+  /* Keep one live blur behind the coupon view while its cards move above it. */
+  body:is(.coupon-view-active, :has(#userContainer > .user-card))::before {
+    content: "";
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+
+  body .user-card-grouped:not(.cloud-summary) {
+    /* Anchor the tint to the card's top so it stays the same as the card grows. */
+    --coupon-user-tint: linear-gradient(150deg, #ffffffe6, #ffffff80 190px, #ffffff42 435px);
+    background: var(--coupon-user-tint) !important;
+  }
+
+  /* Use the same shadow surfaces at rest and while folding. */
+  body :is(.coupon-card, .user-card).coupon-fold-surface {
     position: relative;
     isolation: isolate;
     background: none !important;
     border-color: transparent !important;
     box-shadow: none !important;
-    transition-property: none;
   }
 
   .coupon-fold-face {
+    display: block;
     position: absolute;
     z-index: -1;
     inset: -1px;
     border-radius: inherit;
     pointer-events: none;
     --coupon-fold-face-seam: 36px;
+    --coupon-fold-shadow-gutter: -56px;
   }
 
   .coupon-fold-face :is(.coupon-fold-face-paint, .coupon-fold-face-bottom, .coupon-fold-face-fill) {
@@ -1458,22 +1478,35 @@ body .coupon-edit-bottom .coupon-edit-btn:active {
   .coupon-fold-face-paint {
     overflow: hidden;
     border: 1px solid var(--rv-edge);
-    box-shadow: var(--coupon-card-shadow, var(--rv-glass-shadow));
+    box-shadow: var(--coupon-card-shadow, var(--coupon-user-shadow, var(--rv-glass-shadow)));
   }
 
-  .coupon-fold-face-top { clip-path: inset(-36px -36px calc(100% - var(--coupon-fold-face-seam)) -36px); }
+  .coupon-fold-face-top {
+    clip-path: inset(var(--coupon-fold-shadow-gutter) var(--coupon-fold-shadow-gutter)
+      calc(100% - var(--coupon-fold-face-seam)) var(--coupon-fold-shadow-gutter));
+  }
 
-  .coupon-fold-face-bottom { clip-path: inset(var(--coupon-fold-face-seam) -36px -36px); }
+  .coupon-fold-face-bottom {
+    clip-path: inset(var(--coupon-fold-face-seam) var(--coupon-fold-shadow-gutter) var(--coupon-fold-shadow-gutter));
+  }
 
   .coupon-fold-face-fill {
-    background: var(--coupon-card-fill, var(--rv-glass));
+    background: var(--coupon-card-fill, var(--coupon-user-tint, var(--rv-glass)));
     transform-origin: top;
   }
 
   .coupon-fold-in-progress .coupon-content-viewport,
   .coupon-fold-in-progress .coupon-content,
-  .coupon-fold-face-fill,
-  .coupon-fold-face-bottom > .coupon-fold-face-paint { will-change: transform; }
+  .coupon-fold-face-active > .coupon-fold-face :is(.coupon-fold-face-fill, .coupon-fold-face-bottom > .coupon-fold-face-paint) {
+    will-change: transform;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    body.coupon-view-active #userContainer > .user-card.coupon-fold-surface:hover {
+      --coupon-user-shadow: 0 14px 30px #503e3429;
+      box-shadow: none !important;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
