@@ -151,11 +151,13 @@
     pressedButton = undefined;
   }
 
-  dialog.addEventListener("pointerdown", event => {
+  document.addEventListener("pointerdown", event => {
     if(!event.isPrimary || event.button !== 0 || reducedMotion.matches) return;
+    const button = event.target.closest("#couponDateDialog button:enabled, .coupon-date-button:enabled");
+    if(!button) return;
     clearPress();
-    pressedButton = event.target.closest("button:enabled");
-    pressedButton?.classList.add("coupon-calendar-pressed");
+    pressedButton = button;
+    pressedButton.classList.add("coupon-calendar-pressed");
   });
   window.addEventListener("pointerup", event => {
     if(pressedButton && event.isPrimary) releaseTimer = setTimeout(clearPress, 75);

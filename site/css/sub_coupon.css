@@ -577,16 +577,28 @@ Ppx;color:#9b7b7b; }
 
 .coupon-date-button {
   min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid #fffe;
+  padding: 0;
+  border: 0;
   border-radius: 999px;
-  background: var(--rv-glass);
-  box-shadow: inset 0 1px 1px #fff, 0 3px 9px #214e4520;
+  background: none;
   color: var(--rv-confirm-ink);
   font-size: 14px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+}
+
+.coupon-date-button-face {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: inherit;
+  padding: 0 16px;
+  border: 1px solid #fffe;
+  border-radius: inherit;
+  background: var(--rv-glass);
+  box-shadow: inset 0 1px 1px #fff, 0 3px 9px #214e4520;
+  pointer-events: none;
 }
 
 .coupon-set-card .edit-controls.coupon-edit-bottom{
@@ -1498,6 +1510,15 @@ body .coupon-edit-bottom .coupon-date-button + .coupon-edit-btn {
 .coupon-calendar-label { display: inline-block; }
 
 @media (prefers-reduced-motion: no-preference) {
+  .coupon-date-button-face {
+    transition: scale .17s var(--rv-settle), box-shadow .18s ease;
+  }
+
+  .coupon-date-button:enabled:is(:active, .coupon-calendar-pressed) > .coupon-date-button-face {
+    scale: .95;
+    box-shadow: inset 0 1px 4px #214e452a, 0 1px 3px #214e4520;
+  }
+
   #couponDateDialog[open]:not(.is-closing) {
     animation: coupon-calendar-enter .27s var(--rv-settle) both;
   }

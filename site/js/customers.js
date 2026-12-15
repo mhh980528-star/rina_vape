@@ -327,10 +327,10 @@ document.getElementById("addUserInput").addEventListener("keydown",e=>{
 });
 
 /* 날짜 */
-function formatDate(s){
+function formatDate(s, separator = "-"){
   let d=new Date(s);
   let y=d.getFullYear(), m=d.getMonth()+1, dd=d.getDate();
-  return `${y}-${m<10?"0"+m:m}-${dd<10?"0"+dd:dd}`;
+  return `${y}${separator}${m<10?"0"+m:m}${separator}${dd<10?"0"+dd:dd}`;
 }
 
 /* ======================
@@ -539,7 +539,7 @@ function renderCouponSet(container,name,user,setIdx){
 
   let date=document.createElement("div");
   date.className="coupon-set-date";
-  date.textContent=formatDate(set.createdAt);
+  date.textContent=formatDate(set.createdAt, "/");
   dateWrap.appendChild(date);
   rightTools.appendChild(dateWrap);
 
@@ -577,10 +577,13 @@ function renderCouponSet(container,name,user,setIdx){
     button.className = "coupon-date-button";
     button.setAttribute("aria-haspopup", "dialog");
     button.setAttribute("aria-controls", "couponDateDialog");
+    const face = document.createElement("span");
+    face.className = "coupon-date-button-face";
+    button.append(face);
 
     function syncDateLabel(){
-      const label = formatDate(set.createdAt);
-      button.textContent = label;
+      const label = formatDate(set.createdAt, "/");
+      face.textContent = label;
       button.setAttribute("aria-label", `쿠폰 날짜 변경, ${label}`);
     }
     syncDateLabel();
@@ -597,7 +600,7 @@ function renderCouponSet(container,name,user,setIdx){
       }
       set.originalCreatedAt ??= set.createdAt;
       set.createdAt = picked.toISOString();
-      date.textContent = formatDate(set.createdAt);
+      date.textContent = formatDate(set.createdAt, "/");
       syncDateLabel();
       save();
     };
