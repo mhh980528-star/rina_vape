@@ -1226,6 +1226,10 @@ body .coupon-card :is(.memo-item-label, .total-memo-label) {
 
 body .coupon-top-bar .coupon-toggle-btn {
   color: #433741 !important;
+}
+
+body .coupon-top-bar .coupon-toggle-btn,
+body .coupon-top-bar .coupon-toggle-btn::before {
   background: linear-gradient(150deg, #fffe, #fff8) !important;
   border: 1px solid var(--rv-edge) !important;
   box-shadow: inset 0 1px 1px #fff, 0 3px 8px #7051621a !important;
@@ -1534,13 +1538,26 @@ body .coupon-edit-bottom .coupon-edit-btn:active {
 
   body .coupon-card .coupon-set-top .coupon-toggle-btn {
       position: relative;
+      isolation: isolate;
       flex: none;
       width: 44px !important;
       min-width: 44px !important;
       height: 44px !important;
       padding: 0 !important;
+      border: 0 !important;
       border-radius: 50% !important;
+      background: none !important;
+      box-shadow: none !important;
       justify-content: center;
+    }
+
+  body .coupon-top-bar .coupon-toggle-btn::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 2px;
+      border-radius: inherit;
+      pointer-events: none;
     }
 
   .coupon-toggle-btn .coupon-toggle-label {
