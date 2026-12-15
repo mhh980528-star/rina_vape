@@ -146,7 +146,7 @@ function createCouponFoldFace(element){
   shell.append(top, bottomMask);
   element.classList.add("coupon-fold-surface");
   element.prepend(shell);
-  couponFoldFaces.set(element, { element, topFill, bottom, bottomFill });
+  couponFoldFaces.set(element, { element, bottom, bottomFill });
 }
 
 function prepareCouponFold(card, wrap, userCard, isOpen){
@@ -167,15 +167,11 @@ function prepareCouponFold(card, wrap, userCard, isOpen){
     }
   }
 
-  const faceSizes = [card, userCard].map(element => [element, element.offsetHeight + (isOpen ? lift : 0)]);
-
   // Keep the expanded layout in place until the animation finishes.
   card.classList.add("coupon-fold-composited", "coupon-fold-in-progress");
   document.documentElement.classList.add("coupon-fold-active");
-  const faces = faceSizes.map(([element, height])=>{
-    element.classList.add("coupon-fold-face-active");
-    return { ...couponFoldFaces.get(element), height };
-  });
+  const faces = [card, userCard].map(element => couponFoldFaces.get(element));
+  for(const { element } of faces) element.classList.add("coupon-fold-face-active");
   return { card, height, lift, followers, faces };
 }
 
@@ -212,18 +208,9 @@ function animateCouponFold(toggle, wrap, userCard, isOpen){
     animate(toggle.querySelector(".toggle-arrow"), reveal => ({ transform: `rotate(${90 * (reveal - 1)}deg)` })),
     ...followers.map(element => slide(element, -lift)),
   ];
-  // Keep the top edge fixed and move the rounded bottom edge with the rest of the list.
-  for(const { element, height, topFill, bottom, bottomFill } of faces){
-    animations.push(slide(bottom, -lift));
-    if(element === userCard){
-      animations.push(slide(bottomFill, lift));
-      continue;
-    }
-    const scale = reveal => `scaleY(${1 - lift * (1 - reveal) / height})`;
-    animations.push(
-      animate(topFill, reveal => ({ transform: scale(reveal) })),
-      animate(bottomFill, reveal => ({ transform: `translateY(${lift * (1 - reveal)}px) ${scale(reveal)}` })),
-    );
+  // Move the lower edge while keeping the gradient fixed against the header.
+  for(const { bottom, bottomFill } of faces){
+    animations.push(slide(bottom, -lift), slide(bottomFill, lift));
   }
 
   const motion = { ...fold, animations, from, to };

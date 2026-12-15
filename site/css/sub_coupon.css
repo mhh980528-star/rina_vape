@@ -1196,9 +1196,10 @@ body .user-header-right .coupon-add-btn:active { transform: scale(.97) !importan
 
 body .coupon-card.coupon-set-card {
   --rv-ticket-tint: #f3dadb;
+  /* Keep the highlight and color stops independent of the coupon's height. */
   --coupon-card-fill:
-    radial-gradient(ellipse at 90% 0%, #fff9, transparent 66%),
-    linear-gradient(135deg, #fff9f0ee, var(--rv-ticket-tint));
+    radial-gradient(ellipse 127% 136px at 90% 0%, #fff9, transparent 66%),
+    linear-gradient(135deg, #fff9f0ee, var(--rv-ticket-tint) clamp(228px, 76vw, 520px));
   --coupon-card-shadow: inset 0 1px 2px #fff, 0 8px 22px #6d425518;
   background: var(--coupon-card-fill) !important;
   border: 1px solid var(--rv-edge) !important;
@@ -1497,7 +1498,7 @@ body .coupon-edit-bottom .coupon-edit-btn:active {
 
   .coupon-fold-in-progress .coupon-content-viewport,
   .coupon-fold-in-progress .coupon-content,
-  .coupon-fold-face-active > .coupon-fold-face :is(.coupon-fold-face-fill, .coupon-fold-face-bottom > .coupon-fold-face-paint) {
+  .coupon-fold-face-active > .coupon-fold-face .coupon-fold-face-bottom :is(.coupon-fold-face-paint, .coupon-fold-face-fill) {
     will-change: transform;
   }
 
