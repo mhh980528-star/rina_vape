@@ -1196,19 +1196,21 @@ body .user-header-right .coupon-add-btn:active { transform: scale(.97) !importan
 
 body .coupon-card.coupon-set-card {
   --rv-ticket-tint: #f3dadb;
-  background:
+  --coupon-card-fill:
     radial-gradient(ellipse at 90% 0%, #fff9, transparent 66%),
-    linear-gradient(135deg, #fff9f0ee, var(--rv-ticket-tint)) !important;
+    linear-gradient(135deg, #fff9f0ee, var(--rv-ticket-tint));
+  --coupon-card-shadow: inset 0 1px 2px #fff, 0 8px 22px #6d425518;
+  background: var(--coupon-card-fill) !important;
   border: 1px solid var(--rv-edge) !important;
   border-radius: 27px !important;
-  box-shadow: inset 0 1px 2px #fff, 0 8px 22px #6d425518 !important;
+  box-shadow: var(--coupon-card-shadow) !important;
   transition: background-color .25s ease, box-shadow .28s ease,
     padding-block-end var(--coupon-fold-duration) var(--coupon-fold-easing);
 }
 
 body .coupon-card.coupon-card-done {
   --rv-ticket-tint: #cfe9df;
-  box-shadow: inset 0 1px 2px #fff, 0 8px 22px #37655724 !important;
+  --coupon-card-shadow: inset 0 1px 2px #fff, 0 8px 22px #37655724;
 }
 
 body .coupon-card .coupon-set-title {
@@ -1345,7 +1347,9 @@ body .coupon-edit-bottom .coupon-edit-btn:active {
   --coupon-fold-duration: .42s;
   --coupon-fold-easing: cubic-bezier(.26,.62,.31,1);
   --coupon-folded-padding: 26px;
+  --coupon-open-padding: 20px;
   padding-block-start: 26px !important;
+  padding-block-end: var(--coupon-open-padding) !important;
 }
 
 .coupon-set-card:has(> .coupon-set-top .coupon-toggle-btn[aria-expanded="false"]) {
@@ -1371,10 +1375,14 @@ body .coupon-edit-bottom .coupon-edit-btn:active {
   overflow-anchor: none;
 }
 
-.coupon-set-card .coupon-content {
-  /* Keep the details at their natural height as the surrounding panel reveals them. */
+.coupon-content-viewport {
   align-self: start;
   min-block-size: 0;
+  overflow: hidden;
+}
+
+.coupon-set-card .coupon-content {
+  /* Keep the details at their natural height as the surrounding panel reveals them. */
   overflow: hidden;
   contain: layout;
 }
@@ -1419,6 +1427,53 @@ body .coupon-edit-bottom .coupon-edit-btn:active {
   body .coupon-card.coupon-fold-composited { transition-property: background-color, box-shadow; }
 
   .coupon-fold-composited > .collapsible { transition-property: none; }
+
+  body .coupon-card.coupon-fold-composited .toggle-arrow { transition: none !important; }
+
+  /* Use fixed clips with moving layers, so the card's curved edges stay intact. */
+  body :is(.coupon-card, .user-card).coupon-fold-face-active {
+    position: relative;
+    isolation: isolate;
+    background: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    transition-property: none;
+  }
+
+  .coupon-fold-face {
+    position: absolute;
+    z-index: -1;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    --coupon-fold-face-seam: 36px;
+  }
+
+  .coupon-fold-face :is(.coupon-fold-face-paint, .coupon-fold-face-bottom, .coupon-fold-face-fill) {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .coupon-fold-face-paint {
+    overflow: hidden;
+    border: 1px solid var(--rv-edge);
+    box-shadow: var(--coupon-card-shadow, var(--rv-glass-shadow));
+  }
+
+  .coupon-fold-face-top { clip-path: inset(-36px -36px calc(100% - var(--coupon-fold-face-seam)) -36px); }
+
+  .coupon-fold-face-bottom { clip-path: inset(var(--coupon-fold-face-seam) -36px -36px); }
+
+  .coupon-fold-face-fill {
+    background: var(--coupon-card-fill, var(--rv-glass));
+    transform-origin: top;
+  }
+
+  .coupon-fold-in-progress .coupon-content-viewport,
+  .coupon-fold-in-progress .coupon-content,
+  .coupon-fold-face-fill,
+  .coupon-fold-face-bottom > .coupon-fold-face-paint { will-change: transform; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1430,6 +1485,8 @@ body .coupon-edit-bottom .coupon-edit-btn:active {
 /* Keep the coupon toggle on the right as the mobile header gets narrower. */
 
 @media (max-width: 600px) {
+  .coupon-set-card { --coupon-open-padding: 18px; }
+
   body .coupon-card .coupon-set-top {
       align-items: center !important;
       gap: 8px !important;
@@ -1498,6 +1555,13 @@ body.coupon-view-active #userContainer > .user-card:has(+ .user-card) {
   align-content: center;
   min-block-size: 94px;
   padding-block: 16px !important;
+}
+
+@media (max-width: 600px), (hover: none) and (pointer: coarse) {
+  #userContainer > .user-card.cloud-summary {
+    /* Match the 94px card after subtracting its padding and border. */
+    contain-intrinsic-block-size: auto 60px;
+  }
 }
 
 #userContainer > .cloud-summary > .user-main-header {

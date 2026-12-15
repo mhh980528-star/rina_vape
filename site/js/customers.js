@@ -93,18 +93,29 @@ function prepareUserForCouponEntry(name){
 
 const mobileCouponFold = matchMedia("(max-width: 600px), (hover: none) and (pointer: coarse)");
 const reduceCouponMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const couponFoldFaces = new WeakMap();
 let activeCouponFold;
 
 function finishCouponFold(){
   if(!activeCouponFold) return;
-  const { card, animations } = activeCouponFold;
+  const { card, faces, animations } = activeCouponFold;
   activeCouponFold = undefined;
   card.classList.remove("coupon-fold-in-progress");
   for(const animation of animations) animation.cancel();
+  for(const { element, shell } of faces){
+    shell.hidden = true;
+    element.classList.remove("coupon-fold-face-active");
+  }
   document.documentElement.classList.remove("coupon-fold-active");
 }
 
-window.addEventListener("resize", finishCouponFold, {passive:true});
+let couponFoldWidth = window.innerWidth;
+window.addEventListener("resize", ()=>{
+  if(window.innerWidth === couponFoldWidth) return;
+  couponFoldWidth = window.innerWidth;
+  finishCouponFold();
+}, {passive:true});
+mobileCouponFold.addEventListener("change", finishCouponFold);
 reduceCouponMotion.addEventListener("change", finishCouponFold);
 
 function updateCouponDisclosure(toggle, wrap, isOpen){
@@ -114,59 +125,110 @@ function updateCouponDisclosure(toggle, wrap, isOpen){
   toggle.querySelector(".coupon-toggle-label").textContent = isOpen ? "쿠폰 닫기" : "쿠폰 열기";
 }
 
-function animateCouponFold(toggle, wrap, isOpen){
-  const card = wrap.parentElement;
-  const userCard = card.closest(".user-card");
-  let from = isOpen ? 0 : 1;
-  if(activeCouponFold?.card === card){
-    const previous = activeCouponFold;
-    const progress = previous.animations[0].effect.getComputedTiming().progress ?? 0;
-    from = previous.from + (previous.to - previous.from) * progress;
-    for(const animation of previous.animations) animation.cancel();
-  }else{
-    finishCouponFold();
-    card.classList.add("coupon-fold-composited", "coupon-fold-in-progress");
-    document.documentElement.classList.add("coupon-fold-active");
-  }
-  updateCouponDisclosure(toggle, wrap, isOpen);
+function createCouponFoldFace(element){
+  const shell = document.createElement("div");
+  shell.className = "coupon-fold-face";
+  shell.setAttribute("aria-hidden", "true");
 
-  // Lay out the full card once and move the visible content below it on the compositor.
-  const height = wrap.offsetHeight;
+  const top = document.createElement("div");
+  top.className = "coupon-fold-face-paint coupon-fold-face-top";
+  const topFill = document.createElement("div");
+  topFill.className = "coupon-fold-face-fill";
+  top.append(topFill);
+
+  const bottomMask = document.createElement("div");
+  bottomMask.className = "coupon-fold-face-bottom";
+  const bottom = document.createElement("div");
+  bottom.className = "coupon-fold-face-paint";
+  const bottomFill = topFill.cloneNode();
+  bottom.append(bottomFill);
+  bottomMask.append(bottom);
+
+  shell.append(top, bottomMask);
+  element.prepend(shell);
+  return { element, shell, topFill, bottom, bottomFill };
+}
+
+function prepareCouponFold(card, wrap, userCard, isOpen){
+  // Take all measurements before changing the layout, including the size of the hidden details.
+  const height = wrap.firstElementChild.offsetHeight;
   const style = getComputedStyle(card);
+  const openPadding = parseFloat(style.getPropertyValue("--coupon-open-padding"));
   const foldedPadding = parseFloat(style.getPropertyValue("--coupon-folded-padding"));
-  const lift = Math.max(0, height + parseFloat(style.paddingBlockEnd) - foldedPadding);
-  const cardRadius = style.borderTopLeftRadius;
-  const userRadius = getComputedStyle(userCard).borderTopLeftRadius;
-  const following = [];
-  const limit = 2 * window.innerHeight + lift;
+  const lift = Math.max(0, height + openPadding - foldedPadding);
+  const followers = [];
+  const limit = 1.5 * window.innerHeight + (isOpen ? 0 : lift);
   const workspace = document.getElementById("wrap");
   for(let row = card; row && row !== workspace; row = row.parentElement){
     for(let next = row.nextElementSibling; next; next = next.nextElementSibling){
       const bounds = next.getBoundingClientRect();
       if(bounds.top > limit) break;
-      if(bounds.height && bounds.bottom >= 0) following.push(next);
+      if(bounds.height && bounds.bottom >= 0) followers.push(next);
     }
   }
 
+  const faceSizes = [card, userCard].map(element => [element, element.offsetHeight + (isOpen ? lift : 0)]);
+
+  // Keep the expanded layout in place until the animation finishes.
+  card.classList.add("coupon-fold-composited", "coupon-fold-in-progress");
+  document.documentElement.classList.add("coupon-fold-active");
+  const faces = faceSizes.map(([element, height])=>{
+    let face = couponFoldFaces.get(element);
+    if(!face){
+      face = createCouponFoldFace(element);
+      couponFoldFaces.set(element, face);
+    }
+    element.classList.add("coupon-fold-face-active");
+    face.shell.hidden = false;
+    return { ...face, height };
+  });
+  return { card, height, lift, followers, faces };
+}
+
+function animateCouponFold(toggle, wrap, userCard, isOpen){
+  const card = wrap.parentElement;
+  let from = isOpen ? 0 : 1;
+  let fold = activeCouponFold;
+  if(fold?.card === card){
+    const progress = fold.animations[0].effect.getComputedTiming().progress ?? 0;
+    from = fold.from + (fold.to - fold.from) * progress;
+    for(const animation of fold.animations) animation.cancel();
+  }else{
+    finishCouponFold();
+    fold = prepareCouponFold(card, wrap, userCard, isOpen);
+  }
+
+  updateCouponDisclosure(toggle, wrap, isOpen);
   const to = isOpen ? 1 : 0;
+  const { height, lift, followers, faces } = fold;
   const timing = {
-    duration: Math.max(100, Math.abs(to - from) * (isOpen ? 340 : 310)),
-    easing: "cubic-bezier(.24,.68,.3,1)",
+    duration: Math.max(100, Math.abs(to - from) * (isOpen ? 370 : 340)),
+    easing: isOpen ? "cubic-bezier(.23,.46,.22,1)" : "cubic-bezier(.32,.16,.25,1)",
     fill: "both",
   };
-  const clip = (element, amount, radius = "0px") => element.animate([from, to].map(reveal => ({
-    clipPath: `inset(0 0 ${amount * (1 - reveal)}px 0 round ${radius})`,
-  })), timing);
+  const animate = (element, keyframe) => element.animate([from, to].map(keyframe), timing);
+  const slide = (element, distance) => animate(element, reveal => ({
+    transform: `translateY(${distance * (1 - reveal)}px)`,
+  }));
+  const viewport = wrap.firstElementChild;
+  // Move a clipped viewport and counter-move its contents so text never slides or scales.
   const animations = [
-    clip(wrap, height),
-    clip(card, lift, cardRadius),
-    clip(userCard, lift, userRadius),
-    ...following.map(element => element.animate([from, to].map(reveal => ({
-      transform: `translateY(${lift * (reveal - 1)}px)`,
-    })), timing)),
+    slide(viewport, -height),
+    slide(viewport.firstElementChild, height),
+    animate(toggle.querySelector(".toggle-arrow"), reveal => ({ transform: `rotate(${90 * (reveal - 1)}deg)` })),
+    ...followers.map(element => slide(element, -lift)),
   ];
+  // Keep the top edge fixed and move the rounded bottom edge with the rest of the list.
+  for(const { height, topFill, bottom, bottomFill } of faces){
+    const scale = reveal => `scaleY(${1 - lift * (1 - reveal) / height})`;
+    animations.push(
+      animate(topFill, reveal => ({ transform: scale(reveal) })),
+      slide(bottom, -lift),
+      animate(bottomFill, reveal => ({ transform: `translateY(${lift * (1 - reveal)}px) ${scale(reveal)}` })),
+    );
+  }
 
-  const motion = { card, animations, from, to };
+  const motion = { ...fold, animations, from, to };
   activeCouponFold = motion;
   void animations[0].finished.then(() => {
     if(activeCouponFold === motion) finishCouponFold();
@@ -174,10 +236,12 @@ function animateCouponFold(toggle, wrap, isOpen){
 }
 
 function setCouponDisclosure(toggle, wrap, isOpen, animate = false){
-  if(animate && mobileCouponFold.matches && !reduceCouponMotion.matches &&
-     wrap.closest(".user-card") && wrap.animate && CSS.supports("clip-path", "inset(0)")){
-    animateCouponFold(toggle, wrap, isOpen);
-    return;
+  if(animate && mobileCouponFold.matches && !reduceCouponMotion.matches && wrap.animate){
+    const userCard = wrap.closest(".user-card");
+    if(userCard){
+      animateCouponFold(toggle, wrap, userCard, isOpen);
+      return;
+    }
   }
   if(activeCouponFold?.card === wrap.parentElement) finishCouponFold();
   wrap.parentElement?.classList.remove("coupon-fold-composited");
@@ -859,7 +923,10 @@ function renderCouponSet(container,name,user,setIdx){
   }
 
   content.appendChild(mem);
-  wrap.appendChild(content);
+  const viewport = document.createElement("div");
+  viewport.className = "coupon-content-viewport";
+  viewport.append(content);
+  wrap.append(viewport);
   if(!window.rinaCloud?.canEditCustomers()){
     content.querySelectorAll("textarea").forEach(field=>{ field.readOnly = true; });
   }
