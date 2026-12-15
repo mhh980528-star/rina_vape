@@ -570,6 +570,40 @@ function renderCouponSet(container,name,user,setIdx){
     setCouponDisclosure(toggle, wrap, isOpen, animate);
   }
 
+  function addDateButton(editor, before = null){
+    if(editor.querySelector(".coupon-date-button")) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "coupon-date-button";
+    button.setAttribute("aria-haspopup", "dialog");
+    button.setAttribute("aria-controls", "couponDateDialog");
+
+    function syncDateLabel(){
+      const label = formatDate(set.createdAt);
+      button.textContent = label;
+      button.setAttribute("aria-label", `쿠폰 날짜 변경, ${label}`);
+    }
+    syncDateLabel();
+
+    button.onclick = async ()=>{
+      if(!set.editing || !window.rinaCloud?.canEditCustomers()) return;
+      const picked = await window.pickCouponDate(set.createdAt);
+      if(!picked || !button.isConnected || !set.editing || !window.rinaCloud?.canEditCustomers()) return;
+      if(formatDate(picked) === formatDate(set.createdAt)) return;
+
+      const original = new Date(set.createdAt);
+      if(!Number.isNaN(original.getTime())){
+        picked.setHours(original.getHours(), original.getMinutes(), original.getSeconds(), original.getMilliseconds());
+      }
+      set.originalCreatedAt ??= set.createdAt;
+      set.createdAt = picked.toISOString();
+      date.textContent = formatDate(set.createdAt);
+      syncDateLabel();
+      save();
+    };
+    editor.insertBefore(button, before);
+  }
+
   const content = document.createElement("div");
   content.className = "coupon-content";
 
@@ -688,33 +722,14 @@ function renderCouponSet(container,name,user,setIdx){
               save();
             };
 
-            let dateInput = ed.querySelector(".coupon-date-input");
-            if(!dateInput){
-              dateInput = document.createElement("input");
-              dateInput.type = "date";
-              dateInput.className = "coupon-date-input";
-              ed.insertBefore(dateInput, eb);
-            }
-            dateInput.value = formatDate(set.createdAt);
-            dateInput.oninput = event=>{
-              if(!event.target.value) return;
-              const base = new Date(set.createdAt);
-              const next = new Date(event.target.value + "T00:00:00");
-              if(!isNaN(next.getTime())){
-                next.setHours(base.getHours(), base.getMinutes(), base.getSeconds(), base.getMilliseconds());
-                set.originalCreatedAt ??= set.createdAt;
-                set.createdAt = next.toISOString();
-                date.textContent = formatDate(set.createdAt);
-                save();
-              }
-            };
+            addDateButton(ed, eb);
             eb.textContent = "수정 저장";
             eb.onclick = async (saveEv)=>{
               saveEv.preventDefault();
               saveEv.stopPropagation();
               if(!await showCustomConfirm("수정 내용을 저장하시겠습니까?")) return;
               set.editing = false;
-              if(dateInput) dateInput.remove();
+              ed.querySelector(".coupon-date-button")?.remove();
               eb.textContent = "쿠폰 편집";
               grid.querySelectorAll(".coupon-slot").forEach(el=>el.classList.add("locked"));
               mg.querySelectorAll(".memo-item textarea").forEach(ta=>{ ta.disabled = true; ta.oninput = null; });
@@ -812,24 +827,7 @@ function renderCouponSet(container,name,user,setIdx){
     let ed=document.createElement("div");
     ed.className="edit-controls appear coupon-edit-bottom";
 
-    if(set.editing){
-      let dateInput=document.createElement("input");
-      dateInput.type="date";
-      dateInput.className="coupon-date-input";
-      dateInput.value=formatDate(set.createdAt);
-      dateInput.oninput=e=>{
-        if(!e.target.value) return;
-        const base=new Date(set.createdAt);
-        const next=new Date(e.target.value+"T00:00:00");
-        if(!isNaN(next.getTime())){
-          next.setHours(base.getHours(), base.getMinutes(), base.getSeconds(), base.getMilliseconds());
-          set.originalCreatedAt ??= set.createdAt;
-          set.createdAt=next.toISOString();
-          save();
-        }
-      };
-      ed.appendChild(dateInput);
-    }
+    if(set.editing) addDateButton(ed);
 
     let eb=document.createElement("button");
     eb.className="search-btn coupon-edit-btn";
@@ -862,30 +860,11 @@ function renderCouponSet(container,name,user,setIdx){
           save();
         };
 
-        let dateInput = ed.querySelector(".coupon-date-input");
         if(isEditing){
-          if(!dateInput){
-            dateInput = document.createElement("input");
-            dateInput.type = "date";
-            dateInput.className = "coupon-date-input";
-            ed.insertBefore(dateInput, eb);
-          }
-          dateInput.value = formatDate(set.createdAt);
-          dateInput.oninput = ev=>{
-            if(!ev.target.value) return;
-            const base = new Date(set.createdAt);
-            const next = new Date(ev.target.value + "T00:00:00");
-            if(!isNaN(next.getTime())){
-              next.setHours(base.getHours(), base.getMinutes(), base.getSeconds(), base.getMilliseconds());
-              set.originalCreatedAt ??= set.createdAt;
-              set.createdAt = next.toISOString();
-              date.textContent = formatDate(set.createdAt);
-              save();
-            }
-          };
+          addDateButton(ed, eb);
           eb.textContent = "수정 저장";
         }else{
-          if(dateInput) dateInput.remove();
+          ed.querySelector(".coupon-date-button")?.remove();
           eb.textContent = "쿠폰 편집";
         }
       };
@@ -925,7 +904,7 @@ function renderCouponSet(container,name,user,setIdx){
     if(e){
       if(fromCard){
         const t = e.target;
-        if(t && t.closest("button, input, textarea, .coupon-slot, .memo-section, .edit-controls, .coupon-date-input")){
+        if(t && t.closest("button, input, textarea, .coupon-slot, .memo-section, .edit-controls")){
           return;
         }
       }

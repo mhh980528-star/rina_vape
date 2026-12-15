@@ -575,16 +575,18 @@ Ppx;color:#9b7b7b; }
   gap:8px;
 }
 
-.coupon-date-input{
-  height:34px;
-  padding:0 10px;
-  border:1px solid #ead4ca;
-  border-radius:999px;
-  background:#fff;
-  color:#5a3f3f;
-  font-size:13px;
-  font-weight:700;
-  outline:none;
+.coupon-date-button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #fffe;
+  border-radius: 999px;
+  background: var(--rv-glass);
+  box-shadow: inset 0 1px 1px #fff, 0 3px 9px #214e4520;
+  color: var(--rv-confirm-ink);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
 }
 
 .coupon-set-card .edit-controls.coupon-edit-bottom{
@@ -1344,6 +1346,183 @@ body .coupon-edit-bottom .coupon-edit-btn:hover {
 
 body .coupon-edit-bottom .coupon-edit-btn:active {
   box-shadow: inset 0 1px 1px #fff5, 0 1px 3px #62394230 !important;
+}
+
+body .coupon-edit-bottom .coupon-date-button + .coupon-edit-btn {
+  color: var(--rv-confirm-ink) !important;
+  background: var(--rv-confirm-fill) !important;
+  box-shadow: inset 0 1px 1px #fffc, 0 3px 9px #214e4520 !important;
+}
+
+#couponDateDialog {
+  width: min(390px, calc(100% - 28px));
+  max-height: calc(100dvh - 28px);
+  padding: clamp(14px, 4.6vw, 22px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+#couponDateTitle {
+  font-size: 14px;
+  color: var(--rv-muted);
+}
+
+#couponDateSelection {
+  margin: 4px 0 15px;
+  color: var(--rv-ink);
+  font-size: clamp(19px, 5.6vw, 25px);
+  font-weight: 750;
+  letter-spacing: -.035em;
+}
+
+.coupon-calendar-nav {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+#couponDateDialog .coupon-calendar-nav button {
+  min-height: 44px;
+  border: 1px solid #fffe;
+  border-radius: 999px;
+  background: var(--rv-glass);
+  color: var(--rv-confirm-ink);
+  font-weight: 730;
+}
+
+.coupon-calendar-arrow::before,
+#couponDateMonthToggle::after {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  content: "";
+}
+
+#couponDatePrevious::before { transform: rotate(135deg); }
+#couponDateNext::before { transform: rotate(-45deg); }
+#couponDateMonthToggle::after { margin-left: 8px; transform: translateY(-2px) rotate(45deg); }
+#couponDateMonthToggle[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
+
+.coupon-calendar-weekdays,
+.coupon-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.coupon-calendar-weekdays {
+  margin-bottom: 4px;
+  text-align: center;
+  color: var(--rv-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.coupon-calendar-pages {
+  --coupon-calendar-day-height: clamp(34px, 10.7vw, 42px);
+  position: relative;
+  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+
+.coupon-calendar-pages > .coupon-calendar-outgoing {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.coupon-calendar-grid { grid-template-rows: repeat(6, var(--coupon-calendar-day-height)); }
+
+.coupon-calendar-grid button:first-child { grid-column-start: var(--coupon-first-weekday); }
+
+.coupon-calendar-months:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(44px, 1fr));
+  gap: 7px;
+  min-block-size: calc(6 * var(--coupon-calendar-day-height) + 35px);
+}
+
+#couponDateDialog :is(.coupon-calendar-grid, .coupon-calendar-months) button {
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--rv-ink);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+#couponDateDialog :is(.coupon-calendar-grid, .coupon-calendar-months) button[aria-pressed="true"] {
+  border-color: #fffe;
+  background: var(--rv-confirm-fill);
+  box-shadow: inset 0 1px 1px #fff, 0 2px 7px #214e451c;
+  color: var(--rv-confirm-ink);
+  font-weight: 750;
+}
+
+#couponDateDialog .coupon-calendar-grid button[aria-current="date"]:not([aria-pressed="true"]) {
+  border-color: #74aa9c;
+  color: var(--rv-confirm-ink);
+  font-weight: 750;
+}
+
+#couponDateDialog button:focus-visible,
+.coupon-date-button:focus-visible {
+  outline: 2px solid #397f6c;
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #couponDateDialog :is(.coupon-calendar-grid, .coupon-calendar-months) button[aria-pressed="false"]:hover {
+    background: #ffffffba;
+  }
+}
+
+.coupon-calendar-actions { margin-top: 14px; }
+
+#couponDateDialog .coupon-calendar-actions button {
+  min-height: 44px;
+}
+
+#couponDateDialog .coupon-calendar-actions button[value="cancel"] {
+  background: var(--rv-glass);
+  color: var(--rv-confirm-ink);
+}
+
+.coupon-calendar-label { display: inline-block; }
+
+@media (prefers-reduced-motion: no-preference) {
+  #couponDateDialog[open]:not(.is-closing) {
+    animation: coupon-calendar-enter .27s var(--rv-settle) both;
+  }
+
+  #couponDateDialog button {
+    transition: filter .16s ease, box-shadow .18s ease, background-color .18s ease, border-color .18s ease;
+  }
+
+  #couponDateDialog .coupon-calendar-label,
+  #couponDateDialog .coupon-calendar-arrow::before,
+  #couponDateMonthToggle::after {
+    transition: scale .17s var(--rv-settle), transform .2s var(--rv-settle);
+  }
+
+  #couponDateDialog button:enabled:is(:active, .coupon-calendar-pressed) {
+    box-shadow: inset 0 1px 4px #214e452a;
+  }
+
+  #couponDateDialog button:enabled:is(:active, .coupon-calendar-pressed) > .coupon-calendar-label,
+  #couponDateDialog .coupon-calendar-arrow:enabled:is(:active, .coupon-calendar-pressed)::before,
+  #couponDateMonthToggle:enabled:is(:active, .coupon-calendar-pressed)::after { scale: .9; }
+}
+
+@keyframes coupon-calendar-enter {
+  from { opacity: 0; transform: translateY(12px) scale(.96); }
 }
 
 /* Keep the header anchored while only the details area changes size. */

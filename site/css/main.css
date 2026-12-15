@@ -2009,6 +2009,8 @@ body.coupon-view-active #mainHeaderBanner.header-tap,
     radial-gradient(ellipse 70% 90% at 79% 4%, #fff8eb, transparent 95%),
     linear-gradient(112deg, #f7c9c9, #f8d0ce 49%, #d3e9de);
   --rv-danger-gradient: linear-gradient(150deg, #b06267, #8b414b);
+  --rv-confirm-fill: linear-gradient(150deg, #f3fbf6, #c0e0d5);
+  --rv-confirm-ink: #254d45;
 }
 
 html,
@@ -3812,10 +3814,10 @@ body :is(.custom-dialog-btn, .cloud-account-confirm-actions button, .cloud-accou
 
 body :is(.custom-dialog-btn.ok, .cloud-account-confirm-actions button:is([value="confirm"], [value="export"], [value="stop"]),
   .cloud-account-row-actions .is-primary) {
-  color: #fff;
-  border-color: #ffffff8c;
-  background: linear-gradient(150deg, #2e6f61, #22504c);
-  box-shadow: inset 0 1px 1px #ffffff5c, 0 3px 9px #214e4533;
+  color: var(--rv-confirm-ink);
+  border-color: #fffe;
+  background: var(--rv-confirm-fill);
+  box-shadow: inset 0 1px 1px #fffc, 0 3px 9px #214e4520;
 }
 
 body :is(.custom-dialog-btn.cancel, .cloud-account-confirm-actions button:is([value="cancel"], [value="resume"]),
@@ -3825,9 +3827,9 @@ body :is(.custom-dialog-btn.cancel, .cloud-account-confirm-actions button:is([va
 }
 
 body :is(.custom-dialog-btn, .cloud-account-confirm-actions button).is-danger {
-  color: #fff;
-  border-color: #ffffff8c;
-  background: linear-gradient(150deg, #a65863, #843c49);
+  color: #703642;
+  border-color: #fffe;
+  background: linear-gradient(150deg, #fff3f4, #edc6ce);
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
