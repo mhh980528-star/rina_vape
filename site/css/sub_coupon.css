@@ -283,15 +283,6 @@ Ppx;color:#9b7b7b; }
     background .22s ease !important;
 }
 
-.coupon-card .coupon-grid .coupon-slot:not(.locked):hover,
-.coupon-set-card .coupon-grid .coupon-slot:not(.locked):hover{
-  transform:translateY(-2px) scale(1.03) !important;
-  box-shadow:
-    0 11px 18px rgba(120,82,70,0.17),
-    inset 0 1px 0 rgba(255,255,255,0.92),
-    inset 0 -2px 7px rgba(173,116,100,0.12) !important;
-}
-
 .coupon-card .coupon-grid .coupon-slot:not(.locked):active,
 .coupon-set-card .coupon-grid .coupon-slot:not(.locked):active{
   transform:translateY(0) scale(.98) !important;
@@ -308,10 +299,21 @@ Ppx;color:#9b7b7b; }
     inset 0 -3px 8px rgba(102,47,44,0.18) !important;
 }
 
-.coupon-card .coupon-grid .coupon-slot.checked:not(.locked):hover,
-.coupon-set-card .coupon-grid .coupon-slot.checked:not(.locked):hover{
-  transform:translateY(-2px) scale(1.03) !important;
-  filter:brightness(1.03) !important;
+@media (hover: hover) and (pointer: fine) {
+  .coupon-card .coupon-grid .coupon-slot:not(.locked, .checked):hover,
+  .coupon-set-card .coupon-grid .coupon-slot:not(.locked, .checked):hover {
+    transform: translateY(-2px) scale(1.03) !important;
+    box-shadow:
+      0 11px 18px rgba(120,82,70,0.17),
+      inset 0 1px 0 rgba(255,255,255,0.92),
+      inset 0 -2px 7px rgba(173,116,100,0.12) !important;
+  }
+
+  .coupon-card .coupon-grid .coupon-slot.checked:not(.locked):hover,
+  .coupon-set-card .coupon-grid .coupon-slot.checked:not(.locked):hover {
+    transform: translateY(-2px) scale(1.03) !important;
+    filter: brightness(1.03) !important;
+  }
 }
 
 .coupon-card .coupon-grid .coupon-slot.locked,
@@ -1274,8 +1276,8 @@ body .coupon-card .coupon-grid .coupon-slot {
   font-size: clamp(10px, 3.3vw, 15px) !important;
   font-variant-numeric: tabular-nums;
   box-shadow: inset 0 1px 2px #fff, 0 4px 8px #76556521 !important;
-  transition: transform var(--rv-press), background-color .28s ease,
-    color .22s ease, box-shadow .22s ease !important;
+  /* Apply the fill, text and shadow together when a coupon changes state. */
+  transition: transform var(--rv-press) !important;
 }
 
 body .coupon-card .coupon-grid .coupon-slot:nth-child(10):not(.checked) {
