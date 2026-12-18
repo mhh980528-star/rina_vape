@@ -7,18 +7,20 @@ let routeStackObserver;
 const USER_LIST_GROUPS_PER_PAGE = 5;
 const userListNameOrder = new Intl.Collator("ko-KR");
 const unopenedUserGroups = new WeakMap();
+const userCardsViewport = document.getElementById("userCardsViewport");
 
 function updateUserListScrollIndicator(){
   const screen = document.getElementById("userListScreen");
   const rail = document.getElementById("userListScrollIndicator");
-  const viewport = screen.clientHeight;
-  const contentHeight = screen.scrollHeight;
+  const viewport = userCardsViewport.clientHeight;
+  const contentHeight = userCardsViewport.scrollHeight;
   const scrollRange = contentHeight - viewport;
   const keepScrollbar = screen.classList.contains("keep-list-scrollbar");
-  rail.hidden = !viewport || screen.offsetWidth !== screen.clientWidth || (scrollRange <= 1 && !keepScrollbar);
+  rail.hidden = !viewport || userCardsViewport.offsetWidth !== userCardsViewport.clientWidth ||
+    (scrollRange <= 1 && !keepScrollbar);
   if(rail.hidden) return;
   const fraction = Math.min(1, viewport / contentHeight);
-  const position = scrollRange > 0 ? Math.min(1, Math.max(0, screen.scrollTop / scrollRange)) : 0;
+  const position = scrollRange > 0 ? Math.min(1, Math.max(0, userCardsViewport.scrollTop / scrollRange)) : 0;
   rail.style.setProperty("--scroll-thumb-size", `${fraction * 100}%`);
   rail.style.setProperty("--scroll-thumb-top", `${position * (1 - fraction) * 100}%`);
 }
@@ -27,7 +29,6 @@ function updateUserListScrollbar(){
   const screen = document.getElementById("userListScreen");
   if(!screen.classList.contains("active")) return;
   const list = document.getElementById("userListGroups");
-  const inner = screen.querySelector(".user-list-inner");
   const cards = [...list.querySelectorAll(".user-list-group-card")];
   if(!screen.classList.contains("has-user-pagination") || !cards.length){
     screen.classList.remove("keep-list-scrollbar");
@@ -41,9 +42,8 @@ function updateUserListScrollbar(){
   ));
   const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
   const extraRows = Math.max(0, USER_LIST_GROUPS_PER_PAGE - cards.length);
-  const paddingTop = parseFloat(getComputedStyle(screen).paddingTop) || 0;
-  const requiredHeight = inner.offsetHeight + paddingTop + 32 + extraRows * (collapsedHeight + gap);
-  screen.classList.toggle("keep-list-scrollbar", requiredHeight > screen.clientHeight + 1);
+  const requiredHeight = list.offsetHeight + extraRows * (collapsedHeight + gap);
+  screen.classList.toggle("keep-list-scrollbar", requiredHeight > userCardsViewport.clientHeight + 1);
   updateUserListScrollIndicator();
 }
 
@@ -51,9 +51,10 @@ document.addEventListener("DOMContentLoaded", ()=>{
   const screen = document.getElementById("userListScreen");
   const observer = new ResizeObserver(updateUserListScrollbar);
   observer.observe(screen);
-  observer.observe(screen.querySelector(".user-list-inner"));
+  observer.observe(userCardsViewport);
+  observer.observe(document.getElementById("userListGroups"));
   let scrollFrame;
-  screen.addEventListener("scroll", () => {
+  userCardsViewport.addEventListener("scroll", () => {
     scrollFrame ??= requestAnimationFrame(() => {
       scrollFrame = undefined;
       updateUserListScrollIndicator();
@@ -77,7 +78,7 @@ function hideUserPagination(dock, groupsWrap, screen){
   if(!inlineNav || !screen.classList.contains("active") ||
      matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const rect = inlineNav.getBoundingClientRect();
-  const viewport = screen.getBoundingClientRect();
+  const viewport = userCardsViewport.getBoundingClientRect();
   if(rect.height === 0 || rect.top < viewport.top || rect.bottom > viewport.bottom) return;
 
   // The filtered list may change height immediately. Let the old bar leave from its current position.
@@ -163,7 +164,7 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0, scrol
       button.appendChild(icon);
       button.onclick = () => {
         const restoreFocus = dock.contains(button) || button.matches(":focus-visible");
-        renderUserListGroups(keyword, forceOpenBySearch, page + direction, screen.scrollTop);
+        renderUserListGroups(keyword, forceOpenBySearch, page + direction, userCardsViewport.scrollTop);
         if(!restoreFocus) return;
         const nextNav = groupsWrap.querySelector("nav") || dock.querySelector("nav");
         const nextButton = nextNav?.querySelector(`[data-direction="${direction}"]:enabled`);
@@ -189,7 +190,7 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0, scrol
       dock.classList.toggle("is-visible", !inList);
       dock.inert = inList;
       if(nav.contains(focused)) focused.focus({preventScroll:true});
-    }, {root:screen, threshold:[0, .99, 1]});
+    }, {root:userCardsViewport, threshold:[0, .99, 1]});
   }
 
   const rows = document.createDocumentFragment();
@@ -264,9 +265,9 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0, scrol
   updateUserListScrollbar();
   if(paging){
     // A shorter page still needs enough room to keep the current viewport in place.
-    const missingHeight = Math.ceil(scrollTop + screen.clientHeight - screen.scrollHeight);
+    const missingHeight = Math.ceil(scrollTop + userCardsViewport.clientHeight - userCardsViewport.scrollHeight);
     if(missingHeight > 0) groupsWrap.style.minBlockSize = `${groupsWrap.offsetHeight + missingHeight}px`;
-    screen.scrollTop = scrollTop;
+    userCardsViewport.scrollTop = scrollTop;
   }
 }
 
@@ -524,7 +525,7 @@ function openUserListScreen(immediate=false){
   screen.classList.remove("closing", "main-returning", "userlist-opening-in", "userlist-opened",
     "has-user-pagination", "keep-list-scrollbar");
   screen.classList.add("active");
-  screen.scrollTop = 0;
+  userCardsViewport.scrollTop = 0;
   document.getElementById("initialFilterWrap").scrollTo({left: 0, behavior: "instant"});
 
   const loadList = signal => {

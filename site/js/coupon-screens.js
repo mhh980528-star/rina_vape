@@ -606,6 +606,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
     wrap.classList.remove("couponlist-opening-out", "userlist-opening-out", "fade-in");
     wrap.classList.add("top-align");
     window.scrollTo({top: 0, behavior: "instant"});
+    document.getElementById("couponCardsViewport").scrollTop = 0;
 
     const title = createCouponListHeading();
     const loading = document.getElementById("couponListLoading").content.firstElementChild.cloneNode(true);

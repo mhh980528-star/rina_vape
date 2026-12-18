@@ -25,10 +25,16 @@ document.addEventListener("touchstart", (event) => {
   if (syncPull) endSyncPull();
   if (!mobileSyncPull.matches || !gate.hidden || event.touches.length !== 1 ||
       event.target.closest("dialog, .custom-dialog-overlay, input, textarea, select")) return;
-  const scroller = event.target.closest("#userListScreen") || document.scrollingElement;
+  let scroller = document.scrollingElement;
+  if (document.querySelector("#userListScreen.active")) {
+    scroller = document.getElementById("userCardsViewport");
+  } else if (document.body.classList.contains("coupon-view-active")) {
+    scroller = document.getElementById("couponCardsViewport");
+  }
+  // A drag that starts inside the list must finish before starting a pull at the top.
   if (scroller.scrollTop > 1) return;
   const touch = event.touches[0];
-  syncPull = { x: touch.clientX, y: touch.clientY, id: touch.identifier, revealed: false };
+  syncPull = { scroller, x: touch.clientX, y: touch.clientY, id: touch.identifier, revealed: false };
 }, { passive: true });
 
 document.addEventListener("touchmove", (event) => {
@@ -37,7 +43,8 @@ document.addEventListener("touchmove", (event) => {
   if (touch.identifier !== syncPull.id) return;
   const distance = touch.clientY - syncPull.y;
   const sideways = Math.abs(touch.clientX - syncPull.x);
-  if (!syncPull.revealed && (distance < -8 || (sideways > 12 && sideways > distance))) {
+  if (!syncPull.revealed && (syncPull.scroller.scrollTop > 1 ||
+      distance < -8 || (sideways > 12 && sideways > distance))) {
     syncPull = null;
     return;
   }

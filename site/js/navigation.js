@@ -25,6 +25,8 @@
   const list = document.getElementById("userListScreen");
   const workspace = document.getElementById("wrap");
   const coupons = document.getElementById("userContainer");
+  const userCards = document.getElementById("userCardsViewport");
+  const couponCards = document.getElementById("couponCardsViewport");
   const hint = document.getElementById("rvBackHint");
   const swipePreview = document.getElementById("rinaSwipePreview");
   const swipePreviewContent = swipePreview.querySelector(".swipe-preview-inner");
@@ -79,19 +81,23 @@
     return screen === "list" ? list.querySelector(".user-list-inner") : workspace;
   }
 
-  function readScrollEdge(screen) {
-    const scroller = screen === "list" ? list : document.scrollingElement;
+  function cardViewport(screen) {
+    return screen === "list" ? userCards : couponCards;
+  }
+
+  function readScrollEdge(scroller) {
     const range = scroller.scrollHeight - scroller.clientHeight;
     const top = scroller.scrollTop;
     const edge = range <= 2 ? 0 : top <= 1 ? 1 : range - top <= 1 ? -1 : 0;
-    return { screen, top, edge };
+    return { scroller, top, edge };
   }
 
-  function bounceScrollEdge(screen, edge) {
-    if (!edge || screen === "main" || reduceMotion.matches || document.hidden ||
+  function bounceScrollEdge(scroller, edge) {
+    if (!edge || reduceMotion.matches || document.hidden ||
         pageAnimation || pageTransition || swipeMotion || !canNavigateBySwipe() || openMenuButton() ||
         edgeBounce?.playState === "running") return;
-    edgeBounce = routeSurface(screen).animate?.([
+    const content = scroller.firstElementChild;
+    edgeBounce = content?.animate?.([
       { translate: "0 0", easing: "cubic-bezier(.2,.65,.38,1)" },
       { translate: `0 ${edge * 8}px`, offset: .3, easing: "cubic-bezier(.18,.7,.28,1)" },
       { translate: "0 0" },
@@ -650,14 +656,14 @@
   window.addEventListener("scroll", event => {
     if (reduceMotion.matches) return;
     const screen = readRoute().screen;
-    if (screen === "main" || event.target !== (screen === "list" ? list : document)) return;
+    if (screen === "main" || event.target !== cardViewport(screen)) return;
     const previous = scrollEdge;
-    scrollEdge = readScrollEdge(screen);
-    if (previous?.screen !== screen || previous.edge === scrollEdge.edge) return;
+    scrollEdge = readScrollEdge(event.target);
+    if (previous?.scroller !== event.target || previous.edge === scrollEdge.edge) return;
     if (previous.edge) edgeBounce?.cancel();
     // A list shrinking can clamp to the bottom while moving in the opposite direction.
     if (scrollEdge.edge * (scrollEdge.top - previous.top) < 0) {
-      bounceScrollEdge(screen, scrollEdge.edge);
+      bounceScrollEdge(event.target, scrollEdge.edge);
     }
   }, { capture: true, passive: true });
 
@@ -665,12 +671,13 @@
     if (reduceMotion.matches || event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX) ||
         event.target.closest("input, textarea, select, [contenteditable]")) return;
     const screen = readRoute().screen;
-    if (screen === "main" || !routeSurface(screen).contains(event.target)) return;
+    const scroller = cardViewport(screen);
+    if (screen === "main" || !scroller.contains(event.target)) return;
     const gap = event.timeStamp - lastWheelTime;
     lastWheelTime = event.timeStamp;
     if (gap < 200) return;
-    scrollEdge = readScrollEdge(screen);
-    if (scrollEdge.edge === -Math.sign(event.deltaY)) bounceScrollEdge(screen, scrollEdge.edge);
+    scrollEdge = readScrollEdge(scroller);
+    if (scrollEdge.edge === -Math.sign(event.deltaY)) bounceScrollEdge(scroller, scrollEdge.edge);
   }, { passive: true });
 
   document.addEventListener("touchstart", event => {
@@ -687,8 +694,10 @@
     const width = document.documentElement.clientWidth;
     // Leave system Back gestures at either screen edge available.
     if (clientX < 24 || clientX > width - 24) return;
-    if (screen !== "main") scrollEdge = readScrollEdge(screen);
-    swipe = { x: clientX, y: clientY, width, identifier, screen, canSwipe, time: event.timeStamp };
+    const viewport = screen !== "main" && cardViewport(screen);
+    const scroller = viewport && viewport.contains(event.target) ? viewport : null;
+    if (scroller) scrollEdge = readScrollEdge(scroller);
+    swipe = { x: clientX, y: clientY, width, identifier, screen, scroller, canSwipe, time: event.timeStamp };
   }, { passive: true });
 
   document.addEventListener("touchmove", event => {
@@ -703,9 +712,9 @@
     const dx = Math.abs(delta);
     const dy = Math.abs(touch.clientY - swipe.y);
     if (!swipe.horizontal && dy > 12 && dy > dx * 1.12) {
-      if (swipe.screen !== "main") {
-        const { edge } = readScrollEdge(swipe.screen);
-        if (edge === Math.sign(touch.clientY - swipe.y)) bounceScrollEdge(swipe.screen, edge);
+      if (swipe.scroller) {
+        const { edge } = readScrollEdge(swipe.scroller);
+        if (edge === Math.sign(touch.clientY - swipe.y)) bounceScrollEdge(swipe.scroller, edge);
       }
       swipe = undefined;
     } else if (dx > 10 && dx > dy * 1.15) {

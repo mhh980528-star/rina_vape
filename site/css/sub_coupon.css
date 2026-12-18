@@ -1837,8 +1837,6 @@ body.coupon-view-active #userContainer > .user-card:has(+ .user-card) {
 
 body.coupon-view-active #userContainer > .user-card:hover { transform: none; }
 
-html:has(body.coupon-view-active) { scrollbar-gutter: stable both-edges; }
-
 body.coupon-view-active {
   padding-block-start: max(var(--list-page-inset), env(safe-area-inset-top)) !important;
   padding-inline: var(--list-page-inset) !important;
@@ -1848,11 +1846,63 @@ body.coupon-view-active #wrap > .search-section { margin-bottom: 0 !important; }
 
 body.coupon-view-active #wrap .search-box { margin-bottom: 0 !important; }
 
-body.coupon-view-active #userContainer { margin-top: var(--list-section-gap) !important; }
-
 body.coupon-view-active .coupon-list-title { margin-bottom: 14px; }
 
 #userContainer > .rina-stack-entering {
   --rina-stack-duration: .34s;
   --rina-stack-distance: 16px;
+}
+
+#couponPinnedTitle { display: none; }
+
+body:not(.coupon-view-active) :is(#couponScrollEdges, #couponCardsViewport, #couponCardsViewport > .card-scroll-content) {
+  display: contents;
+}
+
+body:not(.coupon-view-active) #couponScrollEdges::before,
+body:not(.coupon-view-active) #couponScrollEdges::after { content: none; }
+
+html:has(body.coupon-view-active) {
+  overflow: clip;
+  scrollbar-gutter: auto;
+}
+
+body.coupon-view-active { padding-block-end: 0 !important; }
+
+body.coupon-view-active #wrap {
+  block-size: calc(100dvh - max(var(--list-page-inset), env(safe-area-inset-top)));
+  min-block-size: 0;
+  padding-block-end: max(16px, env(safe-area-inset-bottom));
+}
+
+body.coupon-view-active #couponPinnedTitle {
+  display: block;
+  flex: none;
+  margin-block: var(--list-section-gap) 10px;
+}
+
+body.coupon-view-active #userContainer {
+  margin: 0 !important;
+  padding: 4px 2px 14px;
+}
+
+body.coupon-view-active #userContainer > .coupon-list-title { display: none; }
+
+body.coupon-view-active #wrap > :not(#couponScrollEdges, dialog) { flex-shrink: 0; }
+
+body.coupon-view-active #userContainer > .user-card:not(.coupon-fold-surface) {
+  box-shadow: var(--list-card-shadow) !important;
+}
+
+body.coupon-view-active #userContainer > .user-card.coupon-fold-surface {
+  --coupon-user-shadow: var(--list-card-shadow);
+}
+
+body.coupon-view-active #couponCardsViewport .footer-static {
+  margin-block: 16px 8px !important;
+  padding-block-end: 12px;
+}
+
+@media (max-height: 620px) {
+  body.coupon-view-active #mainHeaderBanner { padding-block: 16px !important; }
 }

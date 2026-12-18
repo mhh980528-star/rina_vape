@@ -158,7 +158,7 @@ function prepareCouponFold(card, wrap, userCard, isOpen){
   const lift = Math.max(0, height + openPadding - foldedPadding);
   const followers = [];
   const limit = 1.5 * window.innerHeight + (isOpen ? 0 : lift);
-  const workspace = document.getElementById("wrap");
+  const workspace = card.closest("#couponCardsViewport") || document.getElementById("wrap");
   for(let row = card; row && row !== workspace; row = row.parentElement){
     for(let next = row.nextElementSibling; next; next = next.nextElementSibling){
       const bounds = next.getBoundingClientRect();

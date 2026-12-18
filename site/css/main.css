@@ -2075,7 +2075,7 @@ html.installed-launch body:not(.coupon-view-active, :has(#userListScreen.active)
   padding-block: calc(var(--main-viewport-gap) + env(safe-area-inset-top)) var(--main-nav-clearance);
 }
 
-html.installed-launch body:not(.coupon-view-active, :has(#userListScreen.active)) #wrap:not(.top-align) > .footer-static {
+html.installed-launch body:not(.coupon-view-active, :has(#userListScreen.active)) #wrap:not(.top-align) .footer-static {
   margin-bottom: 0;
 }
 
@@ -3380,13 +3380,65 @@ body.coupon-view-active #userContainer > .user-card {
     }
 }
 
-/* Fade the viewport edges only where the current list has more content. */
+/* Scroll the lists below their fixed headers and fade their content at the edges. */
+@property --card-fade-top {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+@property --card-fade-bottom {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+.card-scroll-region {
+  --card-fade-size: clamp(26px, 5vh, 42px);
+  --card-scroll-gutter: calc(var(--list-page-inset) - 2px);
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-block-size: 0;
+  margin-inline: calc(-1 * var(--card-scroll-gutter));
+}
+
+.card-scroll-viewport {
+  --list-card-shadow: inset 0 1px 1px #fff, inset 0 -1px 1px #ffffff80,
+    0 5px 10px -8px #51314724;
+  --card-scroll-mask: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / var(--card-fade-top)),
+    black min(var(--card-fade-size), 45%),
+    black max(calc(100% - var(--card-fade-size)), 55%),
+    rgb(0 0 0 / var(--card-fade-bottom))
+  );
+  flex: 1;
+  min-block-size: 0;
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #52656088 transparent;
+  -webkit-mask-image: var(--card-scroll-mask);
+  mask-image: var(--card-scroll-mask);
+  transition: --card-fade-top .16s ease-out, --card-fade-bottom .16s ease-out;
+}
+
+.fade-scroll-top > .card-scroll-viewport { --card-fade-top: 0; }
+.fade-scroll-bottom > .card-scroll-viewport { --card-fade-bottom: 0; }
+
+.card-scroll-content {
+  display: flow-root;
+  padding-inline: var(--card-scroll-gutter);
+}
+
 .scroll-edge-fades::before,
 .scroll-edge-fades::after {
-  position: fixed;
+  position: absolute;
   z-index: 4;
   inset-inline: 0;
-  height: clamp(42px, 7vh, 62px);
+  height: var(--card-fade-size);
   pointer-events: none;
   content: "";
   -webkit-backdrop-filter: blur(9px);
@@ -3413,16 +3465,17 @@ body.coupon-view-active #userContainer > .user-card {
 @media (max-width: 600px), (hover: none) and (pointer: coarse) {
   .scroll-edge-fades::before,
   .scroll-edge-fades::after {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: #f8f2eea8;
+    content: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .scroll-edge-fades::before,
-  .scroll-edge-fades::after { transition: none; }
+  .scroll-edge-fades::after,
+  .card-scroll-viewport { transition: none; }
 }
+
+body.custom-dialog-open .card-scroll-viewport { overflow-y: hidden; }
 
 #cloudSideMenu #cloudAccountManage[hidden] { display: none; }
 

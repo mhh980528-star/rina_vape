@@ -2,8 +2,11 @@
 (function(){
   const ROOT_ID = "rvContextHamburger";
   const userListScreen = document.getElementById("userListScreen");
+  const userCards = document.getElementById("userCardsViewport");
+  const couponCards = document.getElementById("couponCardsViewport");
+  const couponDirectory = document.getElementById("userContainer");
   const scrollEdges = {
-    userlist: userListScreen,
+    userlist: document.getElementById("userScrollEdges"),
     coupon: document.getElementById("couponScrollEdges"),
   };
 
@@ -90,7 +93,8 @@
   }
 
   function scrollSurface(current){
-    return current === "userlist" ? userListScreen : document.scrollingElement;
+    if(current === "coupon") return couponCards;
+    return current === "userlist" ? userCards : document.scrollingElement;
   }
 
   function hideScrollJumps(){
@@ -104,8 +108,7 @@
     const current = mode();
     if(current === "main" || current !== root.dataset.mode) return;
     const scroller = scrollSurface(current);
-    const scrollTarget = current === "userlist" ? scroller : document;
-    if(event.target !== scrollTarget || scroller.scrollTop === scrollPosition) return;
+    if(event.target !== scroller || scroller.scrollTop === scrollPosition) return;
     scrollPosition = scroller.scrollTop;
     updateScrollEdges();
     const jumps = root.querySelector(".rv-scroll-jumps");
@@ -185,6 +188,16 @@
     sizeObserver.observe(document.getElementById("userListScreen"));
     sizeObserver.observe(document.querySelector(".user-list-inner"));
     sizeObserver.observe(document.getElementById("wrap"));
+    sizeObserver.observe(userCards);
+    sizeObserver.observe(couponCards);
+    sizeObserver.observe(userCards.firstElementChild);
+    sizeObserver.observe(couponCards.firstElementChild);
+    for(const list of [document.getElementById("userListGroups"), couponDirectory]){
+      sizeObserver.observe(list);
+      // Entry transforms can extend the scroll area without resizing the list.
+      list.addEventListener("animationend", updateScrollEdges);
+      list.addEventListener("animationcancel", updateScrollEdges);
+    }
 
     toggleBtn.addEventListener("click", (e)=>{
       e.preventDefault();

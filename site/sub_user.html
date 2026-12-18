@@ -1,4 +1,4 @@
-<div id="userListScreen" class="user-list-screen scroll-edge-fades">
+<div id="userListScreen" class="user-list-screen">
   <div class="user-list-inner">
     <div class="app-header user-list-main-link" id="userListHeaderBanner">
       <div class="app-title"><img src="./brand-wordmark.svg" alt="Rina Vape"></div>
@@ -33,18 +33,22 @@
       <button class="initial-filter-btn" data-initial="ㅎ">ㅎ</button>
     </div>
     </div>
-    <div id="userListGroups" class="user-list-groups"></div>
-
-    <div class="user-list-coupon-bottom">
-      <button id="userListCouponBtn" type="button">쿠폰 리스트</button>
-    </div>
-
-    <div class="footer-static user-list-footer-static">
-      Made for MHH<br>개인용으로 사용 허용<br>무단 재배포 금지
+    <div id="userScrollEdges" class="card-scroll-region scroll-edge-fades">
+      <div id="userCardsViewport" class="card-scroll-viewport" tabindex="0" role="region" aria-label="유저 카드 목록">
+        <div class="card-scroll-content">
+          <div id="userListGroups" class="user-list-groups"></div>
+          <div class="user-list-coupon-bottom">
+            <button id="userListCouponBtn" type="button">쿠폰 리스트</button>
+          </div>
+          <div class="footer-static user-list-footer-static">
+            Made for MHH<br>개인용으로 사용 허용<br>무단 재배포 금지
+          </div>
+        </div>
+      </div>
+      <div id="userListScrollIndicator" aria-hidden="true" hidden></div>
     </div>
   </div>
   <div id="userPaginationDock" inert></div>
-  <div id="userListScrollIndicator" aria-hidden="true" hidden></div>
 </div>
 <template id="userListLoading">
   <p class="route-loading-note" role="status">유저 목록을 불러오는 중…</p>

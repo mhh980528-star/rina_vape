@@ -176,6 +176,7 @@ function ensureCouponAddButtonForUserCard(userCard, user){
       : Object.keys(db).sort((a,b)=>a.localeCompare(b, "ko-KR"));
 
     cont.innerHTML = "";
+    document.getElementById("couponCardsViewport").scrollTop = 0;
     if(mainAdd) mainAdd.style.display = "none";
     document.body.classList.remove("lock-scroll");
     if(wrap) wrap.classList.add("top-align");

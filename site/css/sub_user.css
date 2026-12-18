@@ -1628,9 +1628,10 @@ body .cloud-pagination-count {
 #userPaginationDock.is-visible .cloud-pagination { pointer-events: auto; }
 
 #userListScrollIndicator {
-  position: fixed;
+  position: absolute;
   z-index: 6;
-  inset: 8px 3px 8px auto;
+  inset-block: 0;
+  inset-inline-end: 1px;
   width: 3px;
   border-radius: 999px;
   background: #3c575216;
@@ -1646,21 +1647,12 @@ body .cloud-pagination-count {
   background: #52656088;
 }
 
-body #userListScreen.keep-list-scrollbar {
-  overflow-y: scroll !important;
-  padding-bottom: 92px;
-}
-
 @media (max-width: 600px) {
   #userPaginationDock {
       inset: auto 0 var(--mobile-dock-bottom) 0;
       height: var(--mobile-menu-size);
       display: grid;
       place-items: center;
-    }
-
-  body #userListScreen.keep-list-scrollbar {
-      padding-bottom: calc(var(--mobile-dock-bottom) + var(--mobile-menu-size) + 18px);
     }
 }
 
@@ -1835,3 +1827,31 @@ body .user-list-group-card.is-open .user-list-toggle-arrow::before {
 }
 
 #userListScreen #initialFilterWrap { margin-block: 0 14px !important; }
+
+body #userListScreen.active {
+  overflow-y: hidden !important;
+  scrollbar-gutter: auto;
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+}
+
+body #userListScreen.active .user-list-inner {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+#userListScreen.active .user-list-inner > :not(#userScrollEdges) { flex-shrink: 0; }
+
+#userListGroups { padding-block: 4px 14px; }
+
+#userCardsViewport .user-list-group-card { box-shadow: var(--list-card-shadow) !important; }
+
+body #userListScreen .user-list-footer-static {
+  margin-block: 16px 8px !important;
+  padding-block-end: 12px;
+}
+
+@media (max-height: 620px) {
+  body #userListScreen #userListHeaderBanner { padding-block: 16px !important; }
+}
