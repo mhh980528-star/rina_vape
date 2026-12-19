@@ -651,9 +651,16 @@ function renderCouponSet(container,name,user,setIdx){
   }
 
   set.coupons.forEach((c,i)=>{
-    let slot=document.createElement("div");
+    const slot=document.createElement("div");
     slot.className="coupon-slot"+(c.bought?" checked":"");
-    slot.innerHTML = c.bought ? (formatCouponCheckedDate(c.checkedAt) || "✓") : (i===9 ? "액상<br>한병" : (i+1));
+    const face = document.createElement("span");
+    face.className = "coupon-slot-face";
+    const renderLabel = () => {
+      face.innerHTML = c.bought ? (formatCouponCheckedDate(c.checkedAt) || "✓") : (i===9 ? "액상<br>한병" : (i+1));
+    };
+    renderLabel();
+    slot.appendChild(face);
+    let pressMotion;
 
     if(allDone && !set.editing){
       slot.classList.add("locked");
@@ -666,7 +673,15 @@ function renderCouponSet(container,name,user,setIdx){
 
       setCouponChecked(c, !c.bought);
       slot.classList.toggle("checked", c.bought);
-      slot.innerHTML = c.bought ? (formatCouponCheckedDate(c.checkedAt) || "✓") : (i===9 ? "액상<br>한병" : (i+1));
+      renderLabel();
+      if(!reduceCouponMotion.matches){
+        pressMotion?.cancel();
+        pressMotion = face.animate([
+          { scale: "1", easing: "ease-out" },
+          { scale: ".88", offset: .26, easing: "cubic-bezier(.22,.85,.3,1)" },
+          { scale: "1" },
+        ], { duration: 230 });
+      }
 
       const after = isAllChecked(set);
       syncDoneVisualState(after);

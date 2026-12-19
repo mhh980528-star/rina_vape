@@ -303,10 +303,10 @@ Ppx;color:#9b7b7b; }
   .coupon-card .coupon-grid .coupon-slot:not(.locked, .checked):hover,
   .coupon-set-card .coupon-grid .coupon-slot:not(.locked, .checked):hover {
     transform: translateY(-2px) scale(1.03) !important;
-    box-shadow:
+    --coupon-slot-shadow:
       0 11px 18px rgba(120,82,70,0.17),
       inset 0 1px 0 rgba(255,255,255,0.92),
-      inset 0 -2px 7px rgba(173,116,100,0.12) !important;
+      inset 0 -2px 7px rgba(173,116,100,0.12);
   }
 
   .coupon-card .coupon-grid .coupon-slot.checked:not(.locked):hover,
@@ -1264,37 +1264,50 @@ body .coupon-card .coupon-grid {
   gap: clamp(5px, 1.6vw, 15px) !important;
 }
 
-body .coupon-card .coupon-grid .coupon-slot {
+body .coupon-card.coupon-set-card .coupon-grid .coupon-slot {
+  --coupon-slot-fill: linear-gradient(150deg, #fff9, transparent 80%), var(--coupon-slot-color);
+  --coupon-slot-color: #f7edf0;
+  --coupon-slot-edge: #fffd;
+  --coupon-slot-shadow: inset 0 1px 2px #fff, 0 4px 8px #76556521;
+  position: relative;
   width: min(100%, 60px) !important;
   height: auto !important;
   min-width: 0 !important;
   aspect-ratio: 1;
   border-radius: 31% !important;
-  background: linear-gradient(150deg, #fff9, transparent 80%), #f7edf0 !important;
+  background: none !important;
   color: #634950 !important;
-  border: 1px solid #fffd !important;
+  border: 0 !important;
   font-size: clamp(10px, 3.3vw, 15px) !important;
   font-variant-numeric: tabular-nums;
-  box-shadow: inset 0 1px 2px #fff, 0 4px 8px #76556521 !important;
-  /* Apply the fill, text and shadow together when a coupon changes state. */
-  transition: transform var(--rv-press) !important;
+  box-shadow: none !important;
+  transition: none !important;
+}
+
+.coupon-slot-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  border: 1px solid var(--coupon-slot-edge);
+  border-radius: inherit;
+  background: var(--coupon-slot-fill);
+  box-shadow: var(--coupon-slot-shadow);
 }
 
 body .coupon-card .coupon-grid .coupon-slot:nth-child(10):not(.checked) {
+  --coupon-slot-color: #c4e2d9;
   color: var(--rv-teal-ink) !important;
-  background-color: #c4e2d9 !important;
 }
 
 body .coupon-card .coupon-grid .coupon-slot.checked {
+  --coupon-slot-fill: linear-gradient(150deg, #fff4, transparent 62%), #296c61;
+  --coupon-slot-edge: #fffc;
+  --coupon-slot-shadow: inset 0 1px 3px #ffffff70, 0 4px 9px #275a503d;
   color: #fff !important;
-  background: linear-gradient(150deg, #fff4, transparent 62%), #296c61 !important;
-  border-color: #fffc !important;
-  box-shadow: inset 0 1px 3px #ffffff70, 0 4px 9px #275a503d !important;
-}
-
-body .coupon-card .coupon-grid .coupon-slot:not(.locked):active {
-  transform: scale(.88) !important;
-  transition-duration: .1s !important;
 }
 
 body .coupon-card :is(.memo-item textarea, .total-memo) {
