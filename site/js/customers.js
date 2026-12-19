@@ -604,14 +604,8 @@ function renderCouponSet(container,name,user,setIdx,addButton){
     clearLabel.setAttribute("aria-hidden", String(!isDone));
     if(addButton) addButton.disabled = !isDone;
 
-    if(!isDone){
-      // 클리어 해제 시 편집 중이면 버튼을 유지하고, 수동 저장 후에만 제거한다.
-      if(!set.editing){
-        const editBox = cc.querySelector(".coupon-edit-bottom");
-        if(editBox) editBox.remove();
-      }
-      grid.querySelectorAll(".coupon-slot").forEach(el=>el.classList.remove("locked"));
-    }
+    // Keep the editor available until the user saves an incomplete set.
+    if(!isDone && !set.editing) mem.querySelector(".coupon-edit-bottom")?.remove();
   }
 
   set.coupons.forEach((c,i)=>{
@@ -625,10 +619,6 @@ function renderCouponSet(container,name,user,setIdx,addButton){
     renderLabel();
     slot.appendChild(face);
     let pressMotion;
-
-    if(allDone && !set.editing){
-      slot.classList.add("locked");
-    }
 
     slot.onclick=(e)=>{
       e.preventDefault();
@@ -650,87 +640,8 @@ function renderCouponSet(container,name,user,setIdx,addButton){
       const after = isAllChecked(set);
       syncDoneVisualState(after);
       if(after && !set.editing){
-        grid.querySelectorAll(".coupon-slot").forEach(el=>el.classList.add("locked"));
-
-        mg.querySelectorAll("textarea").forEach(ta=>{
-          ta.disabled = true;
-          ta.oninput = null;
-        });
-        total.disabled = true;
-        total.oninput = null;
-
-        if(!mem.querySelector(".coupon-edit-bottom")){
-          const ed = document.createElement("div");
-          ed.className = "edit-controls appear coupon-edit-bottom";
-
-          const eb = document.createElement("button");
-          eb.className = "search-btn coupon-edit-btn";
-          eb.textContent = "쿠폰 편집";
-          eb.onclick = async (ev)=>{
-            ev.preventDefault();
-            ev.stopPropagation();
-            if(!await showCustomConfirm("쿠폰 내용을 수정하시겠습니까?")) return;
-
-            focusRenderedCouponSet(user, setIdx, cc);
-            set.editing = true;
-            setOpen(true);
-            grid.querySelectorAll(".coupon-slot").forEach(el=>el.classList.remove("locked"));
-            mg.querySelectorAll(".memo-item textarea").forEach((ta, idx)=>{
-              ta.disabled = false;
-              ta.oninput = event=>{
-                if(set.coupons[idx]){
-                  set.coupons[idx].memo = event.target.value;
-                  save();
-                }
-              };
-            });
-            total.disabled = false;
-            total.oninput = event=>{
-              user.totalMemo = event.target.value;
-              save();
-            };
-
-            addDateButton(ed, eb);
-            eb.textContent = "수정 저장";
-            eb.onclick = async (saveEv)=>{
-              saveEv.preventDefault();
-              saveEv.stopPropagation();
-              if(!await showCustomConfirm("수정 내용을 저장하시겠습니까?")) return;
-              set.editing = false;
-              ed.querySelector(".coupon-date-button")?.remove();
-              eb.textContent = "쿠폰 편집";
-              grid.querySelectorAll(".coupon-slot").forEach(el=>el.classList.add("locked"));
-              mg.querySelectorAll(".memo-item textarea").forEach(ta=>{ ta.disabled = true; ta.oninput = null; });
-              total.disabled = true;
-              total.oninput = null;
-              const doneNow = isAllChecked(set);
-              if(!doneNow){
-                grid.querySelectorAll(".coupon-slot").forEach(el=>el.classList.remove("locked"));
-                mg.querySelectorAll(".memo-item textarea").forEach((ta, idx)=>{
-                  ta.disabled = false;
-                  ta.oninput = event=>{
-                    if(set.coupons[idx]){
-                      set.coupons[idx].memo = event.target.value;
-                      save();
-                    }
-                  };
-                });
-                total.disabled = false;
-                total.oninput = event=>{
-                  user.totalMemo = event.target.value;
-                  save();
-                };
-              }
-              setOpen(true);
-              syncDoneVisualState(doneNow);
-              save();
-            };
-            save();
-          };
-
-          ed.appendChild(eb);
-          mem.appendChild(ed);
-        }
+        syncCouponLocks(after);
+        if(!mem.querySelector(".coupon-edit-bottom")) mem.appendChild(createCouponEditor());
       }
       save();
     };
@@ -756,14 +667,11 @@ function renderCouponSet(container,name,user,setIdx,addButton){
 
     let ta=document.createElement("textarea");
     ta.value=c.memo;
-    ta.disabled=(allDone && !set.editing);
-
-    if(!ta.disabled){
-      ta.oninput=e=>{
-        c.memo=e.target.value;
-        save();
-      };
-    }
+    ta.oninput=()=>{
+      if(ta.disabled || ta.readOnly) return;
+      c.memo = ta.value;
+      save();
+    };
 
     mi.appendChild(lbl);
     mi.appendChild(ta);
@@ -779,82 +687,67 @@ function renderCouponSet(container,name,user,setIdx,addButton){
   let total=document.createElement("textarea");
   total.className="total-memo";
   total.value=user.totalMemo;
-  total.disabled=(allDone && !set.editing);
-
-  if(!total.disabled){
-    total.oninput=e=>{
-      user.totalMemo=e.target.value;
-      save();
-    };
-  }
+  total.oninput=()=>{
+    if(total.disabled || total.readOnly) return;
+    user.totalMemo = total.value;
+    save();
+  };
 
   mem.appendChild(totalLbl);
   mem.appendChild(total);
 
-  if(allDone){
-    let ed=document.createElement("div");
-    ed.className="edit-controls appear coupon-edit-bottom";
+  function syncCouponLocks(isDone){
+    const locked = isDone && !set.editing;
+    for(const slot of grid.children) slot.classList.toggle("locked", locked);
+    for(const field of mem.querySelectorAll("textarea")) field.disabled = locked;
+  }
 
-    if(set.editing) addDateButton(ed);
+  function createCouponEditor(){
+    const editor = document.createElement("div");
+    editor.className = "edit-controls appear coupon-edit-bottom";
 
-    let eb=document.createElement("button");
-    eb.className="search-btn coupon-edit-btn";
-    eb.textContent=set.editing?"수정 저장":"쿠폰 편집";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "search-btn coupon-edit-btn";
+    editor.appendChild(button);
 
-    eb.onclick=async (e)=>{
-      e.preventDefault();
-      e.stopPropagation();
+    function syncEditorButton(){
+      button.textContent = set.editing ? "수정 저장" : "쿠폰 편집";
+      if(set.editing) addDateButton(editor, button);
+      else editor.querySelector(".coupon-date-button")?.remove();
+    }
+    syncEditorButton();
 
-      const syncCurrentEditDom = (isEditing)=>{
+    button.onclick = async event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      if(button.disabled || !window.rinaCloud?.canEditCustomers()) return;
+
+      const wasEditing = Boolean(set.editing);
+      button.disabled = true;
+      try{
+        const message = wasEditing ? "수정 내용을 저장하시겠습니까?" : "쿠폰 내용을 수정하시겠습니까?";
+        if(!await showCustomConfirm(message) || !button.isConnected ||
+           Boolean(set.editing) !== wasEditing || !window.rinaCloud?.canEditCustomers()) return;
+
+        focusRenderedCouponSet(user, setIdx, cc);
+        set.editing = !wasEditing;
+        const isDone = isAllChecked(set);
         setOpen(true);
-
-        grid.querySelectorAll(".coupon-slot").forEach(slot=>{
-          slot.classList.toggle("locked", isAllChecked(set) && !isEditing);
-        });
-
-        mg.querySelectorAll(".memo-item textarea").forEach((ta, idx)=>{
-          ta.disabled = isAllChecked(set) && !isEditing;
-          ta.oninput = ev=>{
-            if(set.coupons[idx]){
-              set.coupons[idx].memo = ev.target.value;
-              save();
-            }
-          };
-        });
-
-        total.disabled = isAllChecked(set) && !isEditing;
-        total.oninput = ev=>{
-          user.totalMemo = ev.target.value;
-          save();
-        };
-
-        if(isEditing){
-          addDateButton(ed, eb);
-          eb.textContent = "수정 저장";
-        }else{
-          ed.querySelector(".coupon-date-button")?.remove();
-          eb.textContent = "쿠폰 편집";
-        }
-      };
-
-      if(!set.editing){
-        if(!await showCustomConfirm("쿠폰 내용을 수정하시겠습니까?")) return;
-        focusRenderedCouponSet(user, setIdx, cc);
-        set.editing = true;
-        syncCurrentEditDom(true);
-      }else {
-        if(!await showCustomConfirm("수정 내용을 저장하시겠습니까?")) return;
-        focusRenderedCouponSet(user, setIdx, cc);
-        set.editing = false;
-        syncCurrentEditDom(false);
-        syncDoneVisualState(isAllChecked(set));
+        syncCouponLocks(isDone);
+        syncEditorButton();
+        syncDoneVisualState(isDone);
+        save();
+      }finally{
+        button.disabled = false;
       }
-      save();
     };
 
-    ed.appendChild(eb);
-    mem.appendChild(ed);
+    return editor;
   }
+
+  syncCouponLocks(allDone);
+  if(allDone || set.editing) mem.appendChild(createCouponEditor());
 
   content.appendChild(mem);
   const viewport = document.createElement("div");
