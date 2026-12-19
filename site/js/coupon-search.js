@@ -1,16 +1,10 @@
-/* ===== Coupon complete: add coupon button without rerender ===== */
-function ensureCouponAddButtonForUserCard(userCard, user){
-  if(!userCard || !user) return;
-
-  const right = userCard.querySelector(".user-main-header .user-header-right");
-  if(!right) return;
-
-  if(right.querySelector(".coupon-add-btn")) return;
-
+/* ===== Coupon complete: keep the add button in the same place ===== */
+function createCouponAddButton(user){
   const btn = document.createElement("button");
-  btn.className = "search-btn new-set-btn appear coupon-add-btn";
+  btn.className = "search-btn new-set-btn coupon-add-btn";
   btn.type = "button";
   btn.textContent = "쿠폰 추가";
+  btn.disabled = !isAllChecked(user.history.at(-1));
 
   btn.onclick = (e)=>{
     e.preventDefault();
@@ -26,7 +20,7 @@ function ensureCouponAddButtonForUserCard(userCard, user){
     renderUsers(currentFilter, true);
   };
 
-  right.appendChild(btn);
+  return btn;
 }
 
 /* ===== Shared Korean search logic: coupon screen = user list screen ===== */

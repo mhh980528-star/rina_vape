@@ -332,10 +332,6 @@ Ppx;color:#9b7b7b; }
 
 /* ===== Coupon card click + hover interaction ===== */
 
-.coupon-set-card{
-  transition:box-shadow .22s ease, filter .22s ease !important;
-}
-
 .coupon-set-card:hover{
   box-shadow:0 13px 24px rgba(124,87,70,0.16), inset 0 1px 1px rgba(255,255,255,0.50) !important;
 }
@@ -1017,11 +1013,19 @@ body .user-header-right .coupon-add-btn {
   box-shadow: inset 0 1px 2px #fffe, inset 0 -1px 2px #fff8, 0 4px 10px #67505e20 !important;
   -webkit-backdrop-filter: blur(10px) saturate(1.15);
   backdrop-filter: blur(10px) saturate(1.15);
-  transition: transform .24s var(--rv-settle), filter .2s ease !important;
+  transition: transform .24s var(--rv-settle), filter .2s ease,
+    opacity .2s ease, translate .24s var(--rv-settle), visibility 0s !important;
+}
+
+body .user-header-right .coupon-add-btn:disabled {
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 3px;
+  transition-delay: 0s, 0s, 0s, 0s, .24s !important;
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  body .user-header-right .coupon-add-btn:hover:not(:active) {
+  body .user-header-right .coupon-add-btn:enabled:hover:not(:active) {
       filter: brightness(1.04) !important;
       transform: scale(1.025) !important;
     }
@@ -1210,6 +1214,12 @@ body .user-header-right .coupon-add-btn:active { transform: scale(.97) !importan
 
 /* Liquid Glass 테마 및 최종 스타일 */
 
+@property --rv-ticket-tint {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f3dadb;
+}
+
 body .coupon-card.coupon-set-card {
   --rv-ticket-tint: #f3dadb;
   /* Keep the highlight and color stops independent of the coupon's height. */
@@ -1221,7 +1231,7 @@ body .coupon-card.coupon-set-card {
   border: 1px solid var(--rv-edge) !important;
   border-radius: 27px !important;
   box-shadow: var(--coupon-card-shadow) !important;
-  transition: background-color .25s ease, box-shadow .28s ease,
+  transition: --rv-ticket-tint .26s var(--rv-settle), box-shadow .26s ease, filter .22s ease,
     padding-block-end var(--coupon-fold-duration) var(--coupon-fold-easing);
 }
 
@@ -1257,6 +1267,19 @@ body .coupon-card .coupon-clear-label {
   color: var(--rv-teal-ink) !important;
   background: linear-gradient(135deg, #f6fff8, #a9d7ca) !important;
   box-shadow: inset 0 1px 1px #fff, 0 3px 8px #32514b24 !important;
+  transition: opacity .2s ease, translate .24s var(--rv-settle), visibility 0s;
+}
+
+body .coupon-card .coupon-clear-label[aria-hidden="true"] {
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 3px;
+  transition-delay: 0s, 0s, .24s;
+}
+
+.coupon-clear-label[aria-hidden="true"],
+.coupon-clear-label[aria-hidden="true"]::after {
+  animation: none !important;
 }
 
 body .coupon-card .coupon-grid {
@@ -1646,7 +1669,7 @@ body .coupon-edit-bottom .coupon-date-button + .coupon-edit-btn {
 @media (max-width: 600px), (hover: none) and (pointer: coarse) {
   html.coupon-fold-active { overflow-anchor: none; }
 
-  body .coupon-card.coupon-fold-composited { transition-property: background-color, box-shadow; }
+  body .coupon-card.coupon-fold-composited { transition-property: --rv-ticket-tint, box-shadow; }
 
   .coupon-fold-composited > .collapsible { transition-property: none; }
 
@@ -1701,6 +1724,10 @@ body .coupon-edit-bottom .coupon-date-button + .coupon-edit-btn {
     box-shadow: var(--coupon-card-shadow, var(--coupon-user-shadow, var(--rv-glass-shadow)));
   }
 
+  .coupon-card > .coupon-fold-face .coupon-fold-face-paint {
+    transition: box-shadow .26s ease;
+  }
+
   .coupon-fold-face-top {
     clip-path: inset(var(--coupon-fold-shadow-gutter) var(--coupon-fold-shadow-gutter)
       calc(100% - var(--coupon-fold-face-seam)) var(--coupon-fold-shadow-gutter));
@@ -1733,6 +1760,10 @@ body .coupon-edit-bottom .coupon-date-button + .coupon-edit-btn {
   body .coupon-card.coupon-set-card,
   .coupon-set-card > .collapsible,
   .coupon-set-card .toggle-arrow { transition-property: none; }
+
+  body .user-header-right .coupon-add-btn,
+  body .coupon-card .coupon-clear-label,
+  .coupon-card > .coupon-fold-face .coupon-fold-face-paint { transition: none !important; }
 }
 
 /* Keep the coupon toggle on the right as the mobile header gets narrower. */

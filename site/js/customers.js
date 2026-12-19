@@ -465,22 +465,9 @@ function renderUserCard(container,name,user){
   }
 
   createCouponFoldFace(card);
-  const latestSet=user.history[user.history.length-1];
-  if(latestSet && isAllChecked(latestSet)){
-    let btn=document.createElement("button");
-    btn.className="search-btn new-set-btn appear coupon-add-btn";
-    btn.textContent="쿠폰 추가";
-
-    btn.onclick=()=>{
-      const newSet = createEmptySet();
-      user.history.push(newSet);
-      latestSet.collapsed = true;
-      save();
-      renderUsers(currentFilter,true);
-    };
-
-    right.appendChild(btn);
-  }
+  const latestIndex = user.history.length - 1;
+  const addButton = latestIndex >= 0 ? createCouponAddButton(user) : null;
+  if(addButton) right.appendChild(addButton);
 
   header.appendChild(right);
   card.appendChild(header);
@@ -488,15 +475,15 @@ function renderUserCard(container,name,user){
   let setsWrap=document.createElement("div");
   setsWrap.className="coupon-sets-wrap";
 
-  for(let i=user.history.length-1;i>=0;i--){
-    renderCouponSet(setsWrap,name,user,i);
+  for(let i=latestIndex;i>=0;i--){
+    renderCouponSet(setsWrap,name,user,i,i === latestIndex ? addButton : null);
   }
 
   card.appendChild(setsWrap);
   container.appendChild(card);
 }
 
-function renderCouponSet(container,name,user,setIdx){
+function renderCouponSet(container,name,user,setIdx,addButton){
   const set=user.history[setIdx];
   const allDone=isAllChecked(set);
 
@@ -521,12 +508,11 @@ function renderCouponSet(container,name,user,setIdx){
   title.textContent=`쿠폰 #${setIdx+1}`;
   titleWrap.appendChild(title);
 
-  if(allDone){
-    let clear=document.createElement("div");
-    clear.className="coupon-clear-label";
-    clear.textContent="클리어";
-    titleWrap.appendChild(clear);
-  }
+  const clearLabel = document.createElement("div");
+  clearLabel.className = "coupon-clear-label";
+  clearLabel.textContent = "클리어";
+  clearLabel.setAttribute("aria-hidden", String(!allDone));
+  titleWrap.appendChild(clearLabel);
 
   info.appendChild(titleWrap);
   top.appendChild(info);
@@ -615,30 +601,8 @@ function renderCouponSet(container,name,user,setIdx){
 
   function syncDoneVisualState(isDone){
     cc.classList.toggle("coupon-card-done", isDone);
-
-    let clearLabel = titleWrap.querySelector(".coupon-clear-label");
-    if(isDone){
-      if(!clearLabel){
-        clearLabel = document.createElement("div");
-        clearLabel.className = "coupon-clear-label";
-        clearLabel.textContent = "\uD074\uB9AC\uC5B4";
-        titleWrap.appendChild(clearLabel);
-      }
-    }else if(clearLabel){
-      clearLabel.remove();
-    }
-
-    if(setIdx === user.history.length - 1){
-      const userCard = cc.closest(".user-card");
-      if(userCard){
-        if(isDone){
-          ensureCouponAddButtonForUserCard(userCard, user);
-        }else{
-          const addBtn = userCard.querySelector(".coupon-add-btn");
-          if(addBtn) addBtn.remove();
-        }
-      }
-    }
+    clearLabel.setAttribute("aria-hidden", String(!isDone));
+    if(addButton) addButton.disabled = !isDone;
 
     if(!isDone){
       // 클리어 해제 시 편집 중이면 버튼을 유지하고, 수동 저장 후에만 제거한다.
@@ -686,20 +650,6 @@ function renderCouponSet(container,name,user,setIdx){
       const after = isAllChecked(set);
       syncDoneVisualState(after);
       if(after && !set.editing){
-        cc.classList.add("coupon-card-done");
-
-        if(!titleWrap.querySelector(".coupon-clear-label")){
-          const clear = document.createElement("div");
-          clear.className = "coupon-clear-label";
-          clear.textContent = "클리어";
-          titleWrap.appendChild(clear);
-        }
-
-        // 최신 쿠폰이 방금 클리어된 경우, 전체 재렌더 없이 쿠폰 추가 버튼 표시
-        if(setIdx === user.history.length - 1){
-          ensureCouponAddButtonForUserCard(cc.closest(".user-card"), user);
-        }
-
         grid.querySelectorAll(".coupon-slot").forEach(el=>el.classList.add("locked"));
 
         mg.querySelectorAll("textarea").forEach(ta=>{
