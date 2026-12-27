@@ -676,6 +676,7 @@ function updateMainHeaderBackState(){
 ====================== */
 function renderExactUser(name, animate=true, options={}){
   const openLatest = !!(options && options.openLatest);
+  const panel = window.rinaCouponPanel;
 
   if(!db[name]){
     void showCustomAlert("\uC874\uC7AC\uD558\uC9C0 \uC54A\uB294 \uC720\uC800\uC785\uB2C8\uB2E4.");
@@ -692,7 +693,7 @@ function renderExactUser(name, animate=true, options={}){
       });
       save();
     }
-  }else{
+  }else if(!panel.available()){
     /* coupon exact entry collapsed guard */
     prepareUserForCouponEntry(name);
   }
@@ -713,6 +714,10 @@ function renderExactUser(name, animate=true, options={}){
 
   const user = db[name];
   renderUserCard(cont, name, user);
+  if(panel.available()){
+    if(openLatest) panel.refresh(user);
+    void panel.select(cont.lastElementChild);
+  }
 
   if(animate){
     cont.classList.remove("slide-in");

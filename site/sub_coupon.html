@@ -13,6 +13,20 @@
     </div>
   </div>
 </div>
+<template id="couponDetailTemplate">
+  <aside id="couponDetailPane" aria-labelledby="couponDetailTitle" hidden inert>
+    <div class="coupon-detail-head">
+      <h2 id="couponDetailTitle">쿠폰</h2>
+      <div class="coupon-detail-actions">
+        <div id="couponDetailAdd" class="user-header-right"></div>
+        <button type="button" id="couponDetailClose" class="search-btn">닫기</button>
+      </div>
+    </div>
+    <nav id="couponDetailPicker" aria-label="쿠폰 선택" hidden></nav>
+    <div id="couponDetailContent" tabindex="0" role="region" aria-labelledby="couponDetailTitle"></div>
+    <p id="couponDetailStatus" role="status" hidden></p>
+  </aside>
+</template>
 <template id="couponListHeading">
   <div class="coupon-list-title">쿠폰 리스트</div>
 </template>

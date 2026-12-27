@@ -121,7 +121,7 @@ function updateCouponDisclosure(toggle, wrap, isOpen){
   if(!isOpen && wrap.contains(document.activeElement)) toggle.focus({preventScroll:true});
   wrap.inert = !isOpen;
   toggle.setAttribute("aria-expanded", String(isOpen));
-  toggle.querySelector(".coupon-toggle-label").textContent = isOpen ? "쿠폰 닫기" : "쿠폰 열기";
+  toggle.setAttribute("aria-label", isOpen ? "쿠폰 닫기" : "쿠폰 열기");
 }
 
 function createCouponFoldFace(element){
@@ -158,7 +158,7 @@ function prepareCouponFold(card, wrap, userCard, isOpen){
   const lift = Math.max(0, height + openPadding - foldedPadding);
   const followers = [];
   const limit = 1.5 * window.innerHeight + (isOpen ? 0 : lift);
-  const workspace = card.closest("#couponCardsViewport") || document.getElementById("wrap");
+  const workspace = card.closest("#couponDetailContent, #couponCardsViewport") || document.getElementById("wrap");
   for(let row = card; row && row !== workspace; row = row.parentElement){
     for(let next = row.nextElementSibling; next; next = next.nextElementSibling){
       const bounds = next.getBoundingClientRect();
@@ -380,7 +380,7 @@ let filteredNames = names.map(n=>{
 filteredNames.forEach(obj=>{
     let name=obj.name;
     /* coupon search entry collapsed guard */
-    if(filter) prepareUserForCouponEntry(name);
+    if(filter && !window.rinaCouponPanel.available()) prepareUserForCouponEntry(name);
     found=true;
     let user=db[name];
     renderUserCard(cont, name, user);
@@ -409,7 +409,7 @@ filteredNames.forEach(obj=>{
 /* ======================
  쿠폰 세트 렌더링
 ====================== */
-function renderUserCard(container,name,user){
+function renderUserCard(container,name,user,{ detail = false, couponIndex = null } = {}){
   let card=document.createElement("div");
   card.className="user-card user-card-grouped";
 
@@ -429,23 +429,33 @@ function renderUserCard(container,name,user){
   let right=document.createElement("div");
   right.className="user-header-right";
 
-  if(window.rinaCloud?.needsDetails(user)){
+  const panel = window.rinaCouponPanel;
+  if((!detail && panel.available()) || window.rinaCloud?.needsDetails(user)){
     card.classList.add("cloud-summary");
     const load = document.createElement("button");
     load.type = "button";
     load.className = "cloud-card-load";
-    load.textContent = "쿠폰 불러오기";
-    load.setAttribute("aria-label", name + " 쿠폰 불러오기");
+    load.textContent = "불러오기";
+    load.setAttribute("aria-label", name + " 불러오기");
     load.onclick = async () => {
+      if(!detail && panel.available()) return panel.select(card);
       load.disabled = true;
       load.textContent = "불러오는 중…";
       try{
-        const latestName = await window.rinaCloud.hydrate(user);
+        const latestName = window.rinaCloud?.needsDetails(user) ? await window.rinaCloud.hydrate(user) : name;
         if(!card.isConnected || db[latestName] !== user) return;
         if(latestName !== name && currentFilter === name){
           currentFilter = latestName;
           const search = document.getElementById("searchInput");
           if(search.value.trim() === name) search.value = latestName;
+        }
+        if(!detail && panel.available()){
+          load.disabled = false;
+          load.textContent = "불러오기";
+          load.setAttribute("aria-label", latestName + " 불러오기");
+          nm.textContent = latestName;
+          panel.track(card, latestName, user, load);
+          return panel.select(card);
         }
         const content = document.createDocumentFragment();
         renderUserCard(content, latestName, user);
@@ -458,6 +468,7 @@ function renderUserCard(container,name,user){
       }
     };
     right.appendChild(load);
+    panel.track(card, name, user, load);
     header.appendChild(right);
     card.appendChild(header);
     container.appendChild(card);
@@ -465,8 +476,11 @@ function renderUserCard(container,name,user){
   }
 
   createCouponFoldFace(card);
+  panel.track(card, name, user);
   const latestIndex = user.history.length - 1;
-  const addButton = latestIndex >= 0 ? createCouponAddButton(user) : null;
+  const addButton = latestIndex >= 0 || (detail && window.rinaCloud?.canEditCustomers())
+    ? createCouponAddButton(user, detail ? () => panel.refresh(user, { added: true }) : undefined)
+    : null;
   if(addButton) right.appendChild(addButton);
 
   header.appendChild(right);
@@ -475,15 +489,26 @@ function renderUserCard(container,name,user){
   let setsWrap=document.createElement("div");
   setsWrap.className="coupon-sets-wrap";
 
-  for(let i=latestIndex;i>=0;i--){
-    renderCouponSet(setsWrap,name,user,i,i === latestIndex ? addButton : null);
+  if(detail && latestIndex >= 0){
+    const index = couponIndex ?? latestIndex;
+    renderCouponSet(setsWrap, name, user, index, index === latestIndex ? addButton : null, true);
+  }else{
+    for(let i=latestIndex;i>=0;i--){
+      renderCouponSet(setsWrap,name,user,i,i === latestIndex ? addButton : null);
+    }
+  }
+  if(detail && latestIndex < 0){
+    const empty = document.createElement("p");
+    empty.className = "user-list-empty";
+    empty.textContent = "등록된 쿠폰이 없습니다.";
+    setsWrap.appendChild(empty);
   }
 
   card.appendChild(setsWrap);
   container.appendChild(card);
 }
 
-function renderCouponSet(container,name,user,setIdx,addButton){
+function renderCouponSet(container,name,user,setIdx,addButton,detail=false){
   const set=user.history[setIdx];
   const allDone=isAllChecked(set);
 
@@ -508,10 +533,17 @@ function renderCouponSet(container,name,user,setIdx,addButton){
   title.textContent=`쿠폰 #${setIdx+1}`;
   titleWrap.appendChild(title);
 
-  const clearLabel = document.createElement("div");
+  const clearLabel = document.createElement("span");
   clearLabel.className = "coupon-clear-label";
-  clearLabel.textContent = "클리어";
+  clearLabel.setAttribute("role", "img");
+  clearLabel.setAttribute("aria-label", "클리어");
   clearLabel.setAttribute("aria-hidden", String(!allDone));
+  const clearText = document.createElement("span");
+  clearText.className = "coupon-clear-text";
+  clearText.textContent = "클리어";
+  const clearIcon = document.createElement("span");
+  clearIcon.className = "coupon-completion-icon";
+  clearLabel.append(clearText, clearIcon);
   titleWrap.appendChild(clearLabel);
 
   info.appendChild(titleWrap);
@@ -530,21 +562,15 @@ function renderCouponSet(container,name,user,setIdx,addButton){
   rightTools.appendChild(dateWrap);
 
   let toggle=document.createElement("button");
+  toggle.type="button";
   toggle.className="search-btn coupon-toggle-btn";
-  toggle.style.display="flex";
-  toggle.style.alignItems="center";
-  toggle.style.gap="6px";
 
-  let label=document.createElement("span");
-  label.className = "coupon-toggle-label";
-  toggle.appendChild(label);
-
-  let arrow=document.createElement("div");
+  let arrow=document.createElement("span");
   arrow.className="toggle-arrow";
   arrow.setAttribute("aria-hidden", "true");
   toggle.appendChild(arrow);
 
-  rightTools.appendChild(toggle);
+  if(!detail) rightTools.appendChild(toggle);
   top.appendChild(rightTools);
   cc.appendChild(top);
 
@@ -552,6 +578,7 @@ function renderCouponSet(container,name,user,setIdx,addButton){
   wrap.className="collapsible";
 
   function setOpen(isOpen, animate = false){
+    if(detail) return;
     set.collapsed = !isOpen;
     setCouponDisclosure(toggle, wrap, isOpen, animate);
   }
@@ -603,6 +630,7 @@ function renderCouponSet(container,name,user,setIdx,addButton){
     cc.classList.toggle("coupon-card-done", isDone);
     clearLabel.setAttribute("aria-hidden", String(!isDone));
     if(addButton) addButton.disabled = !isDone;
+    if(detail) window.rinaCouponPanel.updateCouponStatus(user, setIdx, isDone);
 
     // Keep the editor available until the user saves an incomplete set.
     if(!isDone && !set.editing) mem.querySelector(".coupon-edit-bottom")?.remove();
@@ -775,8 +803,10 @@ function renderCouponSet(container,name,user,setIdx,addButton){
     setOpen(set.collapsed, true);
   }
 
-  toggle.onclick=(e)=>handleCouponSetToggle(e, false);
-  top.onclick=(e)=>handleCouponSetToggle(e, true);
+  if(!detail){
+    toggle.onclick=(e)=>handleCouponSetToggle(e, false);
+    top.onclick=(e)=>handleCouponSetToggle(e, true);
+  }
 }
 
 /* ======================

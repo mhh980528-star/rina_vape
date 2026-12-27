@@ -684,7 +684,7 @@
     swipe = undefined;
     if (!pendingPage) clearSwipeMotion();
     if (event.touches.length !== 1 || !canNavigateBySwipe() ||
-        event.target.closest("input, textarea, select, [contenteditable], .rv-context-hamburger, .main-userlist-wrapper")) return;
+        event.target.closest("input, textarea, select, [contenteditable], #couponDetailPane, .rv-context-hamburger, .main-userlist-wrapper")) return;
     const control = event.target.closest("button, a");
     const canSwipe = !event.target.closest("#initialFilterWrap") &&
       (!control || control.matches(".banner-home-button, .user-list-group-header"));

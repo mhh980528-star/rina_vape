@@ -1,10 +1,11 @@
 /* ===== Coupon complete: keep the add button in the same place ===== */
-function createCouponAddButton(user){
+function createCouponAddButton(user, refresh = () => renderUsers(currentFilter, true)){
   const btn = document.createElement("button");
   btn.className = "search-btn new-set-btn coupon-add-btn";
   btn.type = "button";
   btn.textContent = "쿠폰 추가";
-  btn.disabled = !isAllChecked(user.history.at(-1));
+  const latest = user.history.at(-1);
+  btn.disabled = Boolean(latest && !isAllChecked(latest));
 
   btn.onclick = (e)=>{
     e.preventDefault();
@@ -17,7 +18,7 @@ function createCouponAddButton(user){
     user.history.push(newSet);
     save();
 
-    renderUsers(currentFilter, true);
+    refresh();
   };
 
   return btn;
@@ -117,9 +118,7 @@ function createCouponAddButton(user){
     document.body.classList.remove("lock-scroll");
     if(wrap) wrap.classList.add("top-align");
 
-    matched.forEach(name=>{
-      prepareUserForCouponEntry(name);
-    });
+    if(!window.rinaCouponPanel.available()) matched.forEach(prepareUserForCouponEntry);
 
     if(matched.length === 1){
       renderExactUser(matched[0], true);
@@ -223,7 +222,7 @@ function createCouponAddButton(user){
 
     if(matched.length){
       matched.forEach(name=>{
-        prepareUserForCouponEntry(name); // 쿠폰은 닫힌 상태 유지
+        if(!window.rinaCouponPanel.available()) prepareUserForCouponEntry(name);
         renderUserCard(cont, name, db[name]);
       });
     }

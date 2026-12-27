@@ -24,7 +24,7 @@ let dismissPullTimer;
 document.addEventListener("touchstart", (event) => {
   if (syncPull) endSyncPull();
   if (!mobileSyncPull.matches || !gate.hidden || event.touches.length !== 1 ||
-      event.target.closest("dialog, .custom-dialog-overlay, input, textarea, select")) return;
+      event.target.closest("dialog, .custom-dialog-overlay, #couponDetailPane, input, textarea, select")) return;
   let scroller = document.scrollingElement;
   if (document.querySelector("#userListScreen.active")) {
     scroller = listScrollSurface("list");
