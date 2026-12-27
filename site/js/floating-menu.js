@@ -6,8 +6,8 @@
   const couponCards = document.getElementById("couponCardsViewport");
   const couponDirectory = document.getElementById("userContainer");
   const scrollEdges = {
-    userlist: document.getElementById("userScrollEdges"),
-    coupon: document.getElementById("couponScrollEdges"),
+    userlist: [document.getElementById("userScrollEdges"), document.getElementById("userDesktopScrollFades")],
+    coupon: [document.getElementById("couponScrollEdges"), document.getElementById("couponDesktopScrollFades")],
   };
 
   let root = null;
@@ -93,8 +93,7 @@
   }
 
   function scrollSurface(current){
-    if(current === "coupon") return couponCards;
-    return current === "userlist" ? userCards : document.scrollingElement;
+    return listScrollSurface(current === "userlist" ? "list" : current);
   }
 
   function hideScrollJumps(){
@@ -108,7 +107,8 @@
     const current = mode();
     if(current === "main" || current !== root.dataset.mode) return;
     const scroller = scrollSurface(current);
-    if(event.target !== scroller || scroller.scrollTop === scrollPosition) return;
+    const source = scroller === document.scrollingElement ? document : scroller;
+    if(event.target !== source || scroller.scrollTop === scrollPosition) return;
     scrollPosition = scroller.scrollTop;
     updateScrollEdges();
     const jumps = root.querySelector(".rv-scroll-jumps");
@@ -134,10 +134,11 @@
       upButton.disabled = !showUp;
       downButton.disabled = !showDown;
       root.classList.toggle("has-both-scroll-jumps", showUp && showDown);
-      for(const [screen, edge] of Object.entries(scrollEdges)){
-        if(!edge) continue;
-        edge.classList.toggle("fade-scroll-top", current === screen && canGoUp);
-        edge.classList.toggle("fade-scroll-bottom", current === screen && canGoDown);
+      for(const [screen, edges] of Object.entries(scrollEdges)){
+        for(const edge of edges){
+          edge.classList.toggle("fade-scroll-top", current === screen && canGoUp);
+          edge.classList.toggle("fade-scroll-bottom", current === screen && canGoDown);
+        }
       }
     });
   }
@@ -184,6 +185,7 @@
     }
     window.addEventListener("scroll", showScrollJumps, {capture:true, passive:true});
     window.addEventListener("resize", updateScrollEdges, {passive:true});
+    desktopListScroll.addEventListener("change", updateContext);
     const sizeObserver = new ResizeObserver(updateScrollEdges);
     sizeObserver.observe(document.getElementById("userListScreen"));
     sizeObserver.observe(document.querySelector(".user-list-inner"));

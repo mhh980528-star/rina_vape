@@ -16,7 +16,7 @@ function updateUserListScrollIndicator(){
   const contentHeight = userCardsViewport.scrollHeight;
   const scrollRange = contentHeight - viewport;
   const keepScrollbar = screen.classList.contains("keep-list-scrollbar");
-  rail.hidden = !viewport || userCardsViewport.offsetWidth !== userCardsViewport.clientWidth ||
+  rail.hidden = desktopListScroll.matches || !viewport || userCardsViewport.offsetWidth !== userCardsViewport.clientWidth ||
     (scrollRange <= 1 && !keepScrollbar);
   if(rail.hidden) return;
   const fraction = Math.min(1, viewport / contentHeight);
@@ -30,7 +30,7 @@ function updateUserListScrollbar(){
   if(!screen.classList.contains("active")) return;
   const list = document.getElementById("userListGroups");
   const cards = [...list.querySelectorAll(".user-list-group-card")];
-  if(!screen.classList.contains("has-user-pagination") || !cards.length){
+  if(desktopListScroll.matches || !screen.classList.contains("has-user-pagination") || !cards.length){
     screen.classList.remove("keep-list-scrollbar");
     updateUserListScrollIndicator();
     return;
@@ -53,6 +53,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
   observer.observe(screen);
   observer.observe(userCardsViewport);
   observer.observe(document.getElementById("userListGroups"));
+  desktopListScroll.addEventListener("change", updateUserListScrollbar);
   let scrollFrame;
   userCardsViewport.addEventListener("scroll", () => {
     scrollFrame ??= requestAnimationFrame(() => {
@@ -78,7 +79,7 @@ function hideUserPagination(dock, groupsWrap, screen){
   if(!inlineNav || !screen.classList.contains("active") ||
      matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const rect = inlineNav.getBoundingClientRect();
-  const viewport = userCardsViewport.getBoundingClientRect();
+  const viewport = listScrollSurface("list").getBoundingClientRect();
   if(rect.height === 0 || rect.top < viewport.top || rect.bottom > viewport.bottom) return;
 
   // The filtered list may change height immediately. Let the old bar leave from its current position.
@@ -164,7 +165,7 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0, scrol
       button.appendChild(icon);
       button.onclick = () => {
         const restoreFocus = dock.contains(button) || button.matches(":focus-visible");
-        renderUserListGroups(keyword, forceOpenBySearch, page + direction, userCardsViewport.scrollTop);
+        renderUserListGroups(keyword, forceOpenBySearch, page + direction, listScrollSurface("list").scrollTop);
         if(!restoreFocus) return;
         const nextNav = groupsWrap.querySelector("nav") || dock.querySelector("nav");
         const nextButton = nextNav?.querySelector(`[data-direction="${direction}"]:enabled`);
@@ -190,7 +191,7 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0, scrol
       dock.classList.toggle("is-visible", !inList);
       dock.inert = inList;
       if(nav.contains(focused)) focused.focus({preventScroll:true});
-    }, {root:userCardsViewport, threshold:[0, .99, 1]});
+    }, {threshold:[0, .99, 1]});
   }
 
   const rows = document.createDocumentFragment();
@@ -265,9 +266,10 @@ function renderUserListGroups(keyword="", forceOpenBySearch=false, page=0, scrol
   updateUserListScrollbar();
   if(paging){
     // A shorter page still needs enough room to keep the current viewport in place.
-    const missingHeight = Math.ceil(scrollTop + userCardsViewport.clientHeight - userCardsViewport.scrollHeight);
+    const scroller = listScrollSurface("list");
+    const missingHeight = Math.ceil(scrollTop + scroller.clientHeight - scroller.scrollHeight);
     if(missingHeight > 0) groupsWrap.style.minBlockSize = `${groupsWrap.offsetHeight + missingHeight}px`;
-    userCardsViewport.scrollTop = scrollTop;
+    scroller.scrollTop = scrollTop;
   }
 }
 
@@ -525,7 +527,7 @@ function openUserListScreen(immediate=false){
   screen.classList.remove("closing", "main-returning", "userlist-opening-in", "userlist-opened",
     "has-user-pagination", "keep-list-scrollbar");
   screen.classList.add("active");
-  userCardsViewport.scrollTop = 0;
+  listScrollSurface("list").scrollTop = 0;
   document.getElementById("initialFilterWrap").scrollTo({left: 0, behavior: "instant"});
 
   const loadList = signal => {

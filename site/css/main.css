@@ -3477,6 +3477,140 @@ body.coupon-view-active #userContainer > .user-card {
 
 body.custom-dialog-open .card-scroll-viewport { overflow-y: hidden; }
 
+.desktop-list-search,
+.desktop-scroll-fades { display: none; }
+
+@media (hover: hover) and (pointer: fine) {
+  .card-scroll-region,
+  .card-scroll-viewport { flex: none; }
+
+  .card-scroll-viewport {
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .scroll-edge-fades::before,
+  .scroll-edge-fades::after { content: none; }
+
+  /* Keep the scroll edges in the viewport while the desktop lists move underneath. */
+  .desktop-scroll-fades {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+  }
+
+  .desktop-scroll-fades > span {
+    position: absolute;
+    inset-inline: 0;
+    height: clamp(38px, 6.5vh, 62px);
+  }
+
+  .desktop-scroll-fades > :first-child {
+    --edge-direction: to bottom;
+    top: 0;
+  }
+
+  .desktop-scroll-fades > :last-child {
+    --edge-direction: to top;
+    bottom: 0;
+  }
+
+  .desktop-scroll-fades > span::before,
+  .desktop-scroll-fades > span::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity .2s ease;
+  }
+
+  .desktop-scroll-fades > span::before {
+    -webkit-backdrop-filter: blur(9px);
+    backdrop-filter: blur(9px);
+    -webkit-mask-image: linear-gradient(var(--edge-direction), #000, transparent 94%);
+    mask-image: linear-gradient(var(--edge-direction), #000, transparent 94%);
+  }
+
+  .desktop-scroll-fades > span::after {
+    background: var(--rv-canvas);
+    background-attachment: fixed;
+    -webkit-mask-image: linear-gradient(var(--edge-direction), #000, #000d 14%, #0006 50%, transparent);
+    mask-image: linear-gradient(var(--edge-direction), #000, #000d 14%, #0006 50%, transparent);
+  }
+
+  .desktop-scroll-fades.fade-scroll-top > :first-child::before,
+  .desktop-scroll-fades.fade-scroll-top > :first-child::after,
+  .desktop-scroll-fades.fade-scroll-bottom > :last-child::before,
+  .desktop-scroll-fades.fade-scroll-bottom > :last-child::after { opacity: 1; }
+
+  .desktop-list-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: fixed;
+    z-index: 12999;
+    inset: auto 0 22px;
+    width: min(400px, calc(100% - 148px));
+    min-height: 54px;
+    margin-inline: auto;
+    padding: 6px 7px 6px 16px;
+    border: 1px solid var(--rv-edge);
+    border-radius: 999px;
+    background: linear-gradient(140deg, #fffc, #eff9f6ed);
+    box-shadow: var(--rv-glass-shadow);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 8px;
+    transition: opacity .18s ease, translate .24s var(--rv-settle), visibility 0s .24s;
+  }
+
+  .desktop-list-search:not([inert]) {
+    visibility: visible;
+    opacity: 1;
+    translate: 0;
+    transition-delay: 0s;
+  }
+
+  .desktop-list-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--rv-ink);
+    font-size: 14px;
+  }
+
+  .desktop-list-search input:focus { outline: none; }
+
+  .desktop-list-search:focus-within {
+    outline: 2px solid #80aa9d;
+    outline-offset: 2px;
+  }
+
+  body .desktop-list-search .search-btn {
+    flex: none;
+    min-height: 38px;
+    padding: 0 16px;
+    border: 1px solid #fffe !important;
+    border-radius: 999px !important;
+    background: var(--rv-confirm-fill) !important;
+    color: var(--rv-confirm-ink) !important;
+    box-shadow: inset 0 1px 1px #fff, 0 3px 9px #214e4520 !important;
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desktop-list-search,
+  .desktop-scroll-fades > span::before,
+  .desktop-scroll-fades > span::after { transition: none; }
+}
+
 #cloudSideMenu #cloudAccountManage[hidden] { display: none; }
 
 .cloud-account-dialog {

@@ -1855,3 +1855,17 @@ body #userListScreen .user-list-footer-static {
 @media (max-height: 620px) {
   body #userListScreen #userListHeaderBanner { padding-block: 16px !important; }
 }
+
+@media (hover: hover) and (pointer: fine) {
+  body:not(.custom-dialog-open) #userListScreen.active {
+    overflow-y: auto !important;
+    scrollbar-gutter: stable both-edges;
+    padding-block-end: 88px;
+  }
+
+  body #userListScreen.active .user-list-inner { block-size: auto; }
+
+  #userListScrollIndicator { display: none; }
+
+  body:has(#desktopListSearch:not([inert])) #userPaginationDock { bottom: 88px; }
+}

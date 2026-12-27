@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="./css/main.css?v=__RINA_RELEASE__">
 <link rel="stylesheet" href="./css/sub_user.css?v=__RINA_RELEASE__">
 <link rel="stylesheet" href="./css/sub_coupon.css?v=__RINA_RELEASE__">
+<script defer src="./js/list-scroll.js?v=__RINA_RELEASE__"></script>
 <script defer src="./js/floating-menu.js?v=__RINA_RELEASE__"></script>
 <script defer src="./js/dialogs.js?v=__RINA_RELEASE__"></script>
 <script defer src="./js/spreadsheet-import.js?v=__RINA_RELEASE__"></script>
@@ -98,6 +99,9 @@
 
   <!-- rina:coupons -->
 </div>
+<div id="couponDesktopScrollFades" class="desktop-scroll-fades" aria-hidden="true">
+  <span></span><span></span>
+</div>
 
 <div class="main-userlist-wrapper">
   <button id="mainUserListBtn">유저 리스트</button>
@@ -116,6 +120,11 @@
 </div>
 
 <!-- rina:users -->
+
+<form id="desktopListSearch" class="desktop-list-search" role="search" aria-label="하단 유저 검색" inert>
+  <input type="search" autocomplete="off" aria-label="유저 이름 검색" placeholder="유저 이름 검색">
+  <button class="search-btn" type="submit">검색</button>
+</form>
 
 <dialog id="cloudSideMenu" aria-labelledby="cloudSideMenuTitle">
   <div class="cloud-side-head">

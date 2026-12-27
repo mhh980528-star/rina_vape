@@ -27,9 +27,9 @@ document.addEventListener("touchstart", (event) => {
       event.target.closest("dialog, .custom-dialog-overlay, input, textarea, select")) return;
   let scroller = document.scrollingElement;
   if (document.querySelector("#userListScreen.active")) {
-    scroller = document.getElementById("userCardsViewport");
+    scroller = listScrollSurface("list");
   } else if (document.body.classList.contains("coupon-view-active")) {
-    scroller = document.getElementById("couponCardsViewport");
+    scroller = listScrollSurface("coupon");
   }
   // A drag that starts inside the list must finish before starting a pull at the top.
   if (scroller.scrollTop > 1) return;

@@ -1952,3 +1952,15 @@ body.coupon-view-active #couponCardsViewport .footer-static {
 @media (max-height: 620px) {
   body.coupon-view-active #mainHeaderBanner { padding-block: 16px !important; }
 }
+
+@media (hover: hover) and (pointer: fine) {
+  html:has(body.coupon-view-active:not(.custom-dialog-open, .lock-scroll)) {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  body.coupon-view-active #wrap {
+    block-size: auto;
+    padding-block-end: 88px;
+  }
+}
