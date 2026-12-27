@@ -543,7 +543,10 @@ function renderCouponSet(container,name,user,setIdx,addButton,detail=false){
   clearText.textContent = "클리어";
   const clearIcon = document.createElement("span");
   clearIcon.className = "coupon-completion-icon";
-  clearLabel.append(clearText, clearIcon);
+  const clearSheen = document.createElement("span");
+  clearSheen.className = "coupon-clear-sheen";
+  clearSheen.setAttribute("aria-hidden", "true");
+  clearLabel.append(clearText, clearIcon, clearSheen);
   titleWrap.appendChild(clearLabel);
 
   info.appendChild(titleWrap);

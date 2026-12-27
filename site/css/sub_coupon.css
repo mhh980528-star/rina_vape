@@ -1168,6 +1168,35 @@ body .coupon-card .coupon-clear-label {
 
 .coupon-clear-label .coupon-completion-icon { display: var(--coupon-clear-icon-display, none); }
 
+.coupon-clear-sheen { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .coupon-clear-label[aria-hidden="false"] {
+    position: relative;
+    animation: clearLabelPulse 2.2s ease-in-out infinite;
+  }
+
+  .coupon-clear-label[aria-hidden="false"] .coupon-clear-sheen {
+    display: block;
+    position: absolute;
+    inset: 1px;
+    overflow: hidden;
+    border-radius: 999px;
+    pointer-events: none;
+  }
+
+  .coupon-clear-label[aria-hidden="false"] .coupon-clear-sheen::after {
+    content: "";
+    position: absolute;
+    inset-block-start: -35%;
+    inset-inline-start: -38%;
+    inline-size: 46%;
+    block-size: 170%;
+    background: linear-gradient(120deg, transparent, #fffc 48%, transparent);
+    animation: clearLabelShine 2.6s ease-in-out infinite;
+  }
+}
+
 .coupon-picker-status { inline-size: 20px; }
 
 .coupon-picker-status[aria-hidden="true"] { visibility: hidden; }
